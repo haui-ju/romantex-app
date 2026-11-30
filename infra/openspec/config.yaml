@@ -1,0 +1,34 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Proyecto: asistente web conversacional con RAG desplegado en AWS para ROMANTEX S.A.C.
+  Fuentes de verdad (en la raíz de INN, dos niveles arriba): solucion.md (solución técnica), db.md (base de datos) e indice.md.
+  Esta carpeta es una parte del repositorio único project/app (backend, frontend, infra, data); cada parte tiene su propio openspec/.
+  No hacer operaciones de git: el usuario maneja git.
+  Parte infra: CloudFormation + AWS CLI en us-east-2; scripts up.sh, down.sh, backup.sh, restore.sh y check.sh;
+  docker compose local con la API y PostgreSQL + pgvector. Sin NAT Gateway; recursos etiquetados project=romantex.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

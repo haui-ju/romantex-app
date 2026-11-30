@@ -1,0 +1,115 @@
+# Catálogos de apoyo del catálogo de demostración. Las familias de color son las de db.md (negocio.colores).
+familias_color: [rojo, azul, gris, beige, verde, negro, blanco, marrón, amarillo, rosa]
+tonos: [claro, medio, oscuro]
+
+usos: [tapicería, cortinas, cojines, exterior, ropa de cama, manteles, cabeceras]
+
+fibras: [poliéster, algodón, lino, viscosa, acrílico, poliuretano, nailon]
+
+# Tipos de tejido: rango de gramaje (g/m²), si tiene bucles (no apto para mascotas) y consulta para buscar fotos base.
+tipos:
+  chenille:
+    descripcion: Tejido con hilo de pelo corto y tacto suave, muy usado en sofás
+    gramaje: [250, 400]
+    bucles: false
+    consulta: chenille fabric
+  lino:
+    descripcion: Tejido fresco y de trama visible, de aspecto natural
+    gramaje: [150, 320]
+    bucles: false
+    consulta: linen fabric
+  terciopelo:
+    descripcion: Tejido de pelo corto y denso con brillo suave
+    gramaje: [250, 420]
+    bucles: false
+    consulta: velvet fabric
+  jacquard:
+    descripcion: Tejido con dibujo en relieve tejido en la propia tela
+    gramaje: [250, 400]
+    bucles: false
+    consulta: jacquard fabric
+  microfibra:
+    descripcion: Tejido de fibras muy finas con tacto de gamuza
+    gramaje: [200, 350]
+    bucles: false
+    consulta: suede fabric
+  boucle:
+    descripcion: Tejido de hilo con bucles que da una superficie rizada
+    gramaje: [300, 500]
+    bucles: true
+    consulta: boucle fabric
+  lona:
+    descripcion: Tejido de algodón o mezcla, firme y de trama cerrada
+    gramaje: [250, 450]
+    bucles: false
+    consulta: canvas fabric
+  acrilico exterior:
+    descripcion: Tejido acrílico teñido en la fibra, resistente al sol y al agua
+    gramaje: [200, 350]
+    bucles: false
+    consulta: outdoor fabric
+  blackout:
+    descripcion: Tejido con capa opaca que bloquea la luz
+    gramaje: [150, 300]
+    bucles: false
+    consulta: blackout curtain fabric
+  voile:
+    descripcion: Tejido liviano y translúcido para cortinas
+    gramaje: [40, 120]
+    bucles: false
+    consulta: voile curtain
+  pana:
+    descripcion: Tejido con cordones de pelo en sentido del largo
+    gramaje: [250, 400]
+    bucles: false
+    consulta: corduroy fabric
+  ecocuero:
+    descripcion: Tela recubierta que imita el cuero y se limpia con facilidad
+    gramaje: [250, 500]
+    bucles: false
+    consulta: faux leather
+
+# Colores comerciales: el nombre es único en toda la base, por lo que cada color tiene un solo hex.
+colores:
+  - {nombre: Rubí, familia: rojo, hex: "#9B1B30", tono: oscuro}
+  - {nombre: Carmín, familia: rojo, hex: "#B3202E", tono: medio}
+  - {nombre: Coral, familia: rojo, hex: "#E2674F", tono: medio}
+  - {nombre: Burdeos, familia: rojo, hex: "#5E1224", tono: oscuro}
+  - {nombre: Terracota, familia: rojo, hex: "#B5573A", tono: medio}
+  - {nombre: Azul Marino, familia: azul, hex: "#14213D", tono: oscuro}
+  - {nombre: Azul Petróleo, familia: azul, hex: "#1F4E5F", tono: oscuro}
+  - {nombre: Celeste, familia: azul, hex: "#8FB8DE", tono: claro}
+  - {nombre: Azul Acero, familia: azul, hex: "#4A6FA5", tono: medio}
+  - {nombre: Turquesa, familia: azul, hex: "#2A9D8F", tono: medio}
+  - {nombre: Grafito, familia: gris, hex: "#3A3B3F", tono: oscuro}
+  - {nombre: Gris Perla, familia: gris, hex: "#C9CBCF", tono: claro}
+  - {nombre: Gris Humo, familia: gris, hex: "#8A8D93", tono: medio}
+  - {nombre: Plomo, familia: gris, hex: "#5C5F66", tono: oscuro}
+  - {nombre: Gris Niebla, familia: gris, hex: "#B0B3B8", tono: claro}
+  - {nombre: Arena, familia: beige, hex: "#D8C3A5", tono: claro}
+  - {nombre: Crudo, familia: beige, hex: "#EDE3D0", tono: claro}
+  - {nombre: Camel, familia: beige, hex: "#B08D57", tono: medio}
+  - {nombre: Lino, familia: beige, hex: "#CDBFA6", tono: claro}
+  - {nombre: Avena, familia: beige, hex: "#D9CBB0", tono: claro}
+  - {nombre: Verde Oliva, familia: verde, hex: "#6B6F3A", tono: medio}
+  - {nombre: Verde Bosque, familia: verde, hex: "#2F4F3A", tono: oscuro}
+  - {nombre: Salvia, familia: verde, hex: "#9CAF88", tono: claro}
+  - {nombre: Menta, familia: verde, hex: "#A8D5BA", tono: claro}
+  - {nombre: Esmeralda, familia: verde, hex: "#1E7B5A", tono: medio}
+  - {nombre: Negro Ébano, familia: negro, hex: "#111114", tono: oscuro}
+  - {nombre: Carbón, familia: negro, hex: "#232326", tono: oscuro}
+  - {nombre: Blanco Nieve, familia: blanco, hex: "#F6F6F4", tono: claro}
+  - {nombre: Marfil, familia: blanco, hex: "#F0EAD6", tono: claro}
+  - {nombre: Hueso, familia: blanco, hex: "#E8E1D0", tono: claro}
+  - {nombre: Chocolate, familia: marrón, hex: "#4B2E22", tono: oscuro}
+  - {nombre: Café, familia: marrón, hex: "#6F4A36", tono: medio}
+  - {nombre: Nogal, familia: marrón, hex: "#5B3A29", tono: oscuro}
+  - {nombre: Tabaco, familia: marrón, hex: "#8B5E3C", tono: medio}
+  - {nombre: Cacao, familia: marrón, hex: "#7A5543", tono: medio}
+  - {nombre: Mostaza, familia: amarillo, hex: "#C9A227", tono: medio}
+  - {nombre: Maíz, familia: amarillo, hex: "#E8C96A", tono: claro}
+  - {nombre: Ocre, familia: amarillo, hex: "#B8832B", tono: medio}
+  - {nombre: Rosa Palo, familia: rosa, hex: "#D9A5A5", tono: claro}
+  - {nombre: Fucsia, familia: rosa, hex: "#C2185B", tono: medio}
+  - {nombre: Malva, familia: rosa, hex: "#B58BA5", tono: medio}
+  - {nombre: Rosa Antiguo, familia: rosa, hex: "#C48B9F", tono: medio}

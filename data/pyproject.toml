@@ -1,0 +1,22 @@
+[project]
+name = "catalogo-romantex"
+version = "0.1.0"
+description = "Generador del catálogo de demostración de ROMANTEX (telas, variantes, fichas para el RAG e imágenes)"
+requires-python = ">=3.12"
+dependencies = [
+    "Pillow>=11",
+    "numpy>=2",
+    "PyYAML>=6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "playwright>=1.50",  # solo para probar la hoja de contacto
+]
+
+[tool.uv]
+package = false  # son scripts (python -m catalogo), no un paquete instalable
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

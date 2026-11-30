@@ -1,0 +1,39 @@
+name: romantex-local
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?copia .env.example a .env y completa los valores}
+    volumes:
+      - romantex-pg:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    profiles: [api]
+    build:
+      context: ../../backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL_APP: postgresql://app:${DB_APP_PASSWORD}@db:5432/romantex
+      DATABASE_URL_SQL_LECTOR: postgresql://sql_lector:${DB_SQL_LECTOR_PASSWORD}@db:5432/romantex
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ROUTER_MODEL: ${ROUTER_MODEL}
+      SQL_MODEL: ${SQL_MODEL}
+      ANSWER_MODEL: ${ANSWER_MODEL}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
+volumes:
+  romantex-pg:
+    name: romantex-pg

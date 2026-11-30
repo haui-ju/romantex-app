@@ -1,0 +1,775 @@
+# Telas de demostración de ROMANTEX. En los textos, {gramaje}, {ancho}, {martindale}, {solidez} y {fibras} se reemplazan
+# con los datos de la tela al generar, para que texto y CSV coincidan siempre.
+fecha: "2026-11-30"   # fecha de las definiciones; la usa el manifiesto
+
+telas:
+  - codigo: CHN-PRE
+    nombre: Chenille Premium
+    tipo: chenille
+    imagen_consulta: chenille texture
+    fibras: {poliéster: 85, algodón: 15}
+    gramaje: 340
+    ancho: 140
+    martindale: 45000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: true
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza en seco o con espuma; no lavar a máquina
+    descripcion_corta: Chenille denso y suave, resistente al uso diario
+    usos: [tapicería, cojines, cabeceras]
+    precio_base: 58.90
+    colores: [Rubí, Carmín, Burdeos, Azul Marino, Grafito, Gris Humo, Arena, Verde Bosque, Chocolate, Mostaza]
+    textos:
+      descripcion: >-
+        Chenille Premium es un tejido de pelo corto y denso con un tacto suave y cálido, pensado para sofás y sillones que
+        se usan todos los días. Su superficie no tiene bucles, de modo que las uñas de los animales no enganchan hilos,
+        y su trama cerrada conserva la forma con el tiempo. Se vende en diez colores profundos, desde rojos intensos hasta
+        grises y verdes oscuros, y combina bien con maderas y metales en salas modernas o clásicas.
+      usos: >-
+        Es ideal para tapizar sofás, sillones y respaldos de cama en hogares con mascotas y niños, porque soporta el roce
+        constante sin perder la apariencia. También funciona en cojines decorativos y cabeceras acolchadas. Si buscas una tela
+        para sofá resistente a mascotas, esta es una de las opciones más recomendables del catálogo. No es adecuada para
+        terrazas ni para lugares donde la tela quede expuesta al sol directo o a la lluvia.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, por encima de los 30 000 que se consideran uso intenso, y solidez a la luz {solidez} sobre 8,
+        suficiente para interior con luz natural indirecta. Tiene acabado antimanchas, que ayuda a que los derrames no
+        penetren de inmediato, aunque no es repelente al agua. Se entrega en rollos con el color uniforme dentro de cada lote.
+      cuidado: >-
+        Aspirar con regularidad con cepillo suave para retirar polvo y pelos. Ante un derrame, secar de inmediato con un
+        paño limpio sin frotar y limpiar con espuma seca o una solución neutra. No lavar a máquina ni usar lejía, y evitar
+        planchar directamente sobre la tela. Para una limpieza profunda se recomienda un servicio de limpieza en seco. Mantener
+        alejado de fuentes de calor y de la luz solar directa prolonga la vida del color.
+  - codigo: CHN-SOF
+    nombre: Chenille Suave
+    tipo: chenille
+    fibras: {poliéster: 100}
+    gramaje: 280
+    ancho: 140
+    martindale: 25000
+    solidez_luz: 3
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Limpieza en seco; no lavar a máquina
+    descripcion_corta: Chenille liviano de tacto muy suave para decoración
+    usos: [cojines, cabeceras, tapicería]
+    precio_base: 44.50
+    colores: [Coral, Rosa Palo, Celeste, Gris Perla, Crudo, Salvia, Camel, Malva, Terracota, Plomo]
+    textos:
+      descripcion: >-
+        Chenille Suave es la versión más ligera de la familia chenille: un tejido de pelo muy suave y caída blanda, con colores
+        claros y pasteles que dan calidez a los ambientes de descanso. Su peso moderado la hace fácil de coser y de acolchar,
+        y su superficie aterciopelada invita al tacto. Es una tela pensada para decorar más que para soportar un uso intensivo,
+        por eso se recomienda en piezas de baja exigencia mecánica.
+      usos: >-
+        Funciona muy bien en cojines, cabeceras de cama, banquetas y sillones de uso ocasional, como los de un dormitorio o una
+        sala de visitas. Para un sofá familiar con mucho movimiento o con mascotas conviene elegir otra tela más resistente, por
+        ejemplo Chenille Premium. Tampoco está pensada para exteriores. Sus tonos claros permiten crear conjuntos suaves y
+        luminosos combinando varios colores de la paleta.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, adecuada para uso doméstico moderado, y solidez a la luz {solidez} sobre 8, por lo que se recomienda
+        evitar la exposición directa al sol. No tiene tratamiento antimanchas ni repelente al agua. Su caída blanda facilita el
+        tapizado de piezas con curvas, y el pelo corto se mantiene uniforme tras el corte.
+      cuidado: >-
+        Aspirar suavemente con cepillo de cerdas finas y retirar el polvo con un paño seco. Ante una mancha, absorber el líquido
+        sin frotar y consultar una limpieza en seco profesional. No lavar a máquina, no usar lejía ni planchar sobre el pelo
+        de la tela. Evitar la exposición continua al sol, que puede apagar los tonos pasteles, y rotar los cojines para que el
+        desgaste sea parejo.
+  - codigo: LIN-NAT
+    nombre: Lino Natural
+    tipo: lino
+    fibras: {lino: 55, algodón: 45}
+    gramaje: 200
+    ancho: 150
+    martindale: 15000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Lavado a mano en agua fría o limpieza en seco
+    descripcion_corta: Lino fresco de trama visible para ropa de cama y cortinas
+    usos: [ropa de cama, cortinas, manteles]
+    precio_base: 52.00
+    colores: [Crudo, Arena, Lino, Avena, Hueso, Gris Niebla, Salvia, Celeste, Terracota, Carbón]
+    textos:
+      descripcion: >-
+        Lino Natural es una mezcla de lino y algodón de trama visible y caída suelta, con la frescura característica de las
+        fibras naturales. Su aspecto ligeramente irregular le da un carácter artesanal que se aprecia en ambientes luminosos y
+        sencillos. Respira bien en climas cálidos, se suaviza con los lavados y mantiene una paleta de colores tierra y
+        neutros que combina con casi cualquier decoración.
+      usos: >-
+        Es la tela indicada para ropa de cama, cortinas livianas, manteles y servilletas, donde se valora la frescura y la
+        caída natural. También se usa en fundas de cojín de uso decorativo. No se recomienda para tapizar sofás de uso diario
+        ni para exteriores, porque su resistencia a la abrasión es baja y la fibra de lino se arruga con facilidad, algo que
+        muchos clientes consideran parte de su encanto.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, apropiada para textiles de hogar y no para tapicería de uso intenso, y solidez a la luz {solidez}
+        sobre 8. No tiene tratamientos repelentes ni antimanchas. Las pequeñas irregularidades del hilo y una ligera variación
+        de tono entre lotes son propias del lino y no constituyen un defecto.
+      cuidado: >-
+        Lavar a mano en agua fría con jabón neutro o llevar a limpieza en seco. No usar lejía ni secadora, porque el calor
+        encoge las fibras naturales. Secar a la sombra y planchar aún húmedo a temperatura media para suavizar las arrugas.
+        Si se lava antes de confeccionar, conviene prever un pequeño encogimiento. Guardar en lugares secos y ventilados para
+        evitar la humedad.
+  - codigo: LIN-RUS
+    nombre: Lino Rústico
+    tipo: lino
+    imagen_consulta: burlap texture
+    fibras: {lino: 70, poliéster: 30}
+    gramaje: 260
+    ancho: 145
+    martindale: 22000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Limpieza en seco o lavado a mano en agua fría
+    descripcion_corta: Lino de trama gruesa y aspecto rústico para tapicería ligera
+    usos: [tapicería, cojines, cortinas]
+    precio_base: 61.90
+    colores: [Camel, Tabaco, Verde Oliva, Azul Acero, Gris Humo, Marfil, Mostaza, Café, Burdeos, Negro Ébano]
+    textos:
+      descripcion: >-
+        Lino Rústico combina lino y poliéster en una trama más gruesa y firme que la del lino liviano, con un aspecto rústico
+        y colores de tierra. El poliéster le da estabilidad y reduce el arrugado, sin quitarle la textura natural. Es una tela
+        con cuerpo, que se mantiene en su sitio al tapizar o confeccionar, y que aporta carácter a ambientes de estilo
+        campestre, mediterráneo o industrial.
+      usos: >-
+        Se usa en tapicería ligera como sillas de comedor, banquetas y sillones de uso ocasional, y también en cojines,
+        cortinas con cuerpo y fundas decorativas. Para un sofá de uso intenso o con mascotas es mejor optar por un tejido con
+        mayor resistencia a la abrasión. No es una tela para exteriores. Sus tonos tierra permiten armar combinaciones
+        cálidas con maderas naturales y objetos de cerámica.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, adecuada para uso doméstico moderado, y solidez a la luz {solidez} sobre 8. No tiene tratamiento
+        antimanchas ni repelente al agua. La trama visible y las pequeñas irregularidades del hilo son características del
+        material y se mantienen tras el tapizado.
+      cuidado: >-
+        Aspirar con regularidad y sacudir el polvo con un paño seco. Para manchas, limpiar de inmediato con un paño húmedo y
+        jabón neutro sin frotar, o recurrir a la limpieza en seco. Evitar la lejía y la secadora. Las fundas desmontables
+        pueden lavarse a mano en agua fría y secarse a la sombra. Planchar por el revés a temperatura media y evitar la
+        exposición prolongada al sol para conservar el color.
+  - codigo: TER-REA
+    nombre: Terciopelo Real
+    tipo: terciopelo
+    imagen_consulta: velvet texture
+    fibras: {poliéster: 100}
+    gramaje: 360
+    ancho: 140
+    martindale: 50000
+    solidez_luz: 5
+    repelente_agua: false
+    antimanchas: true
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza con espuma seca o en seco; no lavar a máquina
+    descripcion_corta: Terciopelo denso con brillo profundo y gran resistencia
+    usos: [tapicería, cabeceras, cojines]
+    precio_base: 79.90
+    colores: [Rubí, Esmeralda, Azul Marino, Azul Petróleo, Burdeos, Negro Ébano, Fucsia, Mostaza, Verde Bosque, Gris Humo]
+    textos:
+      descripcion: >-
+        Terciopelo Real es un terciopelo de poliéster de pelo corto y denso, con un brillo profundo que cambia según la luz y
+        un tacto suave y firme. Sus colores son intensos y saturados, ideales para piezas que quieren ser protagonistas de
+        una sala o un dormitorio. A diferencia de otros terciopelos, su base gruesa y su pelo apretado le dan una resistencia
+        excelente al uso diario sin perder elegancia.
+      usos: >-
+        Se utiliza en sofás, sillones, cabeceras acolchadas, banquetas y cojines de estilo elegante. Gracias a su alta
+        resistencia y a su pelo sin bucles, es una buena opción para tapizar muebles en casas con niños y mascotas, ya que
+        los animales no enganchan hilos. También es una buena tela para sillas de comedor de uso frecuente. No está pensada
+        para exteriores ni para zonas con humedad constante.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, muy por encima de los 30 000 de uso intenso, y solidez a la luz {solidez} sobre 8, apropiada para
+        interior con luz natural. Tiene acabado antimanchas, aunque no es repelente al agua. El pelo tiene una dirección, por
+        lo que conviene cortar todas las piezas en el mismo sentido para que el tono sea uniforme.
+      cuidado: >-
+        Cepillar suavemente en el sentido del pelo para retirar polvo y pelos de mascotas. Ante un derrame, absorber con un
+        paño limpio sin frotar y aplicar espuma seca. No lavar a máquina ni planchar sobre el pelo; si hace falta, vaporizar
+        desde el revés a distancia. Evitar el contacto prolongado con humedad y la exposición directa al sol. Para una
+        limpieza profunda se recomienda un servicio profesional de limpieza en seco.
+  - codigo: TER-MAT
+    nombre: Terciopelo Mate
+    tipo: terciopelo
+    fibras: {poliéster: 90, nailon: 10}
+    gramaje: 300
+    ancho: 140
+    martindale: 30000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza en seco o con espuma; no lavar a máquina
+    descripcion_corta: Terciopelo de acabado mate y colores sobrios
+    usos: [tapicería, cojines]
+    precio_base: 66.00
+    colores: [Carbón, Chocolate, Nogal, Plomo, Salvia, Rosa Antiguo, Malva, Terracota, Azul Acero, Camel]
+    textos:
+      descripcion: >-
+        Terciopelo Mate tiene un pelo corto de acabado opaco, sin el brillo marcado del terciopelo clásico, y una paleta de
+        tonos apagados y elegantes. El pequeño porcentaje de nailon refuerza la base y mejora su durabilidad. Su apariencia
+        discreta lo hace muy versátil: encaja en ambientes contemporáneos, escandinavos o de inspiración vintage, y combina
+        bien con madera clara, lino y metales cálidos.
+      usos: >-
+        Es una buena elección para sofás, sillones y cojines de salas donde se busca un terciopelo sobrio y resistente. Con
+        30 000 ciclos Martindale cumple el mínimo de uso intenso y, al no tener bucles, es una opción razonable para
+        hogares con mascotas, aunque conviene cepillarlo con frecuencia. No es adecuado para exteriores ni para lugares con
+        humedad alta, y no tiene tratamiento antimanchas, por lo que se recomienda limpiar los derrames de inmediato.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, en el límite del uso intenso, y solidez a la luz {solidez} sobre 8, apropiada para interior con luz
+        indirecta. No cuenta con tratamiento antimanchas ni repelente al agua. El pelo tiene dirección, de modo que se
+        recomienda cortar y coser todas las piezas del mueble en el mismo sentido.
+      cuidado: >-
+        Cepillar en el sentido del pelo con cepillo suave y aspirar con regularidad. Absorber los derrames sin frotar y limpiar
+        con espuma seca o solución neutra. No lavar a máquina, no usar lejía y no planchar sobre el pelo. Para eliminar
+        marcas de presión, vaporizar desde una distancia prudente y cepillar suavemente. Alejar de fuentes de calor y de la
+        exposición directa al sol para evitar que el tono se apague.
+  - codigo: JAC-DAM
+    nombre: Jacquard Damasco
+    tipo: jacquard
+    fibras: {poliéster: 60, algodón: 40}
+    gramaje: 340
+    ancho: 140
+    martindale: 35000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza en seco; no lavar a máquina
+    descripcion_corta: Jacquard con dibujo damasco de aspecto clásico
+    usos: [tapicería, cortinas, cabeceras]
+    precio_base: 72.50
+    colores: [Burdeos, Marfil, Mostaza, Verde Oliva, Azul Marino, Café, Hueso, Carmín, Gris Perla, Ocre]
+    textos:
+      descripcion: >-
+        Jacquard Damasco es un tejido con un dibujo de motivos florales y ornamentales tejido directamente en la tela, lo que
+        da un relieve sutil y un aspecto clásico y señorial. La mezcla de poliéster y algodón combina firmeza y un tacto
+        agradable. Sus colores van de los neutros claros a los rojos y verdes profundos, y se lleva muy bien con muebles de
+        madera oscura, salas formales y dormitorios de estilo tradicional.
+      usos: >-
+        Se usa para sofás y sillones de estilo clásico, cabeceras de cama, cortinas con cuerpo y cojines de lujo. Su
+        trama cerrada y sus 35 000 ciclos Martindale la hacen apta para el uso diario y para hogares con mascotas, ya que
+        no tiene bucles que se enganchen. No se recomienda para exteriores. Si buscas una tela con dibujo para un sillón de
+        sala elegante, esta es una de las opciones más completas del catálogo.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, por encima del mínimo de uso intenso, y solidez a la luz {solidez} sobre 8. No tiene tratamiento
+        antimanchas ni repelente al agua. El dibujo se repite en un módulo fijo, por lo que al cortar conviene alinear los
+        motivos entre piezas y prever un pequeño excedente de tela.
+      cuidado: >-
+        Aspirar con boquilla para tapicería y retirar el polvo con un paño seco. Ante una mancha, absorber sin frotar y
+        recurrir a limpieza en seco profesional, ya que el algodón de la mezcla puede marcar el borde del lavado. No lavar a
+        máquina ni usar lejía. Planchar por el revés a temperatura media con un paño de protección. Mantener alejada del sol
+        directo para preservar la intensidad de los colores.
+  - codigo: JAC-GEO
+    nombre: Jacquard Geométrico
+    tipo: jacquard
+    fibras: {poliéster: 100}
+    gramaje: 300
+    ancho: 140
+    martindale: 28000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Limpieza en seco o con espuma; no lavar a máquina
+    descripcion_corta: Jacquard de dibujo geométrico moderno
+    usos: [tapicería, cojines, cortinas]
+    precio_base: 64.90
+    colores: [Grafito, Gris Niebla, Azul Petróleo, Turquesa, Coral, Crudo, Verde Bosque, Cacao, Ocre, Rosa Palo]
+    textos:
+      descripcion: >-
+        Jacquard Geométrico es un tejido de poliéster con un dibujo de líneas y formas geométricas tejido en relieve, de
+        estilo moderno y limpio. Su paleta combina neutros y tonos vivos, lo que permite usarlo como protagonista o como
+        acento en una combinación de cojines. El dibujo se aprecia tanto de cerca como a distancia y no se desgasta, porque
+        forma parte de la propia trama de la tela.
+      usos: >-
+        Se emplea en sillones, banquetas, cojines y cortinas de salas contemporáneas, oficinas y espacios comerciales de
+        tránsito moderado. Con 28 000 ciclos Martindale es adecuado para uso doméstico habitual, pero no alcanza el nivel de
+        uso intenso, por lo que no es la mejor elección para un sofá muy exigido ni para casas con mascotas activas. No
+        es apta para exteriores ni para zonas con humedad frecuente.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, adecuada para uso doméstico, y solidez a la luz {solidez} sobre 8. No tiene tratamiento
+        antimanchas ni repelente al agua. El dibujo geométrico requiere alinear los módulos al cortar y coser, y conviene
+        calcular un pequeño porcentaje adicional de metraje para el empalme.
+      cuidado: >-
+        Aspirar con regularidad con boquilla suave. Limpiar los derrames de inmediato con un paño absorbente, sin frotar, y
+        usar espuma seca o solución neutra. No lavar a máquina ni emplear lejía. Para una limpieza profunda se recomienda la
+        limpieza en seco. Planchar por el revés a temperatura media y mantener lejos de fuentes de calor y del sol directo
+        para que los colores no pierdan intensidad.
+  - codigo: MIC-GAM
+    nombre: Microfibra Gamuza
+    tipo: microfibra
+    fibras: {poliéster: 100}
+    gramaje: 250
+    ancho: 140
+    martindale: 60000
+    solidez_luz: 5
+    repelente_agua: false
+    antimanchas: true
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza con espuma o paño húmedo; no lavar a máquina
+    descripcion_corta: Microfibra tipo gamuza, suave y muy resistente
+    usos: [tapicería, cabeceras]
+    precio_base: 48.00
+    colores: [Gris Humo, Arena, Camel, Chocolate, Verde Oliva, Azul Acero, Terracota, Carmín, Carbón, Marfil]
+    textos:
+      descripcion: >-
+        Microfibra Gamuza imita el aspecto y el tacto de la gamuza con fibras de poliéster extremadamente finas, que dan una
+        superficie suave, mate y de bajo mantenimiento. Es una tela cómoda al tacto y de colores sobrios, pensada para
+        sofás de uso familiar. Su trama compacta no tiene bucles ni hilos sueltos, y su acabado antimanchas la hace práctica
+        en hogares con niños y mascotas.
+      usos: >-
+        Es una de las mejores opciones para tapizar sofás, sillones y cabeceras que se usan todo el día. Con 60 000 ciclos
+        Martindale y sin bucles, soporta el roce de las uñas de los gatos y los perros, por lo que es una tela para sofá
+        resistente a mascotas. También es útil en sillas de comedor y en asientos de uso frecuente. No está pensada para
+        exteriores, ya que su solidez a la luz es la de una tela de interior.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, el doble del mínimo de uso intenso, y solidez a la luz {solidez} sobre 8. Tiene acabado antimanchas
+        que reduce la absorción de líquidos, aunque no es repelente al agua. La superficie es estable y se tapiza con
+        facilidad en piezas con costuras y ángulos.
+      cuidado: >-
+        Aspirar con boquilla suave y pasar un paño de microfibra seco para retirar polvo y pelos. Los derrames se limpian
+        con un paño húmedo y jabón neutro, sin frotar, y se secan al aire. No lavar a máquina, no usar lejía ni solventes
+        y no planchar directamente. Si la superficie se aplasta con el uso, un cepillado suave la recupera. Evitar el sol
+        directo prolongado.
+  - codigo: MIC-ANT
+    nombre: Microfibra Antimanchas
+    tipo: microfibra
+    fibras: {poliéster: 90, poliuretano: 10}
+    gramaje: 280
+    ancho: 140
+    martindale: 70000
+    solidez_luz: 5
+    repelente_agua: true
+    antimanchas: true
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza con paño húmedo; no lavar a máquina
+    descripcion_corta: Microfibra repelente al agua y antimanchas para uso intenso
+    usos: [tapicería, cojines]
+    precio_base: 55.50
+    colores: [Grafito, Gris Perla, Café, Nogal, Azul Marino, Verde Bosque, Rubí, Mostaza, Crudo, Plomo]
+    textos:
+      descripcion: >-
+        Microfibra Antimanchas es una microfibra reforzada con un recubrimiento de poliuretano que repele el agua y evita que
+        los líquidos penetren de inmediato. Tiene una superficie suave y cerrada, de colores prácticos, y una resistencia
+        a la abrasión muy alta. Es la tela pensada para quienes buscan el menor mantenimiento posible: se limpia con un
+        paño húmedo y vuelve a verse como nueva.
+      usos: >-
+        Es ideal para sofás y sillones en hogares con niños pequeños y mascotas, donde los derrames y el roce son parte del
+        día a día. También se usa en cojines, sillas de comedor y muebles de áreas comunes. Con 70 000 ciclos Martindale y
+        sin bucles, resiste las uñas de gatos y perros. No está pensada para exteriores, porque su solidez a la luz es de
+        interior, aunque tolera la humedad ocasional del ambiente.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, entre las más altas del catálogo, y solidez a la luz {solidez} sobre 8. Es repelente al agua y
+        tiene acabado antimanchas. El recubrimiento reduce ligeramente la transpirabilidad, por lo que se recomienda
+        para tapizados y no para prendas ni ropa de cama.
+      cuidado: >-
+        Limpiar con un paño húmedo y jabón neutro; los líquidos se retiran fácilmente porque no penetran en la tela. Aspirar
+        con boquilla suave para el polvo y los pelos. No lavar a máquina, no usar lejía ni solventes y no planchar. Dejar secar
+        al aire. Evitar objetos punzantes y la exposición prolongada al sol directo, aunque el color se mantiene mejor que en
+        otras telas de interior.
+  - codigo: BOU-NUB
+    nombre: Bouclé Nube
+    tipo: boucle
+    imagen_consulta: wool boucle
+    fibras: {poliéster: 70, acrílico: 30}
+    gramaje: 420
+    ancho: 140
+    martindale: 20000
+    solidez_luz: 3
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Limpieza en seco; no lavar a máquina
+    descripcion_corta: Bouclé de bucles suaves y colores claros
+    usos: [tapicería, cabeceras, cojines]
+    precio_base: 89.00
+    colores: [Blanco Nieve, Marfil, Hueso, Crudo, Gris Perla, Arena, Rosa Palo, Salvia, Chocolate, Carbón]
+    textos:
+      descripcion: >-
+        Bouclé Nube es un tejido de hilo rizado que forma pequeños bucles sobre toda la superficie, con un aspecto
+        esponjoso y envolvente que recuerda a la lana. Su paleta de blancos, cremas y tonos suaves aporta luz y calidez a
+        los ambientes, y su relieve da volumen a piezas pequeñas como sillones y cabeceras. Es una tela de diseño, que se ha
+        vuelto popular en decoración contemporánea y de estilo nórdico.
+      usos: >-
+        Se utiliza en sillones, cabeceras de cama, banquetas y cojines que buscan destacar por su textura. Como los bucles
+        pueden engancharse con las uñas de los animales, no es recomendable para casas con mascotas ni para sofás muy
+        exigidos. Tampoco es adecuado para exteriores. En cambio, funciona muy bien en piezas decorativas de dormitorios y
+        salas, donde el contacto es suave y el uso moderado.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, adecuada para uso decorativo, y solidez a la luz {solidez} sobre 8, por lo que debe evitarse el
+        sol directo. No tiene tratamiento antimanchas ni repelente al agua. Su superficie con bucles y su peso alto requieren
+        costuras reforzadas y un tapizado cuidadoso para no tirar de los hilos.
+      cuidado: >-
+        Aspirar con cuidado y a baja potencia, sin cepillos que enganchen los bucles. Ante una mancha, absorber sin frotar y
+        recurrir a limpieza en seco profesional. No lavar a máquina, no usar lejía y no planchar. Si un bucle se suelta, no
+        tirar de él: cortarlo con tijeras a ras de la superficie. Mantener lejos del sol directo y de objetos con filo, y
+        evitar el contacto con animales que puedan engancharla.
+  - codigo: LON-ALG
+    nombre: Lona de Algodón
+    tipo: lona
+    imagen_consulta: cotton canvas texture
+    fibras: {algodón: 100}
+    gramaje: 330
+    ancho: 150
+    martindale: 30000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Lavado a máquina en agua fría o limpieza en seco
+    descripcion_corta: Lona de algodón firme, de trama cerrada y precio accesible
+    usos: [tapicería, cojines, manteles]
+    precio_base: 38.90
+    colores: [Crudo, Arena, Azul Marino, Verde Oliva, Mostaza, Terracota, Gris Humo, Negro Ébano, Carmín, Celeste]
+    textos:
+      descripcion: >-
+        Lona de Algodón es un tejido de algodón firme y de trama cerrada, con un aspecto sencillo y casual. Es una tela
+        honesta y versátil: se tiñe en colores lisos, se cose con facilidad y soporta lavados repetidos. Al ser de fibra
+        natural, tiene un tacto fresco y transpira bien. Es una de las opciones más económicas del catálogo para tapizar y
+        confeccionar fundas.
+      usos: >-
+        Se usa en sofás y sillones de estilo casual, fundas lavables, cojines, manteles, delantales y bolsos. Con 30 000
+        ciclos Martindale y sin bucles, cumple el mínimo de uso intenso y es una opción válida para hogares con
+        mascotas, siempre que se acepte que no repele manchas. No es adecuada para exteriores, porque el algodón pierde
+        color con el sol y se deteriora con la humedad constante.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, en el límite del uso intenso, y solidez a la luz {solidez} sobre 8. No tiene tratamiento
+        antimanchas ni repelente al agua. Puede encoger entre un 2 % y un 4 % en el primer lavado, por lo que conviene
+        prelavar la tela antes de cortar fundas ajustadas.
+      cuidado: >-
+        Se puede lavar a máquina en agua fría con jabón neutro y ciclo suave, o llevar a limpieza en seco. No usar lejía en
+        colores. Secar a la sombra y planchar a temperatura media-alta con la tela ligeramente húmeda. Para el tapizado fijo,
+        aspirar con regularidad y limpiar los derrames de inmediato con un paño húmedo. Evitar la exposición prolongada al
+        sol, que decolora el algodón.
+  - codigo: LON-REF
+    nombre: Lona Reforzada
+    tipo: lona
+    fibras: {algodón: 60, poliéster: 40}
+    gramaje: 400
+    ancho: 150
+    martindale: 55000
+    solidez_luz: 5
+    repelente_agua: true
+    antimanchas: false
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza con paño húmedo o lavado en agua fría
+    descripcion_corta: Lona gruesa de algodón y poliéster con acabado repelente
+    usos: [tapicería, cojines]
+    precio_base: 49.90
+    colores: [Café, Camel, Verde Bosque, Azul Petróleo, Grafito, Chocolate, Burdeos, Ocre, Gris Niebla, Hueso]
+    textos:
+      descripcion: >-
+        Lona Reforzada une el algodón con el poliéster en una lona gruesa y de gran resistencia, con un acabado repelente al
+        agua que le da más vida útil que una lona común. Mantiene el aspecto sencillo y natural del algodón, pero con más
+        cuerpo y menos arrugas. Sus colores son sobrios y funcionales, pensados para muebles que se usan mucho y que deben
+        verse bien a pesar del uso.
+      usos: >-
+        Es una buena elección para sofás de uso intenso, sillones de comedor, bancos y cojines grandes. Con 55 000 ciclos
+        Martindale, sin bucles y con acabado repelente, resiste el roce de las mascotas y los derrames ocasionales. También
+        se usa para fundas de muebles de terraza cubierta. No está recomendada para exteriores abiertos, porque su solidez a
+        la luz es la de una tela de interior.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, muy superior al mínimo de uso intenso, y solidez a la luz {solidez} sobre 8. Es repelente al agua;
+        no tiene acabado antimanchas específico. Su peso alto exige una aguja y un hilo reforzados para el tapizado y las
+        costuras.
+      cuidado: >-
+        Limpiar con un paño húmedo y jabón neutro, y aspirar con regularidad para retirar polvo y pelos. Las fundas
+        desmontables pueden lavarse a máquina en agua fría y ciclo suave. No usar lejía. Secar al aire y planchar a
+        temperatura media. El acabado repelente puede reducirse con los lavados, por lo que se aconseja lavar solo cuando sea
+        necesario. Evitar el sol directo prolongado.
+  - codigo: EXT-ACR
+    nombre: Acrílico Exterior
+    tipo: acrilico exterior
+    imagen_consulta: awning fabric
+    fibras: {acrílico: 100}
+    gramaje: 270
+    ancho: 150
+    martindale: 40000
+    solidez_luz: 8
+    repelente_agua: true
+    antimanchas: true
+    apto_mascotas: true
+    apto_exterior: true
+    lavado: Lavable con agua y jabón neutro; seca rápido
+    descripcion_corta: Acrílico teñido en la fibra para terraza, jardín y piscina
+    usos: [exterior, cojines, tapicería]
+    precio_base: 95.00
+    colores: [Azul Marino, Turquesa, Gris Humo, Crudo, Esmeralda, Mostaza, Carmín, Grafito, Arena, Coral]
+    textos:
+      descripcion: >-
+        Acrílico Exterior es un tejido de fibra acrílica teñida en la masa, lo que significa que el color atraviesa el hilo
+        y no se apaga con el sol. Es repelente al agua, de secado rápido y resistente al moho, y mantiene un tacto suave de
+        tela de interior. Fue creada para muebles de terraza, jardín y piscina, donde las telas comunes se decoloran y se
+        deterioran en pocas temporadas.
+      usos: >-
+        Es la tela para exteriores por excelencia: sofás y sillones de terraza, toldos, cojines de jardín, fundas de
+        reposeras y muebles de piscina. También funciona en interiores muy soleados o con humedad, como cocinas y galerías.
+        Con 40 000 ciclos Martindale y sin bucles, resiste el uso intenso y es una buena opción para terrazas con mascotas.
+        Si buscas una tela para exterior o para una terraza, esta es la primera opción del catálogo.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale y solidez a la luz {solidez} sobre 8, el máximo de la escala, apropiada para exposición solar
+        directa y continua. Es repelente al agua y tiene acabado antimanchas. El tejido es resistente al moho y al cloro
+        de piscina, y seca en pocas horas tras la lluvia.
+      cuidado: >-
+        Se limpia con agua y jabón neutro y un cepillo suave; enjuagar bien y dejar secar al aire. Para manchas difíciles
+        se puede usar una solución diluida de lejía suave en tonos claros, enjuagando después. No planchar a temperatura alta
+        ni usar solventes. Aunque resiste el sol y la lluvia, se aconseja guardar los cojines bajo techo durante tormentas
+        prolongadas o heladas para prolongar su vida útil.
+  - codigo: EXT-SOL
+    nombre: Acrílico Solar
+    tipo: acrilico exterior
+    imagen_consulta: acrylic fabric
+    fibras: {acrílico: 100}
+    gramaje: 230
+    ancho: 140
+    martindale: 35000
+    solidez_luz: 7
+    repelente_agua: true
+    antimanchas: false
+    apto_mascotas: true
+    apto_exterior: true
+    lavado: Lavable con agua y jabón neutro; seca rápido
+    descripcion_corta: Acrílico liviano para toldos y cojines de exterior
+    usos: [exterior, cojines]
+    precio_base: 82.00
+    colores: [Blanco Nieve, Celeste, Maíz, Menta, Rosa Palo, Coral, Salvia, Gris Perla, Azul Acero, Marfil]
+    textos:
+      descripcion: >-
+        Acrílico Solar es una versión más liviana del acrílico de exterior, con colores claros y alegres que resisten el sol
+        sin perder tono. Su tejido es repelente al agua y de secado rápido, y mantiene un tacto agradable pese a estar
+        pensado para la intemperie. Su menor peso la hace más fácil de coser y de montar en toldos, sombrillas y
+        cojines grandes de jardín.
+      usos: >-
+        Se usa en toldos, sombrillas, cojines de terraza, reposeras, fundas de exterior y mobiliario de jardín y piscina.
+        Con 35 000 ciclos Martindale y sin bucles, soporta el uso diario y es adecuada para terrazas con mascotas.
+        También sirve para espacios interiores muy soleados. Para sofás de exterior de mayor exigencia o telas con
+        acabado antimanchas conviene considerar Acrílico Exterior.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale y solidez a la luz {solidez} sobre 8, adecuada para exposición solar continua. Es repelente al agua
+        y resistente al moho; no tiene acabado antimanchas. Su peso reducido facilita el cosido y el montaje, y su tejido
+        compacto no se deshilacha con facilidad.
+      cuidado: >-
+        Limpiar con agua y jabón neutro y un cepillo suave; enjuagar y dejar secar al aire. No usar solventes ni planchar a
+        temperatura alta. Las manchas persistentes se pueden tratar con una solución diluida de lejía en colores claros,
+        enjuagando muy bien. Guardar bajo techo durante tormentas fuertes y limpiar el moho superficial con vinagre diluido
+        antes de que se extienda.
+  - codigo: BLK-TOT
+    nombre: Blackout Total
+    tipo: blackout
+    imagen_consulta: black cloth texture
+    fibras: {poliéster: 85, poliuretano: 15}
+    gramaje: 240
+    ancho: 280
+    martindale: 10000
+    solidez_luz: 5
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Lavado a mano o máquina en ciclo suave, agua fría
+    descripcion_corta: Cortina blackout que bloquea la luz casi por completo
+    usos: [cortinas]
+    precio_base: 46.50
+    colores: [Gris Humo, Carbón, Azul Marino, Crudo, Marfil, Verde Bosque, Burdeos, Plomo, Arena, Chocolate]
+    textos:
+      descripcion: >-
+        Blackout Total es una tela para cortinas con una capa opaca de poliuretano en el reverso que bloquea casi toda la
+        luz exterior. Su ancho de 280 cm permite cubrir ventanas altas sin costuras laterales, y su cara visible es
+        lisa y de colores neutros. Es la elección clásica para dormitorios, salas de cine en casa y habitaciones donde se
+        necesita oscuridad total para descansar o ver pantallas.
+      usos: >-
+        Se utiliza en cortinas de dormitorios, habitaciones de bebés, salas de proyección, oficinas con pantallas y
+        consultorios. También aísla en parte el ruido y el calor del exterior, por lo que sirve en ventanas orientadas al
+        poniente. No está pensada para tapicería ni para exteriores. Se puede combinar con una cortina de voile al frente
+        para tener luz suave de día y oscuridad total de noche.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm, pensado para cortinas de altura estándar.
+        La resistencia a la abrasión es de {martindale} ciclos Martindale, suficiente para un uso decorativo sin roce, y la
+        solidez a la luz es {solidez} sobre 8. El recubrimiento opaco bloquea la luz y no es repelente al agua ni antimanchas.
+        La caída es firme y se plancha por el revés a baja temperatura.
+      cuidado: >-
+        Lavar a mano o a máquina en ciclo suave con agua fría y jabón neutro. No usar lejía, no centrifugar con fuerza y
+        no usar secadora, porque el calor daña la capa opaca. Secar colgada a la sombra. Planchar solo por la cara visible a
+        temperatura baja y sin vapor directo. Aspirar o sacudir periódicamente para retirar polvo. Evitar el contacto con
+        radiadores o fuentes de calor.
+  - codigo: BLK-TEX
+    nombre: Blackout Texturado
+    tipo: blackout
+    imagen_consulta: grey linen texture
+    fibras: {poliéster: 100}
+    gramaje: 260
+    ancho: 280
+    martindale: 12000
+    solidez_luz: 5
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Lavado a mano o máquina en ciclo suave, agua fría
+    descripcion_corta: Cortina blackout con textura de lino y aspecto natural
+    usos: [cortinas]
+    precio_base: 53.00
+    colores: [Lino, Gris Niebla, Azul Petróleo, Salvia, Terracota, Camel, Rosa Antiguo, Grafito, Hueso, Celeste]
+    textos:
+      descripcion: >-
+        Blackout Texturado imita el aspecto del lino en la cara visible, con una textura de hilo irregular y colores
+        naturales, y lleva un respaldo opaco que bloquea la luz. Combina la estética cálida de una cortina de tela natural
+        con la función de una cortina blackout. Es más decorativa que Blackout Total y se integra mejor en salas y comedores
+        sin renunciar al control de la luz.
+      usos: >-
+        Se usa en cortinas de salas, comedores, dormitorios y estudios donde se quiere oscurecer sin resignar la estética.
+        Ayuda a mantener la temperatura de la habitación y a reducir el brillo sobre pantallas. Es adecuada para cortinas
+        con ojales o con tablas. No está pensada para tapicería, mantelería ni exteriores. Combina bien con rieles de
+        madera o metal negro, y su textura queda mejor en pliegues amplios.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, apropiada para cortinas, y solidez a la luz {solidez} sobre 8. El respaldo opaco bloquea la luz. No
+        es repelente al agua ni tiene acabado antimanchas. Sus hilos irregulares dan variación de tono natural, que no
+        constituye un defecto.
+      cuidado: >-
+        Lavar a mano o a máquina en ciclo suave con agua fría y jabón neutro, sin lejía ni secadora. Escurrir sin retorcer y
+        secar colgada a la sombra. Planchar por el revés a baja temperatura. Sacudir o aspirar el polvo con regularidad para
+        evitar que se acumule en la textura. Evitar la exposición directa a fuentes de calor y mantener la tela alejada de la
+        humedad constante.
+  - codigo: VOI-LIV
+    nombre: Voile Liviano
+    tipo: voile
+    fibras: {poliéster: 100}
+    gramaje: 70
+    ancho: 300
+    martindale: 5000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Lavado a mano o máquina en ciclo delicado, agua fría
+    descripcion_corta: Voile translúcido y liviano para cortinas de luz suave
+    usos: [cortinas]
+    precio_base: 18.90
+    colores: [Blanco Nieve, Marfil, Crudo, Gris Perla, Celeste, Rosa Palo, Menta, Maíz, Arena, Lino]
+    textos:
+      descripcion: >-
+        Voile Liviano es una tela translúcida y ligera de poliéster que deja pasar la luz de forma suave y difusa,
+        suavizando la vista exterior sin cerrar el ambiente. Su gran ancho de 300 cm permite cortinas amplias con muchos
+        pliegues y poca costura. Su caída es etérea y se mueve con la brisa, lo que da sensación de amplitud a salas,
+        dormitorios y habitaciones de niños.
+      usos: >-
+        Se utiliza en cortinas de salas, dormitorios y comedores, en visillos, doseles, dosel de cama y decoración de
+        eventos. Funciona muy bien combinado con una cortina blackout detrás para elegir entre luz suave de día y oscuridad
+        total de noche. No está pensada para tapicería, ropa de cama ni exteriores. Para ventanas orientadas al sol directo
+        conviene elegir colores claros, que reflejan más la luz.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, adecuada para cortinas sin roce, y solidez a la luz {solidez} sobre 8, por lo que se recomienda
+        evitar exposición solar muy intensa y continua. No tiene tratamiento repelente ni antimanchas. Su transparencia
+        permite ver siluetas, pero no detalles, a una distancia normal.
+      cuidado: >-
+        Lavar a mano o a máquina en ciclo delicado con agua fría, usando una bolsa de lavado para evitar enganches. No usar
+        lejía ni secadora. Colgar húmeda para que las arrugas se estiren con el propio peso. Si hace falta planchar, usar
+        temperatura baja y un paño de protección. Sacudir el polvo con regularidad y evitar el contacto con objetos
+        ásperos que puedan engancharla.
+  - codigo: PAN-FIN
+    nombre: Pana Fina
+    tipo: pana
+    imagen_consulta: corduroy texture
+    fibras: {algodón: 80, poliéster: 20}
+    gramaje: 280
+    ancho: 145
+    martindale: 28000
+    solidez_luz: 4
+    repelente_agua: false
+    antimanchas: false
+    apto_mascotas: false
+    apto_exterior: false
+    lavado: Lavado a mano en agua fría o limpieza en seco
+    descripcion_corta: Pana de cordón fino y tacto cálido en colores de tierra
+    usos: [tapicería, cojines, cabeceras]
+    precio_base: 57.00
+    colores: [Mostaza, Ocre, Verde Oliva, Café, Tabaco, Azul Acero, Burdeos, Rosa Antiguo, Crudo, Grafito]
+    textos:
+      descripcion: >-
+        Pana Fina es un tejido de algodón con cordones finos en el sentido del largo y un pelo corto y cálido al tacto. Su
+        aspecto retro y sus colores de tierra, mostazas y verdes dan un aire de los años setenta que hoy vuelve a estar de
+        moda. El poliéster de la mezcla le aporta estabilidad y reduce el encogimiento. Es una tela con carácter, para piezas
+        que quieren destacar por su textura.
+      usos: >-
+        Se usa en sillones, banquetas, cabeceras de cama, cojines y sofás de uso moderado. Con 28 000 ciclos Martindale
+        es adecuada para uso doméstico, pero no llega al nivel de uso intenso, por lo que no es la primera opción para un sofá
+        muy exigido ni para casas con mascotas activas. Tampoco es apta para exteriores. Funciona muy bien en salas de
+        estilo vintage, nórdico y bohemio.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, adecuada para uso doméstico moderado, y solidez a la luz {solidez} sobre 8. No tiene tratamiento
+        antimanchas ni repelente al agua. Los cordones tienen dirección y sombrean distinto según la luz, por lo que se debe
+        cortar todo el mueble en el mismo sentido.
+      cuidado: >-
+        Aspirar con regularidad con boquilla suave y cepillar en el sentido del cordón. Los derrames se absorben sin
+        frotar y se tratan con espuma seca o limpieza en seco. Se puede lavar a mano en agua fría las fundas desmontables;
+        secar a la sombra. No usar lejía ni secadora y planchar por el revés a temperatura media. Evitar el sol directo para
+        proteger el color del algodón.
+  - codigo: ECO-PRE
+    nombre: Ecocuero Premium
+    tipo: ecocuero
+    fibras: {poliuretano: 55, poliéster: 45}
+    gramaje: 380
+    ancho: 140
+    martindale: 80000
+    solidez_luz: 5
+    repelente_agua: true
+    antimanchas: true
+    apto_mascotas: true
+    apto_exterior: false
+    lavado: Limpieza con paño húmedo; no lavar a máquina
+    descripcion_corta: Ecocuero resistente que imita el cuero y se limpia fácil
+    usos: [tapicería, cabeceras]
+    precio_base: 75.00
+    colores: [Negro Ébano, Chocolate, Camel, Tabaco, Blanco Nieve, Gris Humo, Rubí, Azul Marino, Cacao, Plomo]
+    textos:
+      descripcion: >-
+        Ecocuero Premium es una tela recubierta de poliuretano sobre una base de poliéster que imita el aspecto del cuero
+        sin ser de origen animal. Tiene una superficie lisa con un grano fino, un brillo discreto y una gran resistencia al
+        desgaste. Su principal ventaja es la limpieza: los líquidos no penetran y se retiran con un paño húmedo. Es una
+        opción duradera y de mantenimiento mínimo para muebles de uso intensivo.
+      usos: >-
+        Se usa en sofás, sillones, cabeceras, asientos de comedor, bancos de restaurantes y muebles de oficina o recepción.
+        Con 80 000 ciclos Martindale, la mayor resistencia del catálogo, es una gran opción para hogares con niños y
+        mascotas, aunque las uñas muy afiladas pueden marcar la superficie. No se recomienda para exteriores con sol directo,
+        porque el calor puede resecar el recubrimiento con el tiempo.
+      especificaciones: >-
+        Composición: {fibras}. Peso de {gramaje} g/m² y ancho útil de {ancho} cm. Resistencia a la abrasión de {martindale}
+        ciclos Martindale, la más alta del catálogo, y solidez a la luz {solidez} sobre 8. Es repelente al agua y tiene
+        acabado antimanchas. Al ser un material recubierto, es menos transpirable que un tejido y se tapiza con
+        costuras firmes y agujas de punta fina.
+      cuidado: >-
+        Limpiar con un paño húmedo y jabón neutro; secar con un paño suave. Para manchas difíciles se puede usar alcohol
+        isopropílico diluido en una zona poco visible primero. No usar solventes fuertes, lejía ni cepillos duros, y no
+        planchar sobre la superficie. Evitar el contacto prolongado con fuentes de calor y con el sol directo, y aplicar un
+        acondicionador para ecocuero cada cierto tiempo si la superficie se reseca.

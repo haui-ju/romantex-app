@@ -1,0 +1,43 @@
+id,nombre,familia,hex,tono
+1,Rubí,rojo,#9B1B30,oscuro
+2,Carmín,rojo,#B3202E,medio
+3,Coral,rojo,#E2674F,medio
+4,Burdeos,rojo,#5E1224,oscuro
+5,Terracota,rojo,#B5573A,medio
+6,Azul Marino,azul,#14213D,oscuro
+7,Azul Petróleo,azul,#1F4E5F,oscuro
+8,Celeste,azul,#8FB8DE,claro
+9,Azul Acero,azul,#4A6FA5,medio
+10,Turquesa,azul,#2A9D8F,medio
+11,Grafito,gris,#3A3B3F,oscuro
+12,Gris Perla,gris,#C9CBCF,claro
+13,Gris Humo,gris,#8A8D93,medio
+14,Plomo,gris,#5C5F66,oscuro
+15,Gris Niebla,gris,#B0B3B8,claro
+16,Arena,beige,#D8C3A5,claro
+17,Crudo,beige,#EDE3D0,claro
+18,Camel,beige,#B08D57,medio
+19,Lino,beige,#CDBFA6,claro
+20,Avena,beige,#D9CBB0,claro
+21,Verde Oliva,verde,#6B6F3A,medio
+22,Verde Bosque,verde,#2F4F3A,oscuro
+23,Salvia,verde,#9CAF88,claro
+24,Menta,verde,#A8D5BA,claro
+25,Esmeralda,verde,#1E7B5A,medio
+26,Negro Ébano,negro,#111114,oscuro
+27,Carbón,negro,#232326,oscuro
+28,Blanco Nieve,blanco,#F6F6F4,claro
+29,Marfil,blanco,#F0EAD6,claro
+30,Hueso,blanco,#E8E1D0,claro
+31,Chocolate,marrón,#4B2E22,oscuro
+32,Café,marrón,#6F4A36,medio
+33,Nogal,marrón,#5B3A29,oscuro
+34,Tabaco,marrón,#8B5E3C,medio
+35,Cacao,marrón,#7A5543,medio
+36,Mostaza,amarillo,#C9A227,medio
+37,Maíz,amarillo,#E8C96A,claro
+38,Ocre,amarillo,#B8832B,medio
+39,Rosa Palo,rosa,#D9A5A5,claro
+40,Fucsia,rosa,#C2185B,medio
+41,Malva,rosa,#B58BA5,medio
+42,Rosa Antiguo,rosa,#C48B9F,medio

@@ -1,0 +1,82 @@
+{
+  "BLK-TEX": {
+    "fuente": "openverse",
+    "id": "78c33818-d302-4a54-afff-5f1b99970e44"
+  },
+  "BLK-TOT": {
+    "fuente": "openverse",
+    "id": "bb9a0609-a549-44b9-8164-1ed9421c34cf"
+  },
+  "BOU-NUB": {
+    "fuente": "openverse",
+    "id": "6a8e8e36-0c3f-4ca8-8bec-a7e8b0a0aad5"
+  },
+  "CHN-PRE": {
+    "fuente": "openverse",
+    "id": "aacaa3fa-7c2a-470f-9db4-aa369fb52e89"
+  },
+  "CHN-SOF": {
+    "fuente": "openverse",
+    "id": "1776ac8b-0eba-408a-9c59-574d6688a54d"
+  },
+  "ECO-PRE": {
+    "fuente": "openverse",
+    "id": "1f0a0770-deee-47ff-8972-3f29a83bb527"
+  },
+  "EXT-ACR": {
+    "fuente": "openverse",
+    "id": "3c1bb321-90fe-4239-bc10-a0ca375fa989"
+  },
+  "EXT-SOL": {
+    "fuente": "openverse",
+    "id": "2cf77e4f-b250-4219-b662-1723d2ff03e5"
+  },
+  "JAC-DAM": {
+    "fuente": "openverse",
+    "id": "7429baf8-b35e-4d64-95af-e9d751fd1c69"
+  },
+  "JAC-GEO": {
+    "fuente": "openverse",
+    "id": "4a0cbdba-f423-4405-bfd0-6b0c6e4237e1"
+  },
+  "LIN-NAT": {
+    "fuente": "openverse",
+    "id": "1882b627-7aa6-48c1-ad06-d407b8e3db6e"
+  },
+  "LIN-RUS": {
+    "fuente": "openverse",
+    "id": "9afa9df8-ef52-43ee-b358-324d3894f5ac"
+  },
+  "LON-ALG": {
+    "fuente": "openverse",
+    "id": "f0c2d79e-6169-497a-a58b-726e2cde145c"
+  },
+  "LON-REF": {
+    "fuente": "openverse",
+    "id": "cbe11633-5354-4ae8-8a9a-58972c254282"
+  },
+  "MIC-ANT": {
+    "fuente": "openverse",
+    "id": "cdc8bccd-2499-432b-ad68-b604ba114dae"
+  },
+  "MIC-GAM": {
+    "fuente": "openverse",
+    "id": "515fa8fd-b372-4064-a8d2-424eb4ca1fcd"
+  },
+  "PAN-FIN": {
+    "fuente": "openverse",
+    "id": "369c2621-9f22-4427-bfb2-9a4d15d227f1"
+  },
+  "TER-MAT": {
+    "fuente": "openverse",
+    "id": "55404137-0af9-424c-9f84-6b080cd533fd"
+  },
+  "TER-REA": {
+    "fuente": "openverse",
+    "id": "f450d367-6b70-4cc7-94a9-997672cee719"
+  },
+  "VOI-LIV": {
+    "fuente": "openverse",
+    "id": "945d0248-bad7-4370-9571-9bc28f3e78e7"
+  }
+}

@@ -1,0 +1,36 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Proyecto: asistente web conversacional con RAG desplegado en AWS para ROMANTEX S.A.C.
+  Fuentes de verdad (en la raíz de INN, dos niveles arriba): solucion.md (solución técnica), db.md (base de datos) e indice.md.
+  Esta carpeta es una parte del repositorio único project/app (backend, frontend, infra, data); cada parte tiene su propio openspec/.
+  No hacer operaciones de git: el usuario maneja git.
+  Parte backend: FastAPI + LangChain + LangGraph en Python, un solo contenedor Docker (ARM64). Es el DUEÑO del contrato de
+  las partes del mensaje (UI Message Stream Protocol del AI SDK v7 por SSE, data-product_cards, data-comparison_table,
+  data-actions, data-contact, data-status); frontend lo cita. Base de datos según db.md (4 esquemas en español, usuarios admin,
+  carga, app y sql_lector).
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

@@ -1,0 +1,18 @@
+# Secretos y entorno
+.env
+.env.*
+!.env.example
+
+# Respaldos de la base (datos e historial)
+backups/
+
+# Dependencias y compilados
+node_modules/
+.next/
+out/
+__pycache__/
+*.pyc
+.venv/
+
+# Descargas temporales del catálogo
+data/.cache/
