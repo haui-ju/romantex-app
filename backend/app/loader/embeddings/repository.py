@@ -1,37 +1,30 @@
 import psycopg
 from pgvector import Vector
 
-INSERT_FRAGMENT = (
-    "INSERT INTO rag.fragmentos (id, documento_id, tela_id, seccion, contenido, embedding) "
-    "VALUES (%s, %s, %s, %s, %s, %s)"
-)
+# Un fragmento (id, texto) que espera su vector.
+Fragment = tuple[int, str]
+
+PENDING = "SELECT id, contenido FROM rag.fragmentos WHERE embedding IS NULL ORDER BY id"
+ALL = "SELECT id, contenido FROM rag.fragmentos ORDER BY id"
 
 
-def is_current(conn: psycopg.Connection, document: dict[str, str], fragment_count: int) -> bool:
-    """Un documento está vigente si su hash y su cantidad de fragmentos coinciden con los del CSV."""
-    row = conn.execute(
-        "SELECT hash, (SELECT count(*) FROM rag.fragmentos WHERE documento_id = d.id) "
-        "FROM rag.documentos d WHERE id = %s",
-        [document["id"]],
-    ).fetchone()
-    return row is not None and row == (document["hash"], fragment_count)
+def fragments_to_embed(conn: psycopg.Connection, force: bool) -> list[Fragment]:
+    """Los fragmentos sin vector; con `force`, todos."""
+    return conn.execute(ALL if force else PENDING).fetchall()
 
 
-def replace_fragments(
-    conn: psycopg.Connection,
-    document: dict[str, str],
-    fragments: list[dict[str, str]],
-    vectors: list[list[float]],
-) -> None:
-    # Una transacción por documento: si falla a medias, el documento sigue con su versión anterior.
+def save_vectors(conn: psycopg.Connection, fragments: list[Fragment], vectors: list[list[float]]) -> int:
+    """Guarda los vectores en una sola transacción y devuelve cuántos quedaron guardados.
+
+    Se compara también el texto: si alguien lo editó mientras se calculaba, ese vector ya no le corresponde y se
+    descarta (el fragmento sigue vacío por el trigger y la próxima corrida lo calcula).
+    """
+    saved = 0
     with conn.transaction():
-        conn.execute("DELETE FROM rag.fragmentos WHERE documento_id = %s", [document["id"]])
-        for fragment, vector in zip(fragments, vectors, strict=True):
-            conn.execute(
-                INSERT_FRAGMENT,
-                [
-                    fragment["id"], document["id"], fragment["tela_id"], fragment["seccion"],
-                    fragment["contenido"], Vector(vector),
-                ],
-            )  # fmt: skip
-        conn.execute("UPDATE rag.documentos SET hash = %s WHERE id = %s", [document["hash"], document["id"]])
+        for (fragment_id, text), vector in zip(fragments, vectors, strict=True):
+            cursor = conn.execute(
+                "UPDATE rag.fragmentos SET embedding = %s WHERE id = %s AND contenido = %s",
+                [Vector(vector), fragment_id, text],
+            )
+            saved += cursor.rowcount
+    return saved

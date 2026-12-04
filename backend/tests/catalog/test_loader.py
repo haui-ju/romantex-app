@@ -4,10 +4,12 @@ import shutil
 import pytest
 
 from app.loader.catalog.service import load_catalog
+from app.loader.embeddings.service import reembed
 from app.loader.errors import InvalidSource
 from app.loader.settings import LoaderSettings
 
 from ..support import database_env
+from ..support.fakes import FakeEmbedder
 from ..support.helpers import REAL_CATALOG, connect, count_rows
 
 pytestmark = pytest.mark.integration
@@ -39,22 +41,27 @@ def test_a_csv_without_structure_in_the_database_is_not_loaded(server, tmp_path)
         load_catalog(settings)
 
 
-def test_loads_the_catalog_and_the_documents(loader_settings, server):
+def test_loads_the_catalog_and_the_sheets_without_vectors(loader_settings, server):
     load_catalog(loader_settings)
     assert count_rows(server, "negocio.telas") == 20
     assert count_rows(server, "negocio.variantes") == 200
-    assert count_rows(server, "rag.documentos") == 20
-    assert count_rows(server, "rag.fragmentos") == 0
+    assert count_rows(server, "rag.fragmentos") == 80
+    with connect(server) as conn:
+        assert conn.execute("SELECT count(*) FROM rag.fragmentos WHERE embedding IS NOT NULL").fetchone() == (0,)
 
 
 def test_two_consecutive_loads_change_nothing_and_do_not_touch_the_chat(loader_settings, server):
     load_catalog(loader_settings)
+    reembed(loader_settings, FakeEmbedder())
     with connect(server) as conn:
         conn.execute("INSERT INTO chat.mensajes (conversacion_id, rol, partes) VALUES (1, 'usuario', '[]')")
     load_catalog(loader_settings)
     assert count_rows(server, "negocio.variantes") == 200
-    assert count_rows(server, "rag.documentos") == 20
+    assert count_rows(server, "rag.fragmentos") == 80
     assert count_rows(server, "chat.mensajes") == 1
+    # Los textos no cambiaron, así que los vectores ya calculados se conservan.
+    with connect(server) as conn:
+        assert conn.execute("SELECT count(*) FROM rag.fragmentos WHERE embedding IS NULL").fetchone() == (0,)
 
 
 @pytest.mark.parametrize(
@@ -71,13 +78,35 @@ def test_image_url_carries_the_cdn_base(loader_settings, server, base, expected)
     assert url == expected
 
 
-def test_the_hash_of_an_existing_document_is_not_overwritten(loader_settings, server):
+def copy_catalog(target):
+    shutil.copytree(REAL_CATALOG / "csv", target / "csv")
+    return target
+
+
+def test_a_new_text_in_the_csv_empties_only_that_fragment_vector(loader_settings, server, tmp_path):
     load_catalog(loader_settings)
+    reembed(loader_settings, FakeEmbedder())
+    copy = copy_catalog(tmp_path / "salida")
+    path = copy / "csv" / "fragmentos.csv"
+    with open(path, encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    rows[0]["contenido"] = "Texto nuevo de la ficha."
+    with open(path, "w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    load_catalog(loader_settings.model_copy(update={"catalog_dir": copy}))
     with connect(server) as conn:
-        conn.execute("UPDATE rag.documentos SET hash = 'vigente' WHERE id = 1")
-    load_catalog(loader_settings)
-    with connect(server) as conn:
-        assert conn.execute("SELECT hash FROM rag.documentos WHERE id = 1").fetchone()[0] == "vigente"
+        empty = conn.execute("SELECT tela_id, seccion FROM rag.fragmentos WHERE embedding IS NULL").fetchall()
+    assert empty == [(int(rows[0]["tela_id"]), rows[0]["seccion"])]
+
+
+def test_a_fragments_csv_without_the_loaded_columns_is_rejected(loader_settings, server, tmp_path):
+    copy = copy_catalog(tmp_path / "salida")
+    (copy / "csv" / "fragmentos.csv").write_text("id,otro\n1,x\n", encoding="utf-8")
+    with pytest.raises(InvalidSource, match="fragmentos.csv"):
+        load_catalog(loader_settings.model_copy(update={"catalog_dir": copy}))
+    assert count_rows(server, "negocio.telas") == 0
 
 
 def test_a_new_fabric_is_added_without_altering_the_others(loader_settings, server, tmp_path):

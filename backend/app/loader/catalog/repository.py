@@ -5,8 +5,12 @@ from ..database.queries import dynamic_sql
 from ..settings import LoaderSettings
 from . import images, source
 
-# Columnas que se escriben al insertar pero nunca se pisan al actualizar: las calcula otro paso.
-NOT_UPDATED = {"documentos": {"hash"}}
+# Si el texto de un fragmento cambia, el trigger de la tabla deja su vector vacío y `reembed` lo recalcula.
+UPSERT_FRAGMENT = (
+    "INSERT INTO rag.fragmentos (tela_id, seccion, contenido) VALUES (%s, %s, %s) "
+    "ON CONFLICT (tela_id, seccion) DO UPDATE SET contenido = EXCLUDED.contenido "
+    "WHERE rag.fragmentos.contenido IS DISTINCT FROM EXCLUDED.contenido"
+)
 
 
 def load_table(conn: psycopg.Connection, table: str, settings: LoaderSettings) -> None:
@@ -24,7 +28,7 @@ def load_table(conn: psycopg.Connection, table: str, settings: LoaderSettings) -
         for row in source.read_rows(settings.catalog_dir, table):
             row = images.prepare_row(table, row, settings.cdn_base_url)
             copy.write_row([row[column] for column in columns])
-    updatable = [c for c in columns if c not in key and c not in NOT_UPDATED.get(table, ())]
+    updatable = [c for c in columns if c not in key]
     action = "DO UPDATE SET " + ", ".join(f"{c} = EXCLUDED.{c}" for c in updatable) if updatable else "DO NOTHING"
     conn.execute(
         dynamic_sql(
@@ -32,3 +36,9 @@ def load_table(conn: psycopg.Connection, table: str, settings: LoaderSettings) -
             f"ON CONFLICT ({', '.join(key)}) {action}"
         )
     )
+
+
+def load_fragments(conn: psycopg.Connection, settings: LoaderSettings) -> None:
+    """Carga el texto de las fichas, sin vector: el cálculo es del paso `reembed`."""
+    rows = source.read_rows(settings.catalog_dir, "fragmentos")
+    conn.cursor().executemany(UPSERT_FRAGMENT, [(row["tela_id"], row["seccion"], row["contenido"]) for row in rows])

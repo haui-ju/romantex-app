@@ -26,7 +26,7 @@ def test_app_reads_rag_and_dictionary_but_cannot_write_them(catalog):
         conn.execute("SELECT count(*) FROM rag.fragmentos")
         conn.execute("SELECT count(*) FROM diccionario_datos.ejemplos")
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            conn.execute("DELETE FROM rag.documentos")
+            conn.execute("DELETE FROM rag.fragmentos")
 
 
 def test_app_reads_and_writes_the_history(catalog):
@@ -42,7 +42,7 @@ def test_sql_reader_reads_the_catalog_and_sees_nothing_else(catalog):
         assert conn.execute("SELECT count(*) FROM negocio.v_catalogo").fetchone()[0] == 1
         for consulta in (
             "SELECT 1 FROM chat.mensajes",
-            "SELECT 1 FROM rag.documentos",
+            "SELECT 1 FROM rag.fragmentos",
             "SELECT 1 FROM diccionario_datos.tablas",
         ):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):

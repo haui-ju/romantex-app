@@ -7,7 +7,7 @@ from psycopg import sql
 from app.loader.catalog.service import load_catalog
 from app.loader.dictionary import reader
 from app.loader.dictionary.service import load_dictionary
-from app.loader.embeddings.service import compute_fragment_embeddings
+from app.loader.embeddings.service import reembed
 from app.loader.errors import VerificationFailed
 from app.loader.verification.service import verify
 
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture()
 def settings(loader_settings):
     load_catalog(loader_settings)
-    compute_fragment_embeddings(loader_settings, FakeEmbedder())
+    reembed(loader_settings, FakeEmbedder())
     load_dictionary(loader_settings, FakeEmbedder())
     return loader_settings
 
@@ -76,3 +76,11 @@ def test_an_outdated_column_comment_is_detected_and_named(settings, server):
     with pytest.raises(VerificationFailed) as error:
         verify(settings)
     assert any("negocio.v_catalogo.sku" in problem for problem in error.value.problems)
+
+
+def test_fragments_without_a_vector_are_detected_and_reembed_is_named(settings, server):
+    with connect(server) as conn:
+        conn.execute("UPDATE rag.fragmentos SET embedding = NULL WHERE id <= 3")
+    with pytest.raises(VerificationFailed) as error:
+        verify(settings)
+    assert any("3 fragmentos sin vector" in problem and "reembed" in problem for problem in error.value.problems)

@@ -22,3 +22,10 @@ def test_cli_returns_an_error_naming_the_missing_variable(monkeypatch, capsys):
     monkeypatch.setitem(LoaderSettings.model_config, "env_file", None)
     assert cli.main(["catalogo"]) == 2
     assert "DATABASE_URL_CARGA" in capsys.readouterr().err
+
+
+def test_reembed_reports_how_many_fragments_it_computed(catalog_settings, capsys):
+    steps.run_step(steps.Step.REEMBED, catalog_settings, FakeEmbedder())
+    assert "reembed: 80 fragmentos calculados" in capsys.readouterr().out
+    steps.run_step(steps.Step.REEMBED, catalog_settings, FakeEmbedder(), force=True)
+    assert "reembed: 80 fragmentos calculados" in capsys.readouterr().out
