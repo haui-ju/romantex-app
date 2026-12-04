@@ -11,6 +11,7 @@ from .models import Behavior, Policy
 
 DEFAULT_BEHAVIOR_DIR = BACKEND_DIR / "behavior-agent"
 PROMPT_FILE = "system-prompt.md"
+CLASSIFIER_PROMPT_FILE = "classifier-prompt.md"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 POLICY_FILE = "policy.yaml"
 
@@ -45,11 +46,11 @@ def _read_text(directory: Path, name: str) -> str:
         raise InvalidBehavior(f"Falta {name} en {directory}.") from error
 
 
-def _read_prompt(directory: Path) -> str:
+def _read_prompt(directory: Path, name: str) -> str:
     # Los comentarios HTML son notas para quien edita el archivo: no se envían al modelo.
-    text = _HTML_COMMENT.sub("", _read_text(directory, PROMPT_FILE)).strip()
+    text = _HTML_COMMENT.sub("", _read_text(directory, name)).strip()
     if not text:
-        raise InvalidBehavior(f"{PROMPT_FILE} está vacío: escribe el prompt del asistente.")
+        raise InvalidBehavior(f"{name} está vacío: escribe el prompt.")
     return text
 
 
@@ -67,4 +68,8 @@ def _read_policy(directory: Path) -> Policy:
 
 def load_behavior(directory: Path = DEFAULT_BEHAVIOR_DIR) -> Behavior:
     """Lee y valida los archivos de behavior-agent/; si algo está mal, falla con un mensaje claro."""
-    return Behavior(system_prompt=_read_prompt(directory), policy=_read_policy(directory))
+    return Behavior(
+        system_prompt=_read_prompt(directory, PROMPT_FILE),
+        classifier_prompt=_read_prompt(directory, CLASSIFIER_PROMPT_FILE),
+        policy=_read_policy(directory),
+    )

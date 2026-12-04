@@ -6,6 +6,7 @@ def behavior(rules: list[str]) -> Behavior:
     return Behavior.model_validate(
         {
             "system_prompt": "Eres un asistente.",
+            "classifier_prompt": "Clasificas mensajes.",
             "policy": {
                 "version": 1,
                 "limits": {"max_message_chars": 10},

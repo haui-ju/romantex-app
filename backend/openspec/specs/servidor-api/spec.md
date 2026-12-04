@@ -20,11 +20,11 @@ El backend SHALL poder arrancarse con `uv run fastapi dev` desde `backend/` sin 
 - **THEN** responde 200 con `{"estado": "ok"}`
 
 ### Requirement: Endpoint de chat con streaming
-`POST /chat` SHALL aceptar un cuerpo JSON con `mensaje` (texto no vacío) y responder 200 con un flujo `text/event-stream` (SSE) generado por el agente: un evento `data: {"texto": "<trozo>"}` por cada trozo de la respuesta y un cierre `data: [DONE]`. Si el modelo falla después de empezar, el flujo SHALL incluir un evento `data: {"error": "<mensaje en español>"}` y cerrarse con `[DONE]`. El servidor SHALL escribir en el log que recibió un mensaje, sin el texto del usuario. Si el agente no está configurado, `POST /chat` SHALL responder 503 con un mensaje en español y sin abrir el flujo. El formato de los eventos es provisional hasta el contrato formal.
+`POST /chat` SHALL aceptar un cuerpo JSON con `mensaje` (texto no vacío) y responder 200 con un flujo `text/event-stream` (SSE) generado por el agente, en el formato del UI Message Stream Protocol definido en `contrato-mensaje`: `start`, `start-step`, `text-start`, un `text-delta` por cada trozo de la respuesta, `text-end`, `finish-step`, `finish` y `[DONE]`, con la cabecera `x-vercel-ai-ui-message-stream: v1`. Si el modelo falla después de empezar, el flujo SHALL incluir un evento `error` con `errorText` en español y cerrarse con `finish` y `[DONE]`. El servidor SHALL escribir en el log que recibió un mensaje, sin el texto del usuario. Si el agente no está configurado, `POST /chat` SHALL responder 503 con un mensaje en español y sin abrir el flujo.
 
 #### Scenario: Mensaje válido
 - **WHEN** se envía `POST /chat` con `{"mensaje": "hola"}`
-- **THEN** responde 200 con `Content-Type: text/event-stream`, uno o más eventos `texto` cuya concatenación es la respuesta, y `[DONE]` al final
+- **THEN** responde 200 con `Content-Type: text/event-stream` y `x-vercel-ai-ui-message-stream: v1`, con `start` al inicio, uno o más `text-delta` cuya concatenación es la respuesta, y `finish` y `[DONE]` al final
 
 #### Scenario: Mensaje vacío o ausente
 - **WHEN** se envía `POST /chat` con `{"mensaje": ""}` o sin el campo
@@ -36,7 +36,7 @@ El backend SHALL poder arrancarse con `uv run fastapi dev` desde `backend/` sin 
 
 #### Scenario: Fallo del modelo a mitad de respuesta
 - **WHEN** el modelo falla después de emitir algún trozo
-- **THEN** el flujo incluye un evento `error` y termina con `[DONE]`, sin romper la conexión
+- **THEN** el flujo incluye un evento `error` con el texto de `messages.model_error`, y termina con `finish` y `[DONE]`, sin romper la conexión
 
 ### Requirement: Historial esqueleto
 `GET /conversations/1/messages` SHALL responder 200 con una lista fija de mensajes (vacía) bajo la clave `mensajes`. Cualquier otro identificador de conversación SHALL responder 404.

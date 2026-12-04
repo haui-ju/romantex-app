@@ -17,9 +17,16 @@ messages:
 """
 
 
-def write(directory: Path, prompt: str | None = "Eres un asistente.", policy: str | None = VALID_POLICY) -> Path:
+def write(
+    directory: Path,
+    prompt: str | None = "Eres un asistente.",
+    policy: str | None = VALID_POLICY,
+    classifier: str | None = "Clasificas mensajes.",
+) -> Path:
     if prompt is not None:
         (directory / "system-prompt.md").write_text(prompt, encoding="utf-8")
+    if classifier is not None:
+        (directory / "classifier-prompt.md").write_text(classifier, encoding="utf-8")
     if policy is not None:
         (directory / "policy.yaml").write_text(policy, encoding="utf-8")
     return directory
@@ -28,6 +35,7 @@ def write(directory: Path, prompt: str | None = "Eres un asistente.", policy: st
 def test_reads_valid_files(tmp_path):
     behavior = load_behavior(write(tmp_path, prompt="  Eres un asistente.\n"))
     assert behavior.system_prompt == "Eres un asistente."
+    assert behavior.classifier_prompt == "Clasificas mensajes."
     assert behavior.policy.limits.max_message_chars == 500
     assert behavior.policy.version == 3
     assert behavior.policy.rules == ["Regla uno.", "Regla dos."]
@@ -37,6 +45,26 @@ def test_reads_valid_files(tmp_path):
 def test_html_comments_are_not_part_of_the_prompt(tmp_path):
     prompt = "<!-- nota para quien edita\n     en dos líneas -->\nEres un asistente.\n<!-- otra -->"
     assert load_behavior(write(tmp_path, prompt=prompt)).system_prompt == "Eres un asistente."
+
+
+def test_classifier_prompt_gets_the_same_treatment_as_the_system_prompt(tmp_path):
+    classifier = "<!-- nota -->\nClasificas mensajes.\n<!-- otra -->"
+    assert load_behavior(write(tmp_path, classifier=classifier)).classifier_prompt == "Clasificas mensajes."
+
+
+def test_a_missing_classifier_prompt_names_the_file(tmp_path):
+    with pytest.raises(InvalidBehavior, match="classifier-prompt.md"):
+        load_behavior(write(tmp_path, classifier=None))
+
+
+@pytest.mark.parametrize("classifier", ["", "   \n", "<!-- solo una nota -->"])
+def test_an_empty_classifier_prompt_is_invalid(tmp_path, classifier):
+    with pytest.raises(InvalidBehavior, match="classifier-prompt.md está vacío"):
+        load_behavior(write(tmp_path, classifier=classifier))
+
+
+def test_rules_do_not_go_into_the_classifier_prompt(tmp_path):
+    assert "Regla uno" not in load_behavior(write(tmp_path)).classifier_prompt
 
 
 def test_a_prompt_with_only_comments_is_empty(tmp_path):
@@ -104,6 +132,7 @@ def test_the_real_files_are_valid():
     """Evita publicar un archivo roto: el servidor no arrancaría."""
     behavior = load_behavior(DEFAULT_BEHAVIOR_DIR)
     assert behavior.system_prompt
+    assert behavior.classifier_prompt
     assert behavior.policy.limits.max_message_chars > 0
     assert behavior.policy.messages.model_error
     assert behavior.policy.version >= 1

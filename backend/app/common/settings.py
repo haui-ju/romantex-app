@@ -27,6 +27,8 @@ class ServerSettings(BaseSettings):
     # Agente. Sin clave y sin modelo el servidor arranca igual, pero POST /chat responde 503.
     openai_api_key: SecretStr = Field(default=SecretStr(""), alias="OPENAI_API_KEY")
     answer_model: str = Field(default="", alias="ANSWER_MODEL")
+    # Modelo pequeño y rápido que clasifica la intención; sin él no hay clasificador (el servidor arranca igual).
+    router_model: str = Field(default="", alias="ROUTER_MODEL")
     # Modelo falso solo para pruebas automáticas y ensayos de carga: nunca encendido en el uso normal.
     fake_llm: bool = Field(default=False, alias="FAKE_LLM")
 

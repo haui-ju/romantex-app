@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
@@ -11,22 +12,34 @@ logger = logging.getLogger("app.agent")
 FAKE_REPLY = "Hola, soy el asistente de ROMANTEX (respuesta de prueba, sin modelo real)."
 
 
+def _build_openai_model(settings: ServerSettings, variable: str, model_name: str, **options: Any) -> ChatOpenAI | None:
+    """ChatOpenAI con el modelo indicado, o None (avisando qué falta, sin exponer la clave)."""
+    missing = [
+        name
+        for name, value in (("OPENAI_API_KEY", settings.openai_api_key.get_secret_value()), (variable, model_name))
+        if not value
+    ]
+    if missing:
+        logger.warning("El modelo no está configurado: falta %s", ", ".join(missing))
+        return None
+    return ChatOpenAI(model=model_name, api_key=settings.openai_api_key, **options)
+
+
 def build_chat_model(settings: ServerSettings) -> BaseChatModel | None:
     """Devuelve el modelo del agente, o None si falta configuración (el servidor arranca igual)."""
     if settings.fake_llm:
         # Sin red y sin costo: es para las pruebas automáticas, por eso se avisa fuerte si queda encendido.
         logger.warning("FAKE_LLM está encendido: el agente responde con un texto fijo, sin llamar a OpenAI")
         return FakeListChatModel(responses=[FAKE_REPLY])
+    return _build_openai_model(settings, "ANSWER_MODEL", settings.answer_model, streaming=True)
 
-    missing = [
-        name
-        for name, value in (
-            ("OPENAI_API_KEY", settings.openai_api_key.get_secret_value()),
-            ("ANSWER_MODEL", settings.answer_model),
-        )
-        if not value
-    ]
-    if missing:
-        logger.warning("El agente no está configurado: falta %s", ", ".join(missing))
+
+def build_router_model(settings: ServerSettings) -> BaseChatModel | None:
+    """Modelo del clasificador de intención, o None si falta configuración o FAKE_LLM está encendido.
+
+    El modelo falso no sabe producir salida estructurada, por eso con FAKE_LLM no hay clasificador.
+    """
+    if settings.fake_llm:
+        logger.info("FAKE_LLM está encendido: no se construye el clasificador de intención")
         return None
-    return ChatOpenAI(model=settings.answer_model, api_key=settings.openai_api_key, streaming=True)
+    return _build_openai_model(settings, "ROUTER_MODEL", settings.router_model)

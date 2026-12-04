@@ -19,9 +19,10 @@ app/
 ├── common/                 # lo compartido: settings, logging, errores, trazas, docs (Scalar)
 ├── assistant/              # el cerebro del asistente
 │   ├── agent/              # modelo y grafo (y nodos nuevos)
+│   ├── classifier/         # clasifica la intención del mensaje (models, service, línea de comandos)
 │   └── behavior/           # lee y valida behavior-agent/ (models, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
-behavior-agent/             # datos, no paquete: system-prompt.md y policy.yaml (junto a app/)
+behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md y policy.yaml (junto a app/)
 ```
 
 Dónde va cada cosa: si el cliente lo llama, va en `api/`; si lo usan todos, en `common/`; si es del asistente (agente, comportamiento, clasificador, tools), en `assistant/`. `common/` no es un cajón: un módulo con lógica propia no entra.
@@ -56,6 +57,7 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | `api/health/`, `api/chat/`, `api/conversations/` (routers y schemas) | B7 |
 | `assistant/agent/` (modelo, grafo) y `api/chat/service.py` | B8 |
 | `assistant/behavior/` y `behavior-agent/` (prompt, límites, reglas, mensajes) | B9 |
+| `assistant/classifier/` y `behavior-agent/classifier-prompt.md` (intención con salida estructurada, `ROUTER_MODEL`) | B11 |
 | Nodos nuevos en `assistant/agent/`; módulos nuevos (clasificador, tools) en `assistant/` | B11 en adelante |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |

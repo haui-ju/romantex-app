@@ -50,6 +50,7 @@ Si el modelo falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra 
 | `CORS_ORIGIN` | `http://localhost:3000` | Único origen aceptado |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 | `OPENAI_API_KEY`, `ANSWER_MODEL` | vacías | Sin ellas el servidor arranca, pero `/chat` responde 503 |
+| `ROUTER_MODEL` | vacía | Modelo pequeño que clasifica la intención (`gpt-6-luna` en `.env.example`); sin él no hay clasificador |
 | `FAKE_LLM` | `false` | `true`: respuesta de prueba sin OpenAI. Solo para pruebas y ensayos de carga |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | apagado | Trazas de cada ejecución en LangSmith (solo local) |
 
@@ -60,9 +61,20 @@ El comportamiento vive en `behavior-agent/`, no en el código:
 | Archivo | Qué define |
 | --- | --- |
 | `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo |
+| `classifier-prompt.md` | Prompt del clasificador de intención: define `consulta`, `recomendacion`, `contacto` y `fuera_de_tema` con ejemplos |
 | `policy.yaml` | Solo lo que es política: `version` (del perfil), `limits.max_message_chars` (largo máximo), `rules` (prohibiciones firmes, se agregan al prompt) y `messages.model_error` (texto si el modelo falla) |
 
 Edita, **reinicia el servidor** (`fastapi dev` no recarga con `.md` ni `.yaml`) y mira el cambio. Si un archivo está mal (falta, está vacío, tiene una clave desconocida o un valor inválido), el servidor no arranca y el error nombra el archivo y el campo. Las reglas orientan al modelo, no lo obligan: la defensa real llega con la moderación (B22).
+
+### Probar el clasificador de intención
+
+Aún no está en el grafo (B13): se prueba con frases sueltas y OpenAI real (necesita `OPENAI_API_KEY` y `ROUTER_MODEL` en `.env`).
+
+```bash
+uv run python -m app.assistant.classifier "¿Qué telas rojas tienen?" "Algo para un sofá, tengo gatos" \
+  "Quiero cotizar 200 metros" "¿Quién ganó el mundial?"
+# ¿Qué telas rojas tienen? → consulta  ·  … → recomendacion  ·  … → contacto  ·  … → fuera_de_tema
+```
 
 ### Ver el agente por dentro
 

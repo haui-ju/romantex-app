@@ -22,7 +22,8 @@ class Policy(_Definition):
 
 
 class Behavior(_Definition):
-    """Todo lo que define cómo se comporta el asistente: el prompt de sistema y la política."""
+    """Todo lo que define cómo se comporta el asistente: los prompts (de respuesta y de clasificación) y la política."""
 
     system_prompt: str = Field(min_length=1)
+    classifier_prompt: str = Field(min_length=1)
     policy: Policy
