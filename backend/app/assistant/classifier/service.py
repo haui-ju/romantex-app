@@ -10,6 +10,12 @@ from .models import Classification, Intent
 
 logger = logging.getLogger("app.classifier")
 
+# Lo que imprimen los comandos cuando build_classifier devuelve None.
+NOT_CONFIGURED = (
+    "El clasificador no está configurado: define OPENAI_API_KEY y ROUTER_MODEL en backend/.env "
+    "(con FAKE_LLM=true no hay clasificador)."
+)
+
 
 class Classifier:
     """Lee el mensaje de un cliente y decide su intención, con salida estructurada."""

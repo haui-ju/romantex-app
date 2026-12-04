@@ -9,7 +9,7 @@ from ...common.settings import load_settings
 from ...common.tracing import configure_tracing
 from ..behavior.errors import InvalidBehavior
 from ..behavior.reader import load_behavior
-from .service import Classifier, build_classifier
+from .service import NOT_CONFIGURED, Classifier, build_classifier
 
 
 async def classify_all(classifier: Classifier, phrases: list[str]) -> list[str]:
@@ -30,11 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     classifier = build_classifier(settings, behavior)
     if classifier is None:
-        print(
-            "El clasificador no está configurado: define OPENAI_API_KEY y ROUTER_MODEL en backend/.env "
-            "(con FAKE_LLM=true no hay clasificador).",
-            file=sys.stderr,
-        )
+        print(NOT_CONFIGURED, file=sys.stderr)
         return 2
     # Con LANGSMITH_TRACING=true en el .env, cada frase queda como una traza.
     configure_tracing(settings)

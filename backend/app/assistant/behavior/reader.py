@@ -3,9 +3,9 @@ from pathlib import Path
 
 import yaml
 from pydantic import ValidationError
-from pydantic_core import ErrorDetails
 
 from ...common.settings import BACKEND_DIR
+from ...common.validation import describe_errors
 from .errors import InvalidBehavior
 from .models import Behavior, Policy
 
@@ -14,28 +14,6 @@ PROMPT_FILE = "system-prompt.md"
 CLASSIFIER_PROMPT_FILE = "classifier-prompt.md"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 POLICY_FILE = "policy.yaml"
-
-
-# Textos en español para los errores de validación más comunes; el resto usa el mensaje de Pydantic.
-_ERROR_TEXTS = {
-    "extra_forbidden": "clave no permitida",
-    "missing": "falta este campo",
-    "string_too_short": "no puede estar vacío",
-    "greater_than": "debe ser mayor que {gt}",
-    "less_than_equal": "debe ser como máximo {le}",
-    "int_parsing": "debe ser un número entero",
-    "string_type": "debe ser texto",
-    "list_type": "debe ser una lista",
-    "dict_type": "debe ser un bloque con claves",
-    "model_type": "debe ser un bloque con claves",
-}
-
-
-def _describe(item: ErrorDetails) -> str:
-    where = ".".join(str(part) for part in item["loc"]) or "(raíz)"
-    template = _ERROR_TEXTS.get(item["type"])
-    text = template.format(**item.get("ctx", {})) if template else item["msg"]
-    return f"{where}: {text}"
 
 
 def _read_text(directory: Path, name: str) -> str:
@@ -62,8 +40,7 @@ def _read_policy(directory: Path) -> Policy:
     try:
         return Policy.model_validate(data)
     except ValidationError as error:
-        problems = "; ".join(_describe(item) for item in error.errors())
-        raise InvalidBehavior(f"{POLICY_FILE} es inválido: {problems}.") from error
+        raise InvalidBehavior(f"{POLICY_FILE} es inválido: {describe_errors(error)}.") from error
 
 
 def load_behavior(directory: Path = DEFAULT_BEHAVIOR_DIR) -> Behavior:

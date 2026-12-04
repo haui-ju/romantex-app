@@ -76,6 +76,19 @@ uv run python -m app.assistant.classifier "¿Qué telas rojas tienen?" "Algo par
 # ¿Qué telas rojas tienen? → consulta  ·  … → recomendacion  ·  … → contacto  ·  … → fuera_de_tema
 ```
 
+### Medir el acierto del clasificador
+
+Clasifica las frases de `evals/intent-cases.yaml` y compara con la intención esperada. Usa OpenAI real y **gasta saldo** (una llamada por frase): se lanza a mano, nunca en CI.
+
+```bash
+uv run python -m app.assistant.classifier.evaluation
+```
+
+Imprime el modelo, la versión del perfil, el acierto global y por intención y las frases mal clasificadas. Sale con `0` si midió todo (aunque el acierto sea bajo), `1` si alguna llamada falló y `2` si la configuración o el archivo son inválidos.
+
+- **Agregar frases:** una entrada con `phrase` y `expected` en el YAML. No copies los ejemplos de `classifier-prompt.md`.
+- **Comparar modelos:** la variable de entorno manda sobre `.env`: `ROUTER_MODEL=gpt-6-luna uv run python -m app.assistant.classifier.evaluation`.
+
 ### Ver el agente por dentro
 
 | Herramienta | Cómo |
