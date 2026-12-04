@@ -4,7 +4,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_openai import ChatOpenAI
 
-from ..core.settings import ServerSettings
+from ...common.settings import ServerSettings
 
 logger = logging.getLogger("app.agent")
 

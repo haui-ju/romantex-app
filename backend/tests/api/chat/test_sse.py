@@ -1,6 +1,6 @@
 import json
 
-from app.chat.sse import DONE, error_event, text_event
+from app.api.chat.sse import DONE, error_event, text_event
 
 
 def test_text_event_is_a_data_line_with_json_and_keeps_accents():

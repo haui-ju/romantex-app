@@ -1,7 +1,7 @@
 import pytest
 
-from app.core.errors import InvalidSettings
-from app.core.settings import ServerSettings, load_settings
+from app.common.errors import InvalidSettings
+from app.common.settings import ServerSettings, load_settings
 
 
 @pytest.fixture(autouse=True)

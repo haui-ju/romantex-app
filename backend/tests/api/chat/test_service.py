@@ -4,10 +4,10 @@ import logging
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
-from app.agent.graph import build_graph
-from app.agent.model import FAKE_REPLY
-from app.chat.service import ChatService
-from app.chat.sse import DONE
+from app.api.chat.service import ChatService
+from app.api.chat.sse import DONE
+from app.assistant.agent.graph import build_graph
+from app.assistant.agent.model import FAKE_REPLY
 
 pytestmark = pytest.mark.anyio
 

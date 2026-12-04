@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from app.core.settings import ServerSettings
-from app.core.tracing import configure_tracing
+from app.common.settings import ServerSettings
+from app.common.tracing import configure_tracing
 
 NAMES = ("LANGSMITH_TRACING", "LANGSMITH_API_KEY", "LANGSMITH_PROJECT")
 

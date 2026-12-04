@@ -1,18 +1,18 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .agent.graph import build_graph
-from .agent.model import build_chat_model
-from .behavior.models import Behavior
-from .behavior.prompt import build_system_prompt
-from .behavior.reader import load_behavior
-from .chat.router import router as chat_router
-from .conversations.router import router as conversations_router
-from .core.logging import RequestLogMiddleware, configure_logging
-from .core.settings import ServerSettings, load_settings
-from .core.tracing import configure_tracing
-from .docs import build_docs_router
-from .health.router import router as health_router
+from .api.chat.router import router as chat_router
+from .api.conversations.router import router as conversations_router
+from .api.health.router import router as health_router
+from .assistant.agent.graph import build_graph
+from .assistant.agent.model import build_chat_model
+from .assistant.behavior.models import Behavior
+from .assistant.behavior.prompt import build_system_prompt
+from .assistant.behavior.reader import load_behavior
+from .common.docs import build_docs_router
+from .common.logging import RequestLogMiddleware, configure_logging
+from .common.settings import ServerSettings, load_settings
+from .common.tracing import configure_tracing
 
 
 def create_app(settings: ServerSettings | None = None, behavior: Behavior | None = None) -> FastAPI:

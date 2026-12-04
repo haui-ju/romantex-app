@@ -5,7 +5,7 @@ import yaml
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 
-from ..core.settings import BACKEND_DIR
+from ...common.settings import BACKEND_DIR
 from .errors import InvalidBehavior
 from .models import Behavior, Policy
 

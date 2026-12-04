@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.settings import ServerSettings
+from app.common.settings import ServerSettings
 from app.main import create_app
 
 ALLOWED_ORIGIN = "http://localhost:3000"

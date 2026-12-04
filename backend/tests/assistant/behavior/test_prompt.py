@@ -1,5 +1,5 @@
-from app.behavior.models import Behavior
-from app.behavior.prompt import build_system_prompt
+from app.assistant.behavior.models import Behavior
+from app.assistant.behavior.prompt import build_system_prompt
 
 
 def behavior(rules: list[str]) -> Behavior:

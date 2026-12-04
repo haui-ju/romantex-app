@@ -2,8 +2,8 @@ import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import AIMessageChunk, BaseMessage, HumanMessage, SystemMessage
 
-from app.agent.graph import ANSWER_NODE, build_graph
-from app.agent.model import FAKE_REPLY
+from app.assistant.agent.graph import ANSWER_NODE, build_graph
+from app.assistant.agent.model import FAKE_REPLY
 
 pytestmark = pytest.mark.anyio
 

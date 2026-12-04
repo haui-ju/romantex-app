@@ -1,8 +1,8 @@
 import pytest
 
-from app.behavior.errors import InvalidBehavior
-from app.behavior.reader import load_behavior
-from app.core.settings import ServerSettings
+from app.assistant.behavior.errors import InvalidBehavior
+from app.assistant.behavior.reader import load_behavior
+from app.common.settings import ServerSettings
 from app.main import create_app
 
 

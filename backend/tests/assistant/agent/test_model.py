@@ -3,8 +3,8 @@ import logging
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_openai import ChatOpenAI
 
-from app.agent.model import build_chat_model
-from app.core.settings import ServerSettings
+from app.assistant.agent.model import build_chat_model
+from app.common.settings import ServerSettings
 
 
 def settings(**values: object) -> ServerSettings:

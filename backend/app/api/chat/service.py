@@ -5,7 +5,7 @@ from typing import Any, cast
 from langchain_core.messages import AIMessageChunk, HumanMessage
 from langgraph.graph.state import CompiledStateGraph
 
-from ..agent.graph import ANSWER_NODE
+from ...assistant.agent.graph import ANSWER_NODE
 from .sse import DONE, error_event, text_event
 
 logger = logging.getLogger("app.chat")

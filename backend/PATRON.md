@@ -9,16 +9,21 @@ Cómo se organiza el código de `app/`. Cada change nuevo lo sigue; si algo no e
 ```
 app/
 ├── main.py                 # solo ensambla: create_app(), CORS, routers
-├── core/                   # lo compartido: settings, logging, errores
-├── <tema>/                 # health, chat, conversations, agent...
-│   ├── router.py           # HTTP
-│   ├── schemas.py          # modelos Pydantic de entrada y salida
-│   ├── service.py          # lógica
-│   └── repository.py       # SQL
-├── behavior/               # lee y valida behavior-agent/ (models, reader, prompt)
-└── loader/                 # carga y mantenimiento de la base (fuera del servidor)
+├── api/                    # endpoints: lo que el cliente llama por HTTP
+│   └── <tema>/             # health, chat, conversations
+│       ├── router.py       # HTTP
+│       ├── schemas.py      # modelos Pydantic de entrada y salida
+│       ├── service.py      # lógica
+│       └── repository.py   # SQL
+├── common/                 # lo compartido: settings, logging, errores, trazas, docs (Scalar)
+├── assistant/              # el cerebro del asistente
+│   ├── agent/              # modelo y grafo (y nodos nuevos)
+│   └── behavior/           # lee y valida behavior-agent/ (models, reader, prompt)
+└── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
 behavior-agent/             # datos, no paquete: system-prompt.md y policy.yaml (junto a app/)
 ```
+
+Dónde va cada cosa: si el cliente lo llama, va en `api/`; si lo usan todos, en `common/`; si es del asistente (agente, comportamiento, clasificador, tools), en `assistant/`. `common/` no es un cajón: un módulo con lógica propia no entra.
 
 ## Responsabilidades (equivalencia con NestJS)
 
@@ -28,7 +33,7 @@ behavior-agent/             # datos, no paquete: system-prompt.md y policy.yaml 
 | `schemas.py` | DTO | Valida entradas y define salidas con Pydantic v2 | Lógica |
 | `service.py` | Service | Reglas y orquestación | HTTP, SQL |
 | `repository.py` | Repository | Consultas SQL | Reglas |
-| `core/` | Módulo global | Settings, logs, errores | Lógica de un tema |
+| `common/` | Módulo global | Settings, logs, errores | Lógica de un tema |
 
 Las dependencias van en una sola dirección: `router → service → repository`.
 
@@ -38,7 +43,7 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | --- | --- |
 | Servicios | Se crean cuando hay lógica real. Nunca vacíos por simetría (sería código muerto) |
 | Inyección | Con `Depends()`; así las pruebas sustituyen el servicio, el modelo o la base |
-| Tema nuevo | Carpeta nueva con `router.py` y `schemas.py`, registrada en `main.py` |
+| Tema nuevo | Carpeta nueva en `api/` con `router.py` y `schemas.py`, registrada en `main.py` |
 | Nombres | Archivos, carpetas e identificadores en inglés; comentarios y mensajes al usuario en español |
 | Modelos | Pydantic v2; sin dicts a mano |
 | Tamaño | Un módulo largo que mezcla responsabilidades se parte |
@@ -47,12 +52,13 @@ Las dependencias van en una sola dirección: `router → service → repository`
 
 | Pieza | Change |
 | --- | --- |
-| `health/`, `chat/`, `conversations/` (routers y schemas) | B7 |
-| `agent/` (modelo, grafo), `chat/service.py` y `chat/sse.py` | B8 |
-| `behavior/` y `behavior-agent/` (prompt, límites, reglas, mensajes) | B9 |
-| Nodos nuevos en `agent/` | B11 en adelante |
-| `conversations/service.py` y `repository.py` | B24 |
+| `api/health/`, `api/chat/`, `api/conversations/` (routers y schemas) | B7 |
+| `assistant/agent/` (modelo, grafo), `api/chat/service.py` y `api/chat/sse.py` | B8 |
+| `assistant/behavior/` y `behavior-agent/` (prompt, límites, reglas, mensajes) | B9 |
+| Nodos nuevos en `assistant/agent/`; módulos nuevos (clasificador, tools) en `assistant/` | B11 en adelante |
+| `api/conversations/service.py` y `repository.py` | B24 |
+| Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |
 
 ## Estado actual
 
-`health/`, `chat/` y `conversations/` tienen `router.py` y `schemas.py`; `chat/` suma `service.py` y `sse.py`. El agente vive en `agent/` (`model.py`, `graph.py`, `studio.py`) y su comportamiento en `behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `docs.py` y `core/` son transversales. `conversations/` sigue sin servicio: nace en B24.
+`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py` y `sse.py`. El agente vive en `assistant/agent/` (`model.py`, `graph.py`, `studio.py`) y su comportamiento en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas y `docs.py`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.

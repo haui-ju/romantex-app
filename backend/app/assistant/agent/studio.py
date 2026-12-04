@@ -1,8 +1,8 @@
-from app.agent.graph import build_graph
-from app.agent.model import build_chat_model
-from app.behavior.prompt import build_system_prompt
-from app.behavior.reader import load_behavior
-from app.core.settings import load_settings
+from app.assistant.agent.graph import build_graph
+from app.assistant.agent.model import build_chat_model
+from app.assistant.behavior.prompt import build_system_prompt
+from app.assistant.behavior.reader import load_behavior
+from app.common.settings import load_settings
 
 # LangGraph Studio (`uv run langgraph dev`) importa este módulo y busca la variable `graph`.
 _behavior = load_behavior()

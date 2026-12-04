@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from app.behavior.errors import InvalidBehavior
-from app.behavior.reader import DEFAULT_BEHAVIOR_DIR, load_behavior
+from app.assistant.behavior.errors import InvalidBehavior
+from app.assistant.behavior.reader import DEFAULT_BEHAVIOR_DIR, load_behavior
 
 VALID_POLICY = """
 version: 3
