@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 
-from ..schemas.conversations import MessagesResponse
+from .schemas import MessagesResponse
 
 router = APIRouter(tags=["conversaciones"])
 

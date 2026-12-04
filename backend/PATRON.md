@@ -51,4 +51,4 @@ Las dependencias van en una sola dirección: `router → service → repository`
 
 ## Estado actual
 
-El código de B7 está por capa (`api/routes/`, `api/schemas/`). Se mueve a carpetas por tema en un refactor corto antes de B8; el comportamiento y las pruebas no cambian.
+El código ya sigue el patrón: `health/`, `chat/` y `conversations/` tienen `router.py` y `schemas.py`; `docs.py` (Scalar) y `core/` son transversales. Aún no hay `service.py` ni `repository.py`: nacen en B8 y B24.

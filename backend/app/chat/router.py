@@ -2,7 +2,7 @@ import logging
 
 from fastapi import APIRouter
 
-from ..schemas.chat import ChatRequest, ChatResponse
+from .schemas import ChatRequest, ChatResponse
 
 logger = logging.getLogger("app.chat")
 router = APIRouter(tags=["chat"])

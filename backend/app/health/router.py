@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from ..schemas.health import HealthResponse
+from .schemas import HealthResponse
 
 router = APIRouter(tags=["salud"])
 
