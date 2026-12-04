@@ -65,3 +65,22 @@ def test_each_request_is_logged_with_method_path_status_and_duration(client, cap
     line = next(record.getMessage() for record in caplog.records if record.name == "app.access")
     assert line.startswith("GET /health 200 ")
     assert line.endswith(" ms")
+
+
+def _max_chars(client) -> int:
+    return client.app.state.behavior.policy.limits.max_message_chars
+
+
+def test_message_over_the_limit_is_422_in_spanish_and_never_reaches_the_model(client, caplog):
+    limit = _max_chars(client)
+    with caplog.at_level(logging.INFO, logger="app"):
+        response = client.post("/chat", json={"mensaje": "a" * (limit + 1)})
+    assert response.status_code == 422
+    assert f"máximo {limit} caracteres" in response.json()["detail"]
+    assert "mensaje recibido" not in caplog.text  # no llegó a procesarse
+
+
+def test_message_exactly_at_the_limit_is_accepted(client):
+    response = client.post("/chat", json={"mensaje": "a" * _max_chars(client)})
+    assert response.status_code == 200
+    assert response.text.rstrip().endswith("[DONE]")

@@ -14,8 +14,10 @@ logger = logging.getLogger("app.chat")
 class ChatService:
     """Ejecuta el agente con un mensaje y entrega la respuesta como eventos SSE."""
 
-    def __init__(self, agent: CompiledStateGraph) -> None:
+    def __init__(self, agent: CompiledStateGraph, model_error_message: str) -> None:
         self._agent = agent
+        # Texto genérico de policy.yaml: el detalle del proveedor va al log, no al cliente.
+        self._model_error_message = model_error_message
 
     async def _chunks(self, message: str) -> AsyncIterator[str]:
         stream = self._agent.astream({"messages": [HumanMessage(message)]}, stream_mode="messages")
@@ -33,5 +35,5 @@ class ChatService:
         except Exception:
             # El estado HTTP ya es 200: el fallo se avisa dentro del flujo y el detalle queda en el log.
             logger.exception("falló el modelo al generar la respuesta")
-            yield error_event()
+            yield error_event(self._model_error_message)
         yield DONE

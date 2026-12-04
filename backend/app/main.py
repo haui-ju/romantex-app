@@ -3,6 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .agent.graph import build_graph
 from .agent.model import build_chat_model
+from .behavior.models import Behavior
+from .behavior.prompt import build_system_prompt
+from .behavior.reader import load_behavior
 from .chat.router import router as chat_router
 from .conversations.router import router as conversations_router
 from .core.logging import RequestLogMiddleware, configure_logging
@@ -12,13 +15,17 @@ from .docs import build_docs_router
 from .health.router import router as health_router
 
 
-def create_app(settings: ServerSettings | None = None) -> FastAPI:
+def create_app(settings: ServerSettings | None = None, behavior: Behavior | None = None) -> FastAPI:
     settings = settings or load_settings()
+    # Se valida siempre al arrancar: un archivo roto de behavior-agent/ impide arrancar (InvalidBehavior).
+    behavior = behavior or load_behavior()
     configure_logging(settings.log_level)
     configure_tracing(settings)
 
     app = FastAPI(title="Asistente ROMANTEX", docs_url=None, redoc_url=None)
+    app.state.behavior = behavior
 
+    # El orden importa: el middleware agregado al último es el más externo. CORS va por dentro del registro de
     # peticiones para que las respuestas a OPTIONS (preflight) también queden en el log.
     app.add_middleware(
         CORSMiddleware,
@@ -30,7 +37,7 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
 
     # None si falta la clave o el modelo: el servidor arranca igual y POST /chat responde 503.
     model = build_chat_model(settings)
-    app.state.agent = build_graph(model) if model else None
+    app.state.agent = build_graph(model, build_system_prompt(behavior), behavior.policy.version) if model else None
 
     app.include_router(health_router)
     app.include_router(chat_router)

@@ -41,6 +41,17 @@ El formato de los eventos es provisional hasta B10. Cada petición queda en el l
 | `FAKE_LLM` | `false` | `true`: respuesta de prueba sin OpenAI. Solo para pruebas y ensayos de carga |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | apagado | Trazas de cada ejecución en LangSmith (solo local) |
 
+### Cambiar cómo habla el asistente
+
+El comportamiento vive en `behavior-agent/`, no en el código:
+
+| Archivo | Qué define |
+| --- | --- |
+| `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo |
+| `policy.yaml` | Solo lo que es política: `version` (del perfil), `limits.max_message_chars` (largo máximo), `rules` (prohibiciones firmes, se agregan al prompt) y `messages.model_error` (texto si el modelo falla) |
+
+Edita, **reinicia el servidor** (`fastapi dev` no recarga con `.md` ni `.yaml`) y mira el cambio. Si un archivo está mal (falta, está vacío, tiene una clave desconocida o un valor inválido), el servidor no arranca y el error nombra el archivo y el campo. Las reglas orientan al modelo, no lo obligan: la defensa real llega con la moderación (B22).
+
 ### Ver el agente por dentro
 
 | Herramienta | Cómo |

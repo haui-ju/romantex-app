@@ -1,0 +1,109 @@
+from pathlib import Path
+
+import pytest
+
+from app.behavior.errors import InvalidBehavior
+from app.behavior.reader import DEFAULT_BEHAVIOR_DIR, load_behavior
+
+VALID_POLICY = """
+version: 3
+limits:
+  max_message_chars: 500
+rules:
+  - Regla uno.
+  - Regla dos.
+messages:
+  model_error: Falló.
+"""
+
+
+def write(directory: Path, prompt: str | None = "Eres un asistente.", policy: str | None = VALID_POLICY) -> Path:
+    if prompt is not None:
+        (directory / "system-prompt.md").write_text(prompt, encoding="utf-8")
+    if policy is not None:
+        (directory / "policy.yaml").write_text(policy, encoding="utf-8")
+    return directory
+
+
+def test_reads_valid_files(tmp_path):
+    behavior = load_behavior(write(tmp_path, prompt="  Eres un asistente.\n"))
+    assert behavior.system_prompt == "Eres un asistente."
+    assert behavior.policy.limits.max_message_chars == 500
+    assert behavior.policy.version == 3
+    assert behavior.policy.rules == ["Regla uno.", "Regla dos."]
+    assert behavior.policy.messages.model_error == "Falló."
+
+
+def test_html_comments_are_not_part_of_the_prompt(tmp_path):
+    prompt = "<!-- nota para quien edita\n     en dos líneas -->\nEres un asistente.\n<!-- otra -->"
+    assert load_behavior(write(tmp_path, prompt=prompt)).system_prompt == "Eres un asistente."
+
+
+def test_a_prompt_with_only_comments_is_empty(tmp_path):
+    with pytest.raises(InvalidBehavior, match="system-prompt.md está vacío"):
+        load_behavior(write(tmp_path, prompt="<!-- solo una nota -->"))
+
+
+def test_rules_are_optional(tmp_path):
+    policy = VALID_POLICY.replace("rules:\n  - Regla uno.\n  - Regla dos.\n", "")
+    assert load_behavior(write(tmp_path, policy=policy)).policy.rules == []
+
+
+@pytest.mark.parametrize("missing", ["prompt", "policy"])
+def test_missing_file_names_the_file(tmp_path, missing):
+    directory = write(
+        tmp_path, prompt=None if missing == "prompt" else "x", policy=None if missing == "policy" else VALID_POLICY
+    )
+    name = "system-prompt.md" if missing == "prompt" else "policy.yaml"
+    with pytest.raises(InvalidBehavior, match=name):
+        load_behavior(directory)
+
+
+@pytest.mark.parametrize("prompt", ["", "   \n\n"])
+def test_empty_prompt_is_invalid(tmp_path, prompt):
+    with pytest.raises(InvalidBehavior, match="system-prompt.md está vacío"):
+        load_behavior(write(tmp_path, prompt=prompt))
+
+
+def test_invalid_yaml_names_the_file(tmp_path):
+    with pytest.raises(InvalidBehavior, match="policy.yaml no es un YAML válido"):
+        load_behavior(write(tmp_path, policy="limits: [sin cerrar"))
+
+
+def test_unknown_key_names_file_and_key_in_spanish(tmp_path):
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*limits\.max_mesage_chars: clave no permitida"):
+        load_behavior(write(tmp_path, policy=VALID_POLICY.replace("max_message_chars", "max_mesage_chars")))
+
+
+@pytest.mark.parametrize("value", ["0", "-5", "99999", "mil"])
+def test_out_of_range_limit_names_the_field(tmp_path, value):
+    policy = VALID_POLICY.replace("500", value)
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*limits\.max_message_chars: debe ser"):
+        load_behavior(write(tmp_path, policy=policy))
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "uno"])
+def test_invalid_version_names_the_field(tmp_path, value):
+    policy = VALID_POLICY.replace("version: 3", f"version: {value}")
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*version"):
+        load_behavior(write(tmp_path, policy=policy))
+
+
+def test_version_is_required(tmp_path):
+    policy = "limits:\n  max_message_chars: 10\nmessages:\n  model_error: x\n"
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*version"):
+        load_behavior(write(tmp_path, policy=policy))
+
+
+def test_empty_policy_file_is_invalid(tmp_path):
+    with pytest.raises(InvalidBehavior, match="policy.yaml es inválido"):
+        load_behavior(write(tmp_path, policy=""))
+
+
+def test_the_real_files_are_valid():
+    """Evita publicar un archivo roto: el servidor no arrancaría."""
+    behavior = load_behavior(DEFAULT_BEHAVIOR_DIR)
+    assert behavior.system_prompt
+    assert behavior.policy.limits.max_message_chars > 0
+    assert behavior.policy.messages.model_error
+    assert behavior.policy.version >= 1

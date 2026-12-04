@@ -15,7 +15,9 @@ app/
 │   ├── schemas.py          # modelos Pydantic de entrada y salida
 │   ├── service.py          # lógica
 │   └── repository.py       # SQL
+├── behavior/               # lee y valida behavior-agent/ (models, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (fuera del servidor)
+behavior-agent/             # datos, no paquete: system-prompt.md y policy.yaml (junto a app/)
 ```
 
 ## Responsabilidades (equivalencia con NestJS)
@@ -47,9 +49,10 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | --- | --- |
 | `health/`, `chat/`, `conversations/` (routers y schemas) | B7 |
 | `agent/` (modelo, grafo), `chat/service.py` y `chat/sse.py` | B8 |
+| `behavior/` y `behavior-agent/` (prompt, límites, reglas, mensajes) | B9 |
 | Nodos nuevos en `agent/` | B11 en adelante |
 | `conversations/service.py` y `repository.py` | B24 |
 
 ## Estado actual
 
-`health/`, `chat/` y `conversations/` tienen `router.py` y `schemas.py`; `chat/` suma `service.py` y `sse.py`, y el agente vive en `agent/` (`model.py`, `graph.py`, `studio.py`). `docs.py` y `core/` son transversales. `conversations/` sigue sin servicio: nace en B24.
+`health/`, `chat/` y `conversations/` tienen `router.py` y `schemas.py`; `chat/` suma `service.py` y `sse.py`. El agente vive en `agent/` (`model.py`, `graph.py`, `studio.py`) y su comportamiento en `behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `docs.py` y `core/` son transversales. `conversations/` sigue sin servicio: nace en B24.

@@ -1,0 +1,18 @@
+import pytest
+
+from app.behavior.errors import InvalidBehavior
+from app.behavior.reader import load_behavior
+from app.core.settings import ServerSettings
+from app.main import create_app
+
+
+def test_create_app_fails_when_a_behavior_file_is_broken(tmp_path, monkeypatch):
+    (tmp_path / "system-prompt.md").write_text("Eres un asistente.", encoding="utf-8")
+    (tmp_path / "policy.yaml").write_text(
+        ("version: 1\nlimits:\n  max_message_chars: 10\nclave_rara: 1\n"),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("app.main.load_behavior", lambda: load_behavior(tmp_path))
+    settings = ServerSettings(_env_file=None, FAKE_LLM=True)  # type: ignore[call-arg]
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml"):
+        create_app(settings)

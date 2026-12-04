@@ -11,5 +11,5 @@ def test_text_event_is_a_data_line_with_json_and_keeps_accents():
 
 
 def test_error_event_and_done():
-    assert "error" in json.loads(error_event().removeprefix("data: "))
+    assert json.loads(error_event("Falló").removeprefix("data: ")) == {"error": "Falló"}
     assert DONE == "data: [DONE]\n\n"

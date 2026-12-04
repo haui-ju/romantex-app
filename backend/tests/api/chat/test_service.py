@@ -11,6 +11,9 @@ from app.chat.sse import DONE
 
 pytestmark = pytest.mark.anyio
 
+POLICY_ERROR = "Texto-de-error-de-la-politica"
+PROMPT = "Eres un asistente."
+
 
 class BrokenModel(FakeListChatModel):
     """Emite un trozo y luego falla, como un corte de OpenAI a mitad de respuesta."""
@@ -26,15 +29,16 @@ async def _collect(service: ChatService) -> list[str]:
 
 
 async def test_streams_text_events_then_done():
-    events = await _collect(ChatService(build_graph(FakeListChatModel(responses=[FAKE_REPLY]))))
+    events = await _collect(ChatService(build_graph(FakeListChatModel(responses=[FAKE_REPLY]), PROMPT), POLICY_ERROR))
     assert events[-1] == DONE
     assert "".join(json.loads(e.removeprefix("data: "))["texto"] for e in events[:-1]) == FAKE_REPLY
 
 
 async def test_model_failure_gives_error_event_and_done_without_provider_detail(caplog):
     with caplog.at_level(logging.ERROR, logger="app"):
-        events = await _collect(ChatService(build_graph(BrokenModel(responses=[FAKE_REPLY]))))
+        events = await _collect(ChatService(build_graph(BrokenModel(responses=[FAKE_REPLY]), PROMPT), POLICY_ERROR))
     assert events[-1] == DONE
-    assert any('"error"' in event for event in events)
+    error = next(json.loads(e.removeprefix("data: ")) for e in events if '"error"' in e)
+    assert error == {"error": POLICY_ERROR}  # el texto viene de la política, no del código
     assert all("detalle-interno" not in event for event in events)
     assert "detalle-interno" in caplog.text  # el detalle sí queda en el log

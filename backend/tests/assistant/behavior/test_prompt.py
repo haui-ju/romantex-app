@@ -1,0 +1,25 @@
+from app.behavior.models import Behavior
+from app.behavior.prompt import build_system_prompt
+
+
+def behavior(rules: list[str]) -> Behavior:
+    return Behavior.model_validate(
+        {
+            "system_prompt": "Eres un asistente.",
+            "policy": {
+                "version": 1,
+                "limits": {"max_message_chars": 10},
+                "rules": rules,
+                "messages": {"model_error": "x"},
+            },
+        }
+    )
+
+
+def test_rules_are_appended_as_bullets_in_order():
+    prompt = build_system_prompt(behavior(["Primera.", "Segunda."]))
+    assert prompt == "Eres un asistente.\n\nReglas:\n- Primera.\n- Segunda."
+
+
+def test_without_rules_the_prompt_is_only_the_file():
+    assert build_system_prompt(behavior([])) == "Eres un asistente."
