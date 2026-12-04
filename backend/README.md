@@ -22,20 +22,31 @@ uv run fastapi dev            # http://127.0.0.1:8000 (con recarga); --port para
 | Ruta | Qué hace |
 | --- | --- |
 | `GET /health` | `{"estado": "ok"}` |
-| `POST /chat` | Esqueleto: respuesta fija (B8 la cambia por el agente) |
+| `POST /chat` | Responde en streaming (SSE) con el agente; 503 si no está configurado |
 | `GET /conversations/1/messages` | Esqueleto: `{"mensajes": []}` (B24 lo hace real) |
 | `/docs` | Documentación con Scalar (necesita internet para cargar su JS) |
 
 ```bash
-curl -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"mensaje":"hola"}'
+curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"mensaje":"hola"}'
+# data: {"texto": "Hola"} ... data: [DONE]
 ```
 
-El log de cada petición sale en la terminal. Los campos de `/chat` y del historial son provisionales hasta B10.
+El formato de los eventos es provisional hasta B10. Cada petición queda en el log de la terminal.
 
 | Variable (`.env`) | Por defecto | Uso |
 | --- | --- | --- |
 | `CORS_ORIGIN` | `http://localhost:3000` | Único origen aceptado |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
+| `OPENAI_API_KEY`, `ANSWER_MODEL` | vacías | Sin ellas el servidor arranca, pero `/chat` responde 503 |
+| `FAKE_LLM` | `false` | `true`: respuesta de prueba sin OpenAI. Solo para pruebas y ensayos de carga |
+| `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | apagado | Trazas de cada ejecución en LangSmith (solo local) |
+
+### Ver el agente por dentro
+
+| Herramienta | Cómo |
+| --- | --- |
+| LangSmith | `LANGSMITH_TRACING=true` y la clave en `.env`; reinicia y mira el proyecto `LANGSMITH_PROJECT` |
+| LangGraph Studio | `uv run langgraph dev`; abre el enlace «Studio UI» que imprime (pide cuenta de LangSmith) |
 
 ## Pruebas y calidad
 

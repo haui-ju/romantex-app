@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .errors import InvalidSettings
@@ -23,6 +23,17 @@ class ServerSettings(BaseSettings):
 
     cors_origin: str = Field(default="http://localhost:3000", alias="CORS_ORIGIN")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(default="INFO", alias="LOG_LEVEL")
+
+    # Agente. Sin clave y sin modelo el servidor arranca igual, pero POST /chat responde 503.
+    openai_api_key: SecretStr = Field(default=SecretStr(""), alias="OPENAI_API_KEY")
+    answer_model: str = Field(default="", alias="ANSWER_MODEL")
+    # Modelo falso solo para pruebas automáticas y ensayos de carga: nunca encendido en el uso normal.
+    fake_llm: bool = Field(default=False, alias="FAKE_LLM")
+
+    # LangSmith (solo desarrollo): trazas de cada ejecución del grafo, apagadas por defecto.
+    langsmith_tracing: bool = Field(default=False, alias="LANGSMITH_TRACING")
+    langsmith_api_key: SecretStr = Field(default=SecretStr(""), alias="LANGSMITH_API_KEY")
+    langsmith_project: str = Field(default="romantex", alias="LANGSMITH_PROJECT")
 
 
 def load_settings() -> ServerSettings:

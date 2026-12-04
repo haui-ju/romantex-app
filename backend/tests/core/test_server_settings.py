@@ -29,3 +29,37 @@ def test_invalid_log_level_names_the_variable(monkeypatch):
     monkeypatch.setenv("LOG_LEVEL", "RUIDOSO")
     with pytest.raises(InvalidSettings, match="LOG_LEVEL"):
         load_settings()
+
+
+AGENT_VARIABLES = (
+    "OPENAI_API_KEY", "ANSWER_MODEL", "FAKE_LLM", "LANGSMITH_TRACING", "LANGSMITH_API_KEY", "LANGSMITH_PROJECT",
+)  # fmt: skip
+
+
+def test_agent_defaults_are_off_and_empty(monkeypatch):
+    for name in AGENT_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    settings = ServerSettings(_env_file=None)  # type: ignore[call-arg]
+    assert settings.fake_llm is False
+    assert settings.langsmith_tracing is False
+    assert settings.openai_api_key.get_secret_value() == ""
+    assert settings.answer_model == ""
+    assert settings.langsmith_project == "romantex"
+
+
+def test_agent_variables_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-secreto")
+    monkeypatch.setenv("ANSWER_MODEL", "modelo-x")
+    monkeypatch.setenv("FAKE_LLM", "true")
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    settings = ServerSettings(_env_file=None)  # type: ignore[call-arg]
+    assert settings.openai_api_key.get_secret_value() == "sk-secreto"
+    assert (settings.answer_model, settings.fake_llm, settings.langsmith_tracing) == ("modelo-x", True, True)
+
+
+def test_keys_do_not_appear_in_repr(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-secreto")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "ls-secreto")
+    text = repr(ServerSettings(_env_file=None))  # type: ignore[call-arg]
+    assert "sk-secreto" not in text
+    assert "ls-secreto" not in text

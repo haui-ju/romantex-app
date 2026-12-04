@@ -1,6 +1,7 @@
 import os
 
 import pytest
+from langsmith import tracing_context
 
 from app.loader.seed.service import seed
 from app.loader.settings import LoaderSettings
@@ -8,6 +9,13 @@ from app.loader.settings import LoaderSettings
 from .support import database_env, helpers
 
 SERVER = database_env.detect_server()
+
+
+@pytest.fixture(autouse=True)
+def no_langsmith_traces():
+    """Las pruebas nunca envían trazas a LangSmith, aunque tu .env las tenga encendidas."""
+    with tracing_context(enabled=False):
+        yield
 
 
 def pytest_collection_modifyitems(items):

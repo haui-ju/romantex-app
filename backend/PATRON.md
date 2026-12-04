@@ -46,9 +46,10 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | Pieza | Change |
 | --- | --- |
 | `health/`, `chat/`, `conversations/` (routers y schemas) | B7 |
-| `chat/service.py`, `agent/` (grafo y nodos) | B8 en adelante |
+| `agent/` (modelo, grafo), `chat/service.py` y `chat/sse.py` | B8 |
+| Nodos nuevos en `agent/` | B11 en adelante |
 | `conversations/service.py` y `repository.py` | B24 |
 
 ## Estado actual
 
-El código ya sigue el patrón: `health/`, `chat/` y `conversations/` tienen `router.py` y `schemas.py`; `docs.py` (Scalar) y `core/` son transversales. Aún no hay `service.py` ni `repository.py`: nacen en B8 y B24.
+`health/`, `chat/` y `conversations/` tienen `router.py` y `schemas.py`; `chat/` suma `service.py` y `sse.py`, y el agente vive en `agent/` (`model.py`, `graph.py`, `studio.py`). `docs.py` y `core/` son transversales. `conversations/` sigue sin servicio: nace en B24.

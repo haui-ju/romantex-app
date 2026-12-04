@@ -1,6 +1,9 @@
+import json
 import logging
 
 import pytest
+
+from app.agent.model import FAKE_REPLY
 
 SECRET_TEXT = "texto-privado-del-cliente"
 
@@ -11,11 +14,19 @@ def test_health(client):
     assert response.json() == {"estado": "ok"}
 
 
-def test_chat_returns_fixed_reply_and_logs_without_the_text(client, caplog):
+def _events(response) -> list[str]:
+    return [line.removeprefix("data: ") for line in response.text.split("\n\n") if line]
+
+
+def test_chat_streams_the_answer_and_logs_without_the_text(client, caplog):
     with caplog.at_level(logging.INFO, logger="app"):
         response = client.post("/chat", json={"mensaje": SECRET_TEXT})
     assert response.status_code == 200
-    assert response.json()["respuesta"]
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = _events(response)
+    assert events[-1] == "[DONE]"
+    text = "".join(json.loads(event)["texto"] for event in events[:-1])
+    assert text == FAKE_REPLY
     assert any("mensaje recibido" in record.getMessage() for record in caplog.records)
     assert SECRET_TEXT not in caplog.text
 
@@ -26,6 +37,16 @@ def test_chat_rejects_empty_or_missing_message(client, caplog, body):
         response = client.post("/chat", json=body)
     assert response.status_code == 422
     assert "mensaje recibido" not in caplog.text
+
+
+def test_chat_without_agent_is_503_in_spanish(unconfigured_client):
+    response = unconfigured_client.post("/chat", json={"mensaje": "hola"})
+    assert response.status_code == 503
+    assert "no está configurado" in response.json()["detail"]
+
+
+def test_server_without_agent_still_starts(unconfigured_client):
+    assert unconfigured_client.get("/health").status_code == 200
 
 
 def test_messages_of_the_single_conversation(client):
