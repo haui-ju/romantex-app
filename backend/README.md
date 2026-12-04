@@ -28,10 +28,22 @@ uv run fastapi dev            # http://127.0.0.1:8000 (con recarga); --port para
 
 ```bash
 curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"mensaje":"hola"}'
-# data: {"texto": "Hola"} ... data: [DONE]
 ```
 
-El formato de los eventos es provisional hasta B10. Cada petición queda en el log de la terminal.
+La respuesta usa el UI Message Stream Protocol del AI SDK (cabecera `x-vercel-ai-ui-message-stream: v1`); `useChat` la lee sin código propio:
+
+```
+data: {"type":"start","messageId":"msg_…"}
+data: {"type":"start-step"}
+data: {"type":"text-start","id":"txt_…"}
+data: {"type":"text-delta","id":"txt_…","delta":"Hola"}   (uno por trozo)
+data: {"type":"text-end","id":"txt_…"}
+data: {"type":"finish-step"}
+data: {"type":"finish","finishReason":"stop"}
+data: [DONE]
+```
+
+Si el modelo falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra con `finish` (`"finishReason":"error"`). Las partes `data-*` (tarjetas, tabla, botones, contacto, estado) ya están definidas en `app/api/contract/`, pero ningún nodo las emite todavía. Cada petición queda en el log de la terminal.
 
 | Variable (`.env`) | Por defecto | Uso |
 | --- | --- | --- |

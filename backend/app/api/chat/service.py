@@ -1,12 +1,24 @@
 import logging
 from collections.abc import AsyncIterator
-from typing import Any, cast
+from typing import Any, Literal, cast
+from uuid import uuid4
 
 from langchain_core.messages import AIMessageChunk, HumanMessage
 from langgraph.graph.state import CompiledStateGraph
 
 from ...assistant.agent.graph import ANSWER_NODE
-from .sse import DONE, error_event, text_event
+from ..contract.events import (
+    DONE,
+    ErrorEvent,
+    FinishEvent,
+    FinishStepEvent,
+    StartEvent,
+    StartStepEvent,
+    TextDeltaEvent,
+    TextEndEvent,
+    TextStartEvent,
+    to_sse,
+)
 
 logger = logging.getLogger("app.chat")
 
@@ -29,11 +41,27 @@ class ChatService:
                 yield chunk.text
 
     async def stream_events(self, message: str) -> AsyncIterator[str]:
+        yield to_sse(StartEvent(message_id=f"msg_{uuid4().hex}"))
+        yield to_sse(StartStepEvent())
+        text_id = f"txt_{uuid4().hex[:8]}"
+        text_open = False
         try:
             async for text in self._chunks(message):
-                yield text_event(text)
+                if not text_open:
+                    yield to_sse(TextStartEvent(id=text_id))
+                    text_open = True
+                yield to_sse(TextDeltaEvent(id=text_id, delta=text))
         except Exception:
             # El estado HTTP ya es 200: el fallo se avisa dentro del flujo y el detalle queda en el log.
             logger.exception("falló el modelo al generar la respuesta")
-            yield error_event(self._model_error_message)
+            if text_open:
+                yield to_sse(TextEndEvent(id=text_id))
+            yield to_sse(ErrorEvent(error_text=self._model_error_message))
+            reason: Literal["stop", "error"] = "error"
+        else:
+            if text_open:
+                yield to_sse(TextEndEvent(id=text_id))
+            reason = "stop"
+        yield to_sse(FinishStepEvent())
+        yield to_sse(FinishEvent(finish_reason=reason))
         yield DONE

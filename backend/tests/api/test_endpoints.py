@@ -23,10 +23,12 @@ def test_chat_streams_the_answer_and_logs_without_the_text(client, caplog):
         response = client.post("/chat", json={"mensaje": SECRET_TEXT})
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["x-vercel-ai-ui-message-stream"] == "v1"
     events = _events(response)
     assert events[-1] == "[DONE]"
-    text = "".join(json.loads(event)["texto"] for event in events[:-1])
-    assert text == FAKE_REPLY
+    decoded = [json.loads(event) for event in events[:-1]]
+    assert decoded[0]["type"] == "start" and decoded[-1]["type"] == "finish"
+    assert "".join(event["delta"] for event in decoded if event["type"] == "text-delta") == FAKE_REPLY
     assert any("mensaje recibido" in record.getMessage() for record in caplog.records)
     assert SECRET_TEXT not in caplog.text
 

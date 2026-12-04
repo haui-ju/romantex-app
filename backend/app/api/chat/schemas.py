@@ -2,7 +2,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatRequest(BaseModel):
-    """Mensaje del usuario. Los nombres de campo son provisionales hasta el contrato formal (B10)."""
+    """Mensaje del usuario. El frontend envía solo el último mensaje (prepareSendMessagesRequest) como `mensaje`."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 

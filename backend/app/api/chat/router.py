@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from ...assistant.behavior.models import Behavior
+from ..contract.events import STREAM_HEADER
 from .schemas import ChatRequest
 from .service import ChatService
 
@@ -30,7 +31,7 @@ async def chat(
     service: Annotated[ChatService, Depends(get_chat_service)],
     behavior: Annotated[Behavior, Depends(get_behavior)],
 ) -> StreamingResponse:
-    """Responde en streaming (SSE). El formato de los eventos es provisional hasta B10."""
+    """Responde en streaming (SSE) con el UI Message Stream Protocol; el formato está en api/contract."""
     # El máximo viene de policy.yaml, por eso no puede ser un max_length fijo en el schema.
     max_chars = behavior.policy.limits.max_message_chars
     if len(request.mensaje) > max_chars:
@@ -40,5 +41,5 @@ async def chat(
     return StreamingResponse(
         service.stream_events(request.mensaje),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", **STREAM_HEADER},
     )

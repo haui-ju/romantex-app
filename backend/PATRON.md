@@ -10,6 +10,7 @@ Cómo se organiza el código de `app/`. Cada change nuevo lo sigue; si algo no e
 app/
 ├── main.py                 # solo ensambla: create_app(), CORS, routers
 ├── api/                    # endpoints: lo que el cliente llama por HTTP
+│   ├── contract/           # formato de la respuesta: partes del mensaje y eventos del flujo (lo usan varios temas)
 │   └── <tema>/             # health, chat, conversations
 │       ├── router.py       # HTTP
 │       ├── schemas.py      # modelos Pydantic de entrada y salida
@@ -53,12 +54,13 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | Pieza | Change |
 | --- | --- |
 | `api/health/`, `api/chat/`, `api/conversations/` (routers y schemas) | B7 |
-| `assistant/agent/` (modelo, grafo), `api/chat/service.py` y `api/chat/sse.py` | B8 |
+| `assistant/agent/` (modelo, grafo) y `api/chat/service.py` | B8 |
 | `assistant/behavior/` y `behavior-agent/` (prompt, límites, reglas, mensajes) | B9 |
 | Nodos nuevos en `assistant/agent/`; módulos nuevos (clasificador, tools) en `assistant/` | B11 en adelante |
 | `api/conversations/service.py` y `repository.py` | B24 |
+| `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |
 
 ## Estado actual
 
-`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py` y `sse.py`. El agente vive en `assistant/agent/` (`model.py`, `graph.py`, `studio.py`) y su comportamiento en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas y `docs.py`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.
+`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/` (`model.py`, `graph.py`, `studio.py`) y su comportamiento en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas y `docs.py`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.
