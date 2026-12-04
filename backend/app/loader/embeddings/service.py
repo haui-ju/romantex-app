@@ -8,8 +8,8 @@ from .client import Embedder, openai_embedder
 
 def compute_fragment_embeddings(settings: LoaderSettings, embed: Embedder | None = None) -> int:
     """Calcula los embeddings de las fichas que cambiaron y devuelve cuántas fichas se recalcularon."""
-    settings.require("loader_database_url", "openai_api_key")
-    embed = embed or openai_embedder(settings.openai_api_key)
+    settings.require("loader_database_url", "openai_api_key", "embedding_model")
+    embed = embed or openai_embedder(settings.openai_api_key, settings.embedding_model)
     fragments_of: dict[str, list[dict[str, str]]] = {}
     for fragment in source.read_rows(settings.catalog_dir, "fragmentos"):
         fragments_of.setdefault(fragment["documento_id"], []).append(fragment)

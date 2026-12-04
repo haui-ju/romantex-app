@@ -6,7 +6,8 @@ from app.loader.errors import IncompleteSettings
 from app.loader.settings import BACKEND_DIR, DEFAULT_CATALOG_DIR, LoaderSettings
 
 VARIABLES = (
-    "DATABASE_URL_CARGA", "DATABASE_URL_SQL_LECTOR", "OPENAI_API_KEY", "CDN_BASE_URL", "CATALOGO_DIR",
+    "DATABASE_URL_CARGA", "DATABASE_URL_SQL_LECTOR", "DB_APP_USER", "OPENAI_API_KEY",
+    "EMBEDDING_MODEL", "CDN_BASE_URL", "CATALOGO_DIR",
 )  # fmt: skip
 
 
@@ -76,3 +77,10 @@ def test_by_default_it_reads_backend_env_file():
     # Sin esta configuración el comando ignoraría backend/.env aunque exista.
     assert LoaderSettings.model_config.get("env_file") == BACKEND_DIR / ".env"
     assert BACKEND_DIR.name == "backend" and (BACKEND_DIR / "pyproject.toml").is_file()
+
+
+def test_the_embedding_model_comes_from_the_environment_and_is_required(monkeypatch):
+    with pytest.raises(IncompleteSettings, match="EMBEDDING_MODEL"):
+        load().require("embedding_model")
+    monkeypatch.setenv("EMBEDDING_MODEL", "text-embedding-3-small")
+    assert load().embedding_model == "text-embedding-3-small"

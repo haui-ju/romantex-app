@@ -21,5 +21,5 @@ def test_a_different_dimension_is_rejected():
         batching.compute_embeddings(["a"], lambda texts: [[0.0] * 10 for _ in texts])
 
 
-def test_the_model_is_fixed():
-    assert client.MODEL == "text-embedding-3-small" and client.DIMENSIONS == 1536
+def test_the_dimensions_match_the_vector_columns():
+    assert client.DIMENSIONS == 1536

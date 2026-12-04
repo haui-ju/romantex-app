@@ -46,6 +46,7 @@ def loader_settings(database_with_schema):
             "loader_database_url": database_with_schema.url("carga", database_env.TEST_DATABASE),
             "sql_reader_database_url": database_with_schema.url("sql_lector", database_env.TEST_DATABASE),
             "openai_api_key": "clave",
+            "embedding_model": "modelo-de-prueba",
             "DB_APP_USER": database_with_schema.users["app"],
             "catalog_dir": helpers.REAL_CATALOG,
         }

@@ -62,8 +62,8 @@ def fill_embeddings(rows: list[Embeddable], embed: Embedder) -> None:
 def load_dictionary(
     settings: LoaderSettings, embed: Embedder | None = None, directory: Path = reader.DICTIONARY_DIR
 ) -> None:
-    settings.require("loader_database_url", "openai_api_key")
-    embed = embed or openai_embedder(settings.openai_api_key)
+    settings.require("loader_database_url", "openai_api_key", "embedding_model")
+    embed = embed or openai_embedder(settings.openai_api_key, settings.embedding_model)
     # Se lee y valida todo el YAML antes de abrir la base: una definición inválida no escribe nada.
     definitions = reader.read_tables(directory)
     example_definitions = reader.read_examples(directory)
