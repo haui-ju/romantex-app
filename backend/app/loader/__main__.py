@@ -29,7 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        run_step(Step(args.step), LoaderSettings.from_env())
+        run_step(Step(args.step), LoaderSettings())
     except VerificationFailed as error:
         print("error: la verificación encontró problemas", file=sys.stderr)
         for problem in error.problems:

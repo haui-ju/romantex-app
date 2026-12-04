@@ -5,7 +5,7 @@ AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND="$AQUI/../../backend"
 SQL_BACKEND="$BACKEND/db"
 
-dc() { docker compose -f "$AQUI/compose.yaml" --profile api "$@"; }
+dc() { docker compose -f "$AQUI/docker-compose.yml" --profile api "$@"; }
 fallar() { echo "error: $*" >&2; exit 1; }
 
 cargar_env() {

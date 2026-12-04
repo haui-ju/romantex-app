@@ -29,11 +29,11 @@ uv sync
 Con la base levantada y los SQL ejecutados (`cd ../infra/local && ./dev.sh up && ./dev.sh init`):
 
 ```bash
-export DATABASE_URL_CARGA=postgresql://carga:<clave>@127.0.0.1:5432/romantex
-export DATABASE_URL_SQL_LECTOR=postgresql://sql_lector:<clave>@127.0.0.1:5432/romantex
-export OPENAI_API_KEY=<tu clave>
+cp .env.example .env   # una sola vez; completa las claves de infra/local/.env y OPENAI_API_KEY
 uv run python -m app.loader todo
 ```
+
+El comando lee `backend/.env` (ignorado por git). Las variables reales del entorno tienen prioridad sobre el archivo, así que en AWS (donde ECS las inyecta desde SSM) no hace falta ningún `.env`.
 
 | Paso | Qué hace |
 |---|---|

@@ -1,5 +1,3 @@
-import os
-from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -8,19 +6,27 @@ from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, Settings
 
 from .errors import IncompleteSettings
 
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_CATALOG_DIR = Path(__file__).resolve().parents[3] / "data" / "salida"
 
 
 class LoaderSettings(BaseSettings):
     """Configuración de la carga, leída de variables de entorno (los nombres no cambian)."""
 
-    model_config = SettingsConfigDict(frozen=True, populate_by_name=True, str_strip_whitespace=True, extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        frozen=True,
+        populate_by_name=True,
+        str_strip_whitespace=True,
+        extra="ignore",
+    )
 
-    loader_database_url: str = Field("", alias="DATABASE_URL_CARGA")
-    sql_reader_database_url: str = Field("", alias="DATABASE_URL_SQL_LECTOR")
-    openai_api_key: str = Field("", alias="OPENAI_API_KEY")
-    cdn_base_url: str = Field("", alias="CDN_BASE_URL")
-    catalog_dir: Path = Field(DEFAULT_CATALOG_DIR, alias="CATALOGO_DIR")
+    loader_database_url: str = Field(default="", alias="DATABASE_URL_CARGA")
+    sql_reader_database_url: str = Field(default="", alias="DATABASE_URL_SQL_LECTOR")
+    openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    cdn_base_url: str = Field(default="", alias="CDN_BASE_URL")
+    catalog_dir: Path = Field(default=DEFAULT_CATALOG_DIR, alias="CATALOGO_DIR")
 
     @field_validator("cdn_base_url")
     @classmethod
@@ -41,17 +47,9 @@ class LoaderSettings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        # Solo se usan los valores que se pasan a mano: `from_env` decide de dónde salen,
-        # así las pruebas no dependen del entorno real.
-        return (init_settings,)
-
-    @classmethod
-    def from_env(cls, env: Mapping[str, str] | None = None) -> "LoaderSettings":
-        env = os.environ if env is None else env
-        values = {
-            field.alias: env[field.alias] for field in cls.model_fields.values() if field.alias and field.alias in env
-        }
-        return cls.model_validate(values)
+        # Prioridad: lo que se pasa a mano, luego las variables reales del entorno (en AWS las inyecta ECS)
+        # y por último backend/.env (solo para desarrollo local).
+        return (init_settings, env_settings, dotenv_settings)
 
     def require(self, *fields: str) -> None:
         """Falla nombrando las variables de entorno que faltan entre los campos pedidos."""
