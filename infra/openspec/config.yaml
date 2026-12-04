@@ -10,6 +10,12 @@ context: |
   No hacer operaciones de git: el usuario maneja git.
   Parte infra: CloudFormation + AWS CLI en us-east-2; scripts up.sh, down.sh, backup.sh, restore.sh y check.sh;
   docker compose local con la API y PostgreSQL + pgvector. Sin NAT Gateway; recursos etiquetados project=romantex.
+  Calidad del código (aplica en cada apply): identificadores, archivos, carpetas y módulos en inglés; comentarios, textos de
+  interfaz y mensajes al usuario en español (los datos de la base y las claves del contrato siguen a db.md). Estructura por
+  responsabilidad: carpetas por tema y un archivo con una sola responsabilidad (modelos, lectura, repositorio y servicio por
+  separado), sin módulos largos que lo mezclen todo. scripts de shell con `set -euo pipefail` y plantillas de CloudFormation con parámetros
+  (sin valores escritos a mano). Tipado completo, funciones pequeñas y sin código muerto. Todo bloque no obvio lleva un
+  comentario con el porqué.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

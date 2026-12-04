@@ -12,6 +12,12 @@ context: |
   las partes del mensaje (UI Message Stream Protocol del AI SDK v7 por SSE, data-product_cards, data-comparison_table,
   data-actions, data-contact, data-status); frontend lo cita. Base de datos según db.md (4 esquemas en español, usuarios admin,
   carga, app y sql_lector).
+  Calidad del código (aplica en cada apply): identificadores, archivos, carpetas y módulos en inglés; comentarios, textos de
+  interfaz y mensajes al usuario en español (los datos de la base y las claves del contrato siguen a db.md). Estructura por
+  responsabilidad: carpetas por tema y un archivo con una sola responsabilidad (modelos, lectura, repositorio y servicio por
+  separado), sin módulos largos que lo mezclen todo. Pydantic v2 para modelos, validación de entradas y configuración
+  (pydantic-settings), no dicts a mano. Tipado completo, funciones pequeñas y sin código muerto. Todo bloque no obvio lleva un
+  comentario con el porqué.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

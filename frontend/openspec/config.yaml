@@ -11,6 +11,12 @@ context: |
   Parte frontend: Next.js con output export (sitio estático en S3 + CloudFront), AI SDK v7 (useChat) y Streamdown.
   Consume los tokens del sistema de diseño del proyecto (solo modo oscuro, acento #F59E0B, Inter) y el contrato de partes
   definido en backend/openspec.
+  Calidad del código (aplica en cada apply): identificadores, archivos, carpetas y módulos en inglés; comentarios, textos de
+  interfaz y mensajes al usuario en español (los datos de la base y las claves del contrato siguen a db.md). Estructura por
+  responsabilidad: carpetas por tema y un archivo con una sola responsabilidad (modelos, lectura, repositorio y servicio por
+  separado), sin módulos largos que lo mezclen todo. TypeScript estricto y validación de entradas con esquemas (por ejemplo Zod), no objetos sin tipo.
+  Tipado completo, funciones pequeñas y sin código muerto. Todo bloque no obvio lleva un
+  comentario con el porqué.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

@@ -11,6 +11,12 @@ context: |
   Parte data: genera el catálogo de demostración (unas 20 telas con ficha técnica y unas 200 variantes por color), imágenes
   de Openverse y Wikimedia Commons (solo CC0 o CC BY) con autor y licencia, recoloreadas por hex, en WebP de 400x400 y 1200 px, catalogo.csv y
   manifiesto.json. No usa API keys. El catálogo es de demostración, no datos oficiales.
+  Calidad del código (aplica en cada apply): identificadores, archivos, carpetas y módulos en inglés; comentarios, textos de
+  interfaz y mensajes al usuario en español (los datos de la base y las claves del contrato siguen a db.md). Estructura por
+  responsabilidad: carpetas por tema y un archivo con una sola responsabilidad (modelos, lectura, repositorio y servicio por
+  separado), sin módulos largos que lo mezclen todo. Pydantic v2 para modelos, validación de entradas y configuración
+  (pydantic-settings), no dicts a mano. Tipado completo, funciones pequeñas y sin código muerto. Todo bloque no obvio lleva un
+  comentario con el porqué.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
