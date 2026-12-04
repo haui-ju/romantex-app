@@ -1,4 +1,4 @@
-"""Validación del catálogo: definiciones, CSV, fichas, imágenes y manifiesto."""
+"""Validación del catálogo: definiciones, semilla SQL, fichas, imágenes y manifiesto."""
 import itertools
 import re
 
@@ -34,32 +34,32 @@ def validar_definiciones():
 
 
 # ------------------------------------------------------------------ validación completa
-import csv as _csv
-import hashlib
-import re as _re
-
 from . import generar as G
-from . import manifiesto, rutas
+from . import manifiesto, rutas, semilla_sql
 
 COLUMNAS_OBLIGATORIAS_NO_VACIAS = ("imagen_autor", "imagen_fuente_url", "imagen_licencia")
 
 
-def validar_csv(salida):
+def tablas_esperadas(salida):
+    """Las tablas que generarían las definiciones y los créditos del manifiesto: lo que debe haber en la semilla.
+
+    No se lee el SQL de vuelta: la semilla se compara como texto con la que estas tablas producirían.
+    """
+    m = manifiesto.leer(salida)
+    tab = G.construir(D.cargar_tipos(), D.cargar_telas(), m["semilla"] if m else G.SEMILLA)
+    G.aplicar_creditos(tab, m["creditos"] if m else {})
+    return tab
+
+
+def validar_semilla(salida, tab):
     inc = []
-    csv_dir = salida / "csv"
-    tab = {}
-    for n in G.ORDEN_CARGA:
-        f = csv_dir / f"{n}.csv"
+    for archivo, esperado in semilla_sql.texto_sql(tab).items():
+        f = salida / "sql" / archivo
         if not f.is_file():
-            inc.append(f"falta csv/{n}.csv")
-            continue
-        with open(f, encoding="utf-8", newline="") as fh:
-            lector = _csv.DictReader(fh)
-            if lector.fieldnames != G.COLUMNAS[n]:
-                inc.append(f"csv/{n}.csv: el encabezado no coincide con db.md")
-            tab[n] = list(lector)
-    if len(tab) < len(G.ORDEN_CARGA):
-        return inc, tab
+            inc.append(f"falta sql/{archivo}")
+        elif f.read_text(encoding="utf-8") != esperado:
+            inc.append(f"sql/{archivo}: no coincide con las definiciones y los créditos del manifiesto; "
+                       "vuelve a ejecutar «generar» (y «imagenes» si ya las tenías)")
     ids = {n: {r["id"] for r in tab[n]} for n in ("tipos_tejido", "fibras", "usos", "colores", "telas")}
     for r in tab["telas"]:
         if r["tipo_tejido_id"] not in ids["tipos_tejido"]:
@@ -81,36 +81,24 @@ def validar_csv(salida):
         if r["sku"] in skus:
             inc.append(f"variantes: SKU repetido {r['sku']}")
         skus.add(r["sku"])
-    doc_ids = {r["id"] for r in tab["documentos"]}
-    for r in tab["documentos"]:
-        if r["tela_id"] not in ids["telas"]:
-            inc.append(f"documentos {r['id']}: tela inexistente")
     for r in tab["fragmentos"]:
-        if r["documento_id"] not in doc_ids or r["tela_id"] not in ids["telas"]:
-            inc.append(f"fragmentos {r['id']}: referencia inexistente")
+        if r["tela_id"] not in ids["telas"]:
+            inc.append(f"fragmentos: la tela {r['tela_id']} no existe")
     pares = [(r["tela_id"], r["color_id"]) for r in tab["variantes"]]
     if len(pares) != len(set(pares)):
         inc.append("variantes: hay combinaciones tela-color repetidas")
-    return inc, tab
+    return inc
 
 
 def validar_fichas(tab, telas):
-    """Comprueba el texto de las fichas que saldrá en rag.documentos y rag.fragmentos."""
+    """Comprueba el texto de las fichas que saldrá en rag.fragmentos."""
     inc = []
-    if "documentos" not in tab or "fragmentos" not in tab:
-        return inc
     tela_id = {r["codigo"]: r["id"] for r in tab["telas"]}
-    docs = {r["tela_id"]: r for r in tab["documentos"]}
     frag = {}
     for r in tab["fragmentos"]:
-        frag.setdefault(r["documento_id"], []).append(r)
+        frag.setdefault(r["tela_id"], []).append(r)
     for t in telas:
-        tid = tela_id.get(t["codigo"])
-        d = docs.get(tid)
-        if d is None:
-            inc.append(f"{t['codigo']}: falta su documento en documentos.csv")
-            continue
-        fs = frag.get(d["id"], [])
+        fs = frag.get(tela_id[t["codigo"]], [])
         if [f["seccion"] for f in fs] != list(D.SECCIONES):
             inc.append(f"{t['codigo']}: las secciones deben ser {', '.join(D.SECCIONES)} en ese orden")
             continue
@@ -118,12 +106,8 @@ def validar_fichas(tab, telas):
             n = F.palabras(f["contenido"])
             if not F.PALABRAS_MIN <= n <= F.PALABRAS_MAX:
                 inc.append(f"{t['codigo']}: la sección «{f['seccion']}» tiene {n} palabras (de {F.PALABRAS_MIN} a {F.PALABRAS_MAX})")
-            if f["contenido"] != F.seccion(t, f["seccion"]):
-                inc.append(f"{t['codigo']}: la sección «{f['seccion']}» no coincide con las definiciones; vuelve a ejecutar «generar»")
-            if f["tela_id"] != tid:
-                inc.append(f"{t['codigo']}: un fragmento apunta a otra tela")
-        if d["hash"] != F.hash_ficha(t):
-            inc.append(f"{t['codigo']}: el hash del documento no coincide con el texto")
+            if F.PRECIO_O_STOCK.search(f["contenido"]):
+                inc.append(f"{t['codigo']}: la sección «{f['seccion']}» menciona precio o stock, que viven solo en negocio")
     return inc
 
 
@@ -160,7 +144,7 @@ def validar_manifiesto(salida, tab):
         inc.append("manifiesto: no declara que el catálogo es de demostración")
     for n, filas in tab.items():
         if m["conteos"].get(n) != len(filas):
-            inc.append(f"manifiesto: el conteo de {n} ({m['conteos'].get(n)}) no coincide con el CSV ({len(filas)})")
+            inc.append(f"manifiesto: el conteo de {n} ({m['conteos'].get(n)}) no coincide con la semilla ({len(filas)})")
     for k, h in m["hashes"].items():
         f = salida / k
         if not f.is_file() or manifiesto.sha256(f) != h:
@@ -169,13 +153,15 @@ def validar_manifiesto(salida, tab):
 
 
 def validar_todo(salida=None):
-    """Devuelve (incidencias, avisos) de definiciones, CSV, fichas, imágenes y manifiesto."""
+    """Devuelve (incidencias, avisos) de definiciones, semilla, fichas, imágenes y manifiesto."""
     salida = salida or rutas.SALIDA
     tipos, telas = D.cargar_tipos(), D.cargar_telas()
     inc = list(D.validar(tipos, telas))
     avisos = avisos_similitud(telas)
-    inc_csv, tab = validar_csv(salida)
-    inc += inc_csv
+    if inc:  # con definiciones inválidas no se pueden construir las tablas esperadas
+        return inc, avisos
+    tab = tablas_esperadas(salida)
+    inc += validar_semilla(salida, tab)
     inc += validar_fichas(tab, telas)
     inc += validar_imagenes(salida, tab)
     inc += validar_manifiesto(salida, tab)

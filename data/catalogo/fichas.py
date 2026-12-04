@@ -1,9 +1,10 @@
-"""Texto de las fichas técnicas (cuatro secciones por tela): sale como CSV para el esquema rag."""
+"""Texto de las fichas técnicas (cuatro secciones por tela): sale como filas de rag.fragmentos."""
 import re
 
-from . import definiciones as D
-
 PALABRAS_MIN, PALABRAS_MAX = 60, 250
+# El precio y el stock viven solo en `negocio` y cambian sin recalcular nada: si una ficha los nombrara, quedaría
+# desactualizada con su vector.
+PRECIO_O_STOCK = re.compile(r"\b(precios?|soles|stock)\b|S/", re.IGNORECASE)
 
 
 def miles(n):
@@ -16,21 +17,10 @@ def texto_fibras(fibras):
 
 
 def seccion(t, nombre):
-    """Texto de una sección con los datos de la tela (así texto y CSV coinciden siempre)."""
+    """Texto de una sección con los datos de la tela (así texto y propiedades coinciden siempre)."""
     texto = re.sub(r"\s+", " ", t["textos"][nombre]).strip()
     return texto.format(gramaje=t["gramaje"], ancho=t["ancho"], martindale=miles(t["martindale"]),
                         solidez=t["solidez_luz"], fibras=texto_fibras(t["fibras"]))
-
-
-def titulo(t):
-    return f"Ficha técnica – {t['nombre']}"
-
-
-def hash_ficha(t):
-    """SHA-256 del texto completo de la ficha: si no cambia, el backend no vuelve a calcular los embeddings."""
-    import hashlib
-
-    return hashlib.sha256("\n".join(seccion(t, s) for s in D.SECCIONES).encode("utf-8")).hexdigest()
 
 
 def palabras(texto):

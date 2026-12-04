@@ -1,32 +1,13 @@
-"""Genera los CSV de negocio y de rag a partir de las definiciones (reproducible con semilla)."""
-import csv
+"""Genera la semilla SQL de negocio y de rag a partir de las definiciones (reproducible con semilla)."""
 import random
 import re
 import unicodedata
 
 from . import definiciones as D
-from . import fichas
-from . import rutas
+from . import fichas, manifiesto, rutas, semilla_sql
+from . import tablas as T
 
 SEMILLA = 20261129
-# Columnas de db.md §4.1 (el CSV de variantes y el resto incluyen `id` cuando la tabla lo tiene).
-COLUMNAS = {
-    "tipos_tejido": ["id", "nombre", "descripcion"],
-    "telas": ["id", "codigo", "nombre", "tipo_tejido_id", "gramaje_gm2", "ancho_cm", "martindale_ciclos", "solidez_luz",
-              "repelente_agua", "antimanchas", "apto_mascotas", "apto_exterior", "lavado", "descripcion_corta"],
-    "fibras": ["id", "nombre"],
-    "tela_fibras": ["tela_id", "fibra_id", "porcentaje"],
-    "usos": ["id", "nombre"],
-    "tela_usos": ["tela_id", "uso_id"],
-    "colores": ["id", "nombre", "familia", "hex", "tono"],
-    "variantes": ["id", "sku", "tela_id", "color_id", "precio_metro", "stock_metros", "activo", "imagen_miniatura_url",
-                  "imagen_url", "imagen_autor", "imagen_fuente_url", "imagen_licencia"],
-    # esquema rag: el CSV lleva el texto; los embeddings y el tsv los calcula el backend al cargar
-    "documentos": ["id", "tela_id", "titulo", "hash"],
-    "fragmentos": ["id", "documento_id", "tela_id", "seccion", "contenido"],
-}
-ORDEN_CARGA = ["tipos_tejido", "fibras", "usos", "colores", "telas", "tela_fibras", "tela_usos", "variantes", "documentos",
-               "fragmentos"]
 
 
 def slug(texto):
@@ -46,7 +27,7 @@ def construir(tipos, telas, semilla=SEMILLA):
     u_id = {n: i for i, n in enumerate(tipos["usos"], 1)}
     c_cat = {c["nombre"]: c for c in tipos["colores"]}
     c_id = {n: i for i, n in enumerate(c_cat, 1)}
-    tab = {k: [] for k in COLUMNAS}
+    tab = {k: [] for k in T.COLUMNAS}
     for n, i in t_id.items():
         tab["tipos_tejido"].append({"id": i, "nombre": n.capitalize(), "descripcion": tipos["tipos"][n]["descripcion"]})
     for n, i in f_id.items():
@@ -68,10 +49,8 @@ def construir(tipos, telas, semilla=SEMILLA):
             tab["tela_fibras"].append({"tela_id": i, "fibra_id": f_id[f], "porcentaje": pct})
         for u in t["usos"]:
             tab["tela_usos"].append({"tela_id": i, "uso_id": u_id[u]})
-        tab["documentos"].append({"id": i, "tela_id": i, "titulo": fichas.titulo(t), "hash": fichas.hash_ficha(t)})
         for s_ in D.SECCIONES:
-            tab["fragmentos"].append({"id": len(tab["fragmentos"]) + 1, "documento_id": i, "tela_id": i, "seccion": s_,
-                                      "contenido": fichas.seccion(t, s_)})
+            tab["fragmentos"].append({"tela_id": i, "seccion": s_, "contenido": fichas.seccion(t, s_)})
         for color in t["colores"]:
             vid += 1
             precio = round(t["precio_base"] * (1 + azar.uniform(-0.08, 0.08)), 2)
@@ -84,27 +63,13 @@ def construir(tipos, telas, semilla=SEMILLA):
     return tab
 
 
-def _celda(v):
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    return v
-
-
-def escribir_csv(tab, destino=None):
-    destino = destino or rutas.SALIDA / "csv"
-    destino.mkdir(parents=True, exist_ok=True)
-    for nombre in ORDEN_CARGA:
-        with open(destino / f"{nombre}.csv", "w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=COLUMNAS[nombre], lineterminator="\n")
-            w.writeheader()
-            for fila in tab[nombre]:
-                w.writerow({k: _celda(v) for k, v in fila.items()})
-    return destino
-
-
-def leer_csv(nombre, carpeta=None):
-    with open((carpeta or rutas.SALIDA / "csv") / f"{nombre}.csv", encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+def aplicar_creditos(tab, creditos):
+    """Pone autor, fuente y licencia de la foto base en las variantes de cada tela con crédito."""
+    codigo = {t["id"]: t["codigo"] for t in tab["telas"]}
+    for v in tab["variantes"]:
+        c = creditos.get(codigo[v["tela_id"]])
+        if c:
+            v["imagen_autor"], v["imagen_fuente_url"], v["imagen_licencia"] = c["autor"], c["fuente_url"], c["licencia"]
 
 
 def generar(semilla=None):
@@ -113,5 +78,7 @@ def generar(semilla=None):
     if inc:
         raise D.ErrorDefinicion("; ".join(inc))
     tab = construir(tipos, telas, semilla if semilla is not None else SEMILLA)
-    escribir_csv(tab)
+    previo = manifiesto.leer()  # regenerar no borra los créditos de las fotos ya hechas
+    aplicar_creditos(tab, previo["creditos"] if previo else {})
+    semilla_sql.escribir_sql(tab, rutas.SALIDA / "sql")
     return tab, telas

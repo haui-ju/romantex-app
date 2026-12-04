@@ -15,7 +15,7 @@ Los comandos se ejecutan con `uv run python -m catalogo ...`. Las dependencias s
 
 ```bash
 python -m catalogo --help
-python -m catalogo generar                 # CSV, fichas en texto y manifiesto
+python -m catalogo generar                 # semilla SQL, fichas en texto y manifiesto
 python -m catalogo candidatas              # fotos base candidatas + hoja de contacto
 python -m catalogo imagenes                # WebP por variante (exige elecciones.json)
 python -m catalogo validar                 # valida todo; código distinto de cero si hay incidencias
@@ -32,17 +32,24 @@ python -m catalogo todo                    # generar, imagenes y validar
 
 | Carpeta o archivo | Contenido |
 |---|---|
-| `salida/csv/` | Un CSV UTF-8 por tabla de `negocio` y de `rag` de `db.md`, con sus columnas en el mismo orden. `documentos.csv` y `fragmentos.csv` llevan el texto de las fichas (cuatro secciones por tela); los embeddings y el `tsv` los calcula el backend al cargar. No se generan archivos de ficha ni PDF: todo se lee desde la base de datos. |
+| `salida/sql/` | La semilla: `01-negocio.sql` (esquema `negocio`) y `02-rag.sql` (`rag.fragmentos`, el texto de las fichas: cuatro secciones por tela). Cada tabla es un `INSERT … ON CONFLICT DO NOTHING`. Los embeddings y el `tsv` no van: los calcula el backend. |
 | `salida/imagenes/` | Por variante, `<SKU>.thumb.webp` (400 × 400) y `<SKU>.webp` (1200 px de lado mayor), sin metadatos. |
 | `salida/manifiesto.json` | Semilla, fecha de las definiciones, conteos por tabla, hash de cada archivo, créditos de las fotos base y la nota de catálogo de demostración. |
+| `salida/csv/` | **Obsoleto.** Se conserva solo porque el backend aún lo lee; el change `semilla-mantenimiento` lo quita. No se actualiza si cambian las definiciones. |
 
-### Orden de carga de los CSV
+### Orden de ejecución
 
-Se cargan en este orden para no violar llaves foráneas: `tipos_tejido`, `fibras`, `usos`, `colores`, `telas`, `tela_fibras`, `tela_usos`, `variantes`, `documentos` y `fragmentos`. Los dos últimos van al esquema `rag`.
+`01-negocio.sql` y luego `02-rag.sql`, ambos con el usuario `carga` (primera línea de cada archivo). Dentro de `01-negocio.sql` el orden evita violar llaves foráneas: `tipos_tejido`, `fibras`, `usos`, `colores`, `telas`, `tela_fibras`, `tela_usos`, `variantes`.
+
+### Qué hace y qué no hace la semilla
+
+- Se ejecuta **una vez sobre una base vacía**.
+- Repetirla no cambia lo que el negocio editó (un precio, un stock), pero **repone lo que haya borrado**.
+- Los `id` van explícitos; las secuencias las alinea el backend (change `semilla-mantenimiento`).
 
 ### Rutas relativas
 
-Las columnas `imagen_miniatura_url` e `imagen_url` (en `variantes.csv`) guardan rutas relativas a `salida/`, por ejemplo `imagenes/CHN-PRE-RUBI.webp`. Quien carga la base (el backend) les antepone `CDN_BASE_URL`; así el catálogo no depende del dominio de CloudFront.
+Las columnas `imagen_miniatura_url` e `imagen_url` de `variantes` guardan rutas relativas a `salida/`, por ejemplo `imagenes/CHN-PRE-RUBI.webp`. Quien carga la base (el backend) les antepone `CDN_BASE_URL`; así el catálogo no depende del dominio de CloudFront.
 
 ### Créditos de las imágenes
 

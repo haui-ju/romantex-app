@@ -8,7 +8,7 @@ from PIL import Image
 from catalogo import definiciones as D
 from catalogo import generar as G
 from catalogo import imagenes as I
-from catalogo import manifiesto, recolor
+from catalogo import manifiesto, recolor, semilla_sql
 
 
 def foto(ancho=1400, alto=None, semilla=5):
@@ -25,8 +25,9 @@ def foto(ancho=1400, alto=None, semilla=5):
 @pytest.fixture()
 def entorno(tmp_path):
     salida, cache = tmp_path / "salida", tmp_path / "cache"
-    G.escribir_csv(G.construir(D.cargar_tipos(), D.cargar_telas()), salida / "csv")
-    manifiesto.escribir(G.SEMILLA, "2026-11-30", salida)
+    tab = G.construir(D.cargar_tipos(), D.cargar_telas())
+    semilla_sql.escribir_sql(tab, salida / "sql")
+    manifiesto.escribir(tab, G.SEMILLA, "2026-11-30", salida)
     cache.mkdir()
     cand = [{"fuente": "openverse", "id": "ov1", "autor": "Ana Pérez", "licencia": "CC BY 4.0", "pagina": "https://ej.org/p/1",
              "url_imagen": "https://img/1", "url_miniatura": "https://img/1t"}]
@@ -77,12 +78,15 @@ def test_falta_el_archivo_de_elecciones(tmp_path):
         I.cargar_elecciones(tmp_path / "elecciones.json")
 
 
-def test_creditos_en_el_csv_y_en_el_manifiesto(entorno):
+def test_creditos_en_la_semilla_y_en_el_manifiesto(entorno):
     _, salida = correr(entorno, {"CHN-PRE": {"fuente": "openverse", "id": "ov1"}})
-    filas = [v for v in G.leer_csv("variantes", salida / "csv") if v["sku"].startswith("CHN-PRE-")]
+    filas = [ln for ln in (salida / "sql" / "01-negocio.sql").read_text(encoding="utf-8").splitlines()
+             if "'CHN-PRE-" in ln]
     assert len(filas) == 10
-    assert all(v["imagen_autor"] == "Ana Pérez" and v["imagen_licencia"] == "CC BY 4.0 (color modificado)"
-               and v["imagen_fuente_url"] == "https://ej.org/p/1" for v in filas)
+    assert all("'Ana Pérez', 'https://ej.org/p/1', 'CC BY 4.0 (color modificado)'" in ln for ln in filas)
+    otras = [ln for ln in (salida / "sql" / "01-negocio.sql").read_text(encoding="utf-8").splitlines()
+             if "'CHN-SOF-" in ln]
+    assert otras and all("'Ana Pérez'" not in ln for ln in otras)  # una tela sin foto no hereda crédito
     m = manifiesto.leer(salida)
     assert m["creditos"]["CHN-PRE"]["autor"] == "Ana Pérez"
     assert any(k.startswith("imagenes/CHN-PRE-") for k in m["hashes"])
@@ -94,3 +98,13 @@ def test_solo_regenera_las_telas_pedidas(entorno):
     hechas, _ = I.ejecutar(salida, el, cache, bajar=lambda u: foto(), telas=D.cargar_telas(), solo=["CHN-SOF"])
     assert hechas == 10
     assert list(salida.glob("imagenes/CHN-SOF-*")) and not list(salida.glob("imagenes/CHN-PRE-*"))
+
+
+def test_solo_conserva_los_creditos_de_las_demas_telas(entorno):
+    salida, cache = entorno
+    el = {"CHN-PRE": {"fuente": "openverse", "id": "ov1"}, "CHN-SOF": {"fuente": "openverse", "id": "ov1"}}
+    I.ejecutar(salida, {"CHN-PRE": el["CHN-PRE"]}, cache, bajar=lambda u: foto(), telas=D.cargar_telas())
+    I.ejecutar(salida, el, cache, bajar=lambda u: foto(), telas=D.cargar_telas(), solo=["CHN-SOF"])
+    assert set(manifiesto.leer(salida)["creditos"]) == {"CHN-PRE", "CHN-SOF"}
+    texto = (salida / "sql" / "01-negocio.sql").read_text(encoding="utf-8")
+    assert all("'Ana Pérez'" in ln for ln in texto.splitlines() if "'CHN-PRE-" in ln)

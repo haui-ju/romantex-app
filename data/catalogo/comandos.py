@@ -17,7 +17,7 @@ def _imprimir(incidencias, avisos):
 def cmd_generar(a):
     tab, telas = generar.generar(a.semilla)
     semilla = a.semilla if a.semilla is not None else generar.SEMILLA
-    m = manifiesto.escribir(semilla, a.fecha or D.cargar_fecha())
+    m = manifiesto.escribir(tab, semilla, a.fecha or D.cargar_fecha())
     print(f"generadas {m['conteos']['telas']} telas y {m['conteos']['variantes']} variantes en salida/")
     return 0
 

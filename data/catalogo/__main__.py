@@ -3,10 +3,10 @@ import argparse
 import sys
 
 SUBCOMANDOS = {
-    "generar": "Genera los CSV (incluido el texto de las fichas para el RAG) y el manifiesto a partir de las definiciones",
+    "generar": "Genera la semilla SQL (incluido el texto de las fichas para el RAG) y el manifiesto a partir de las definiciones",
     "candidatas": "Busca fotos base candidatas (Openverse y Wikimedia Commons) y escribe la hoja de contacto",
     "imagenes": "Construye las imágenes WebP de cada variante a partir de las elecciones",
-    "validar": "Valida definiciones, CSV, fichas, imágenes y manifiesto",
+    "validar": "Valida definiciones, semilla SQL, fichas, imágenes y manifiesto",
     "todo": "Ejecuta generar, imagenes y validar en orden",
 }
 

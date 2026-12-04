@@ -13,20 +13,22 @@ def test_el_texto_sale_como_cuatro_fragmentos_por_tela_en_orden(telas):
     from catalogo import generar as G
 
     tab = G.construir(D.cargar_tipos(), telas)
-    assert len(tab["documentos"]) == 20 and len(tab["fragmentos"]) == 80
-    for d in tab["documentos"]:
-        fs = [f for f in tab["fragmentos"] if f["documento_id"] == d["id"]]
+    assert len(tab["fragmentos"]) == 80 and "documentos" not in tab
+    for tela in tab["telas"]:
+        fs = [f for f in tab["fragmentos"] if f["tela_id"] == tela["id"]]
         assert [f["seccion"] for f in fs] == list(D.SECCIONES)
-        assert d["titulo"].startswith("Ficha técnica – ") and len(d["hash"]) == 64
+        assert all(set(f) == {"tela_id", "seccion", "contenido"} for f in fs)
 
 
-def test_el_hash_cambia_si_cambia_el_texto(telas):
-    import copy
+def test_ninguna_ficha_menciona_precio_ni_stock(telas):
+    for t in telas:
+        for s in D.SECCIONES:
+            assert not F.PRECIO_O_STOCK.search(F.seccion(t, s)), (t["codigo"], s)
 
-    t = copy.deepcopy(telas[0])
-    h = F.hash_ficha(t)
-    t["textos"]["cuidado"] += " Una frase más."
-    assert F.hash_ficha(t) != h
+
+@pytest.mark.parametrize("texto", ["El precio por metro es bajo.", "Cuesta 40 soles.", "Hay stock de sobra.", "S/ 40"])
+def test_el_detector_de_precio_y_stock_los_reconoce(texto):
+    assert F.PRECIO_O_STOCK.search(texto)
 
 
 def test_cada_seccion_tiene_entre_60_y_250_palabras(telas):

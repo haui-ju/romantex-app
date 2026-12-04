@@ -2,7 +2,6 @@
   "catalogo_de_demostracion": true,
   "conteos": {
     "colores": 42,
-    "documentos": 20,
     "fibras": 7,
     "fragmentos": 80,
     "tela_fibras": 31,
@@ -116,16 +115,6 @@
   },
   "fecha": "2026-11-30",
   "hashes": {
-    "csv/colores.csv": "0c7f09cc1827cb2a51a3be72f472d338602b8c11cef9e4f1094905dbf5c21188",
-    "csv/documentos.csv": "585712f3580290a2c29f58aa20ce00a75275f1d46b2275c352fb1a87acbb30a4",
-    "csv/fibras.csv": "3545f9a8d966f759ae2e47a96138e3d299468d947def118412dd99f3d6d485c9",
-    "csv/fragmentos.csv": "6a46598c894c63b087d0dee5bf33af502ffda4e6487d650d78b4af0b189a9a97",
-    "csv/tela_fibras.csv": "676c7638d321de9e85673c1a01c8fb77f6cde36f5c36db8bf586b0dfbc054cec",
-    "csv/tela_usos.csv": "54284a6266031df4cd20d372b1144dd13869e3b5ea0ba197a08c44ed021c3400",
-    "csv/telas.csv": "4f5802876876e89cffe19c13664189e00977ef63fd5553c8f58145868f7f267d",
-    "csv/tipos_tejido.csv": "3a1991ce7e6cfad56dad08608fac2f5e6712b4377cedae65bea13828275fcad9",
-    "csv/usos.csv": "cff6e046318de8e43942abffb7e4faaf90a084fdccc8e7dfa54229abb73fe213",
-    "csv/variantes.csv": "6aca69d9808ea07479eeac931f7677223daf54494e2548f98af63f5b05b0226a",
     "imagenes/BLK-TEX-AZUL-PETROLEO.thumb.webp": "35b019b0509161759fc3782da3e4a772e486314939b998f3307423424cd65062",
     "imagenes/BLK-TEX-AZUL-PETROLEO.webp": "0a48ce813cde012e57d15fe4c379ee1fc1997d84377ce41f77f22f5d64924bd9",
     "imagenes/BLK-TEX-CAMEL.thumb.webp": "df66ca00b9c1a5bbfd4083042e93d96133412c6fffdbd341245fab7f8fda8711",
@@ -525,7 +514,9 @@
     "imagenes/VOI-LIV-MENTA.thumb.webp": "6857f0a0e4865cb8af85a6cd31a33d8b86f870aefb8d7b5871b08395982ed396",
     "imagenes/VOI-LIV-MENTA.webp": "1bb8aca838cdcdbd176937cee8014788b74b91c52283838e97b46d32b09db2a6",
     "imagenes/VOI-LIV-ROSA-PALO.thumb.webp": "dd6d671b27b143e4d431d2459ea2bc67762f46a0bd2cab54007b59b46ba3003e",
-    "imagenes/VOI-LIV-ROSA-PALO.webp": "c3260d06f1d33a77f2c5f158913ae56145fd222b9701b7b57c791139e8b67dda"
+    "imagenes/VOI-LIV-ROSA-PALO.webp": "c3260d06f1d33a77f2c5f158913ae56145fd222b9701b7b57c791139e8b67dda",
+    "sql/01-negocio.sql": "7f04ea19689dfb2474bb1274b953d69525eca61d64b25aa10066ef5f9dc5dd0d",
+    "sql/02-rag.sql": "190a5c83cf8167a2ce5e6f26351b344c41ba51b1fe503f08ae0f7baa9a1b2fc1"
   },
   "nota": "Catálogo de demostración: se basa en el tipo de telas que vende ROMANTEX S.A.C., pero no son datos oficiales de la empresa.",
   "semilla": 20261129

@@ -1,5 +1,4 @@
 """Imágenes de cada variante: foto base elegida, recolor al hex y dos tamaños WebP sin metadatos."""
-import csv
 import io
 import json
 import urllib.request
@@ -10,7 +9,7 @@ from PIL import Image, ImageOps
 from . import candidatas as C
 from . import definiciones as D
 from . import generar as G
-from . import manifiesto, recolor, rutas
+from . import manifiesto, recolor, rutas, semilla_sql
 
 LADO_MINIATURA = 400
 LADO_NORMAL = 1200
@@ -86,10 +85,14 @@ def ejecutar(salida=None, elecciones=None, cache=None, bajar=None, telas=None, s
     if len(pend) == len(telas):
         raise SinElecciones("ninguna tela tiene foto elegida: " + ", ".join(pend))
     bajar = bajar or descargar_foto
-    csv_dir = salida / "csv"
-    tel_id = {r["codigo"]: r["id"] for r in G.leer_csv("telas", csv_dir)}
-    colores = {r["id"]: r for r in G.leer_csv("colores", csv_dir)}
-    variantes = G.leer_csv("variantes", csv_dir)
+    previo = manifiesto.leer(salida) or {}
+    semilla = previo.get("semilla", G.SEMILLA)
+    # Las tablas se reconstruyen (son deterministas con la semilla); lo único que no sale de las definiciones son los
+    # créditos de las fotos: los de las telas que no se regeneran vienen del manifiesto de la corrida anterior.
+    tab = G.construir(D.cargar_tipos(), telas, semilla)
+    creditos = dict(previo.get("creditos", {}))
+    tel_id = {t["codigo"]: t["id"] for t in tab["telas"]}
+    colores = {c["id"]: c for c in tab["colores"]}
     (salida / "imagenes").mkdir(parents=True, exist_ok=True)
     hechas = 0
     for t in telas:
@@ -98,7 +101,7 @@ def ejecutar(salida=None, elecciones=None, cache=None, bajar=None, telas=None, s
             continue
         cand = buscar_candidata(e, cache)
         base = base_de_trabajo(bajar(cand["url_imagen"]))
-        for v in variantes:
+        for v in tab["variantes"]:
             if v["tela_id"] != tel_id[t["codigo"]]:
                 continue
             hex_ = colores[v["color_id"]]["hex"]
@@ -107,12 +110,9 @@ def ejecutar(salida=None, elecciones=None, cache=None, bajar=None, telas=None, s
             normal.thumbnail((LADO_NORMAL, LADO_NORMAL), Image.LANCZOS)  # no agranda
             guardar_webp(normal, salida / "imagenes" / f"{v['sku']}.webp", CALIDAD_NORMAL)
             guardar_webp(miniatura(img), salida / "imagenes" / f"{v['sku']}.thumb.webp", CALIDAD_MINIATURA)
-            v["imagen_autor"], v["imagen_fuente_url"], v["imagen_licencia"] = cand["autor"], cand["pagina"], texto_licencia(cand)
             hechas += 1
-    with open(csv_dir / "variantes.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=G.COLUMNAS["variantes"], lineterminator="\n")
-        w.writeheader()
-        w.writerows(variantes)
-    previo = manifiesto.leer(salida) or {}
-    manifiesto.escribir(previo.get("semilla", G.SEMILLA), previo.get("fecha") or D.cargar_fecha(), salida)
+        creditos[t["codigo"]] = {"autor": cand["autor"], "fuente_url": cand["pagina"], "licencia": texto_licencia(cand)}
+    G.aplicar_creditos(tab, creditos)
+    semilla_sql.escribir_sql(tab, salida / "sql")
+    manifiesto.escribir(tab, semilla, previo.get("fecha") or D.cargar_fecha(), salida)
     return hechas, pend
