@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from app.loader.seed.service import seed
@@ -11,6 +13,11 @@ SERVER = database_env.detect_server()
 def pytest_collection_modifyitems(items):
     if SERVER is not None:
         return
+    # En CI una base ausente debe romper la sesión: omitir las pruebas dejaría el flujo en verde sin probar nada.
+    if os.environ.get("REQUIRE_DATABASE") == "1":
+        raise pytest.UsageError(
+            "REQUIRE_DATABASE=1 pero la base de pruebas no responde: no se omiten las pruebas de integración"
+        )
     skip_marker = pytest.mark.skip(reason="la base de infra/local no responde: ejecuta ./dev.sh up y ./dev.sh init")
     for item in items:
         if "integration" in item.keywords:
