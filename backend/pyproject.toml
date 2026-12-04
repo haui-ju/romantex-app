@@ -7,12 +7,16 @@ dependencies = [
     "openai>=3.60.0",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.9",
+    "pydantic>=2.11",
+    "pydantic-settings>=2.8",
     "pyyaml>=6.0.4",
 ]
 
 [dependency-groups]
 dev = [
+    "pyright>=1.1.400",
     "pytest>=9.2.0",
+    "ruff>=0.11",
 ]
 
 [tool.uv]
@@ -20,4 +24,32 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integracion: usa la base de datos de infra/local"]
+markers = ["integration: usa la base de datos de infra/local"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN"]
+# Any se usa a propósito en dos bordes (vector de pgvector y validador de pydantic).
+ignore = ["ANN401"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+
+[tool.pyright]
+include = ["app", "tests"]
+typeCheckingMode = "standard"
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+
+# En las pruebas, un fetchone() que devuelve None haría fallar la aserción igualmente.
+[[tool.pyright.executionEnvironments]]
+root = "tests"
+extraPaths = ["."]
+reportOptionalSubscript = false
+
+[[tool.pyright.executionEnvironments]]
+root = "app"

@@ -1,8 +1,9 @@
-from app.carga.__main__ import AYUDA, construir_parser
+from app.loader.__main__ import HELP, build_parser
+from app.loader.steps import Step
 
 
-def test_lista_los_seis_pasos(capsys):
-    construir_parser().print_help()
-    ayuda = capsys.readouterr().out
-    assert len(AYUDA) == 6
-    assert all(paso in ayuda for paso in ("catalogo", "embeddings", "diccionario", "checkpointer", "verificar", "todo"))
+def test_lists_the_six_steps(capsys):
+    build_parser().print_help()
+    help_text = capsys.readouterr().out
+    assert len(HELP) == 6
+    assert all(step.value in help_text for step in Step)

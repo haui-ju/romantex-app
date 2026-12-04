@@ -1,0 +1,21 @@
+import pytest
+
+from app.loader import __main__ as cli
+from app.loader import steps
+
+from .support.fakes import FakeEmbedder
+
+pytestmark = pytest.mark.integration
+
+
+def test_all_runs_the_five_steps_and_ends_well(loader_settings, capsys):
+    steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
+    output = capsys.readouterr().out
+    assert [line.split(":")[0] for line in output.splitlines()] == [step.value for step in steps.ORDER]
+    assert "verificar: todo correcto" in output
+
+
+def test_cli_returns_an_error_naming_the_missing_variable(monkeypatch, capsys):
+    monkeypatch.delenv("DATABASE_URL_CARGA", raising=False)
+    assert cli.main(["catalogo"]) == 2
+    assert "DATABASE_URL_CARGA" in capsys.readouterr().err

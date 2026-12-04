@@ -1,33 +1,58 @@
 import pytest
 
-from . import entorno_bd
+from app.loader.catalog.service import load_catalog
+from app.loader.settings import LoaderSettings
 
-SERVIDOR = entorno_bd.detectar_servidor()
+from .support import database_env, helpers
+
+SERVER = database_env.detect_server()
 
 
 def pytest_collection_modifyitems(items):
-    if SERVIDOR is not None:
+    if SERVER is not None:
         return
-    omitir = pytest.mark.skip(reason="la base de infra/local no responde: ejecuta ./dev.sh up y ./dev.sh init")
+    skip_marker = pytest.mark.skip(reason="la base de infra/local no responde: ejecuta ./dev.sh up y ./dev.sh init")
     for item in items:
-        if "integracion" in item.keywords:
-            item.add_marker(omitir)
+        if "integration" in item.keywords:
+            item.add_marker(skip_marker)
 
 
 @pytest.fixture(scope="session")
-def servidor():
-    entorno_bd.preparar_base_pruebas(SERVIDOR)
-    yield SERVIDOR
-    entorno_bd.eliminar_base_pruebas(SERVIDOR)
+def server():
+    assert SERVER is not None  # las pruebas de integración se omiten si no hay servidor
+    database_env.prepare_test_database(SERVER)
+    yield SERVER
+    database_env.drop_test_database(SERVER)
 
 
 @pytest.fixture()
-def base_vacia(servidor):
-    entorno_bd.reiniciar_esquemas(servidor)
-    return servidor
+def empty_database(server):
+    database_env.reset_schemas(server)
+    return server
 
 
 @pytest.fixture()
-def base_con_estructura(base_vacia):
-    entorno_bd.ejecutar_sql_backend(base_vacia)
-    return base_vacia
+def database_with_schema(empty_database):
+    database_env.run_backend_sql(empty_database)
+    return empty_database
+
+
+@pytest.fixture()
+def loader_settings(database_with_schema):
+    """Configuración de la carga apuntando a la base de pruebas y al catálogo real."""
+    helpers.require_real_catalog()
+    return LoaderSettings.model_validate(
+        {
+            "loader_database_url": database_with_schema.url("carga", database_env.TEST_DATABASE),
+            "sql_reader_database_url": database_with_schema.url("sql_lector", database_env.TEST_DATABASE),
+            "openai_api_key": "clave",
+            "catalog_dir": helpers.REAL_CATALOG,
+        }
+    )
+
+
+@pytest.fixture()
+def catalog_settings(loader_settings):
+    """Igual que `loader_settings`, con el catálogo ya cargado."""
+    load_catalog(loader_settings)
+    return loader_settings
