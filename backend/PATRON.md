@@ -1,0 +1,54 @@
+# Patrón del backend
+
+Cómo se organiza el código de `app/`. Cada change nuevo lo sigue; si algo no encaja, se actualiza este archivo en el mismo change.
+
+## Regla principal
+
+**Carpetas por tema, no por capa.** Todo lo de un tema vive junto y cada archivo tiene una sola responsabilidad.
+
+```
+app/
+├── main.py                 # solo ensambla: create_app(), CORS, routers
+├── core/                   # lo compartido: settings, logging, errores
+├── <tema>/                 # health, chat, conversations, agent...
+│   ├── router.py           # HTTP
+│   ├── schemas.py          # modelos Pydantic de entrada y salida
+│   ├── service.py          # lógica
+│   └── repository.py       # SQL
+└── loader/                 # carga y mantenimiento de la base (fuera del servidor)
+```
+
+## Responsabilidades (equivalencia con NestJS)
+
+| Archivo | NestJS | Hace | No hace |
+| --- | --- | --- | --- |
+| `router.py` | Controller | Recibe la petición, llama al servicio, devuelve el schema | Lógica, SQL |
+| `schemas.py` | DTO | Valida entradas y define salidas con Pydantic v2 | Lógica |
+| `service.py` | Service | Reglas y orquestación | HTTP, SQL |
+| `repository.py` | Repository | Consultas SQL | Reglas |
+| `core/` | Módulo global | Settings, logs, errores | Lógica de un tema |
+
+Las dependencias van en una sola dirección: `router → service → repository`.
+
+## Reglas
+
+| Tema | Regla |
+| --- | --- |
+| Servicios | Se crean cuando hay lógica real. Nunca vacíos por simetría (sería código muerto) |
+| Inyección | Con `Depends()`; así las pruebas sustituyen el servicio, el modelo o la base |
+| Tema nuevo | Carpeta nueva con `router.py` y `schemas.py`, registrada en `main.py` |
+| Nombres | Archivos, carpetas e identificadores en inglés; comentarios y mensajes al usuario en español |
+| Modelos | Pydantic v2; sin dicts a mano |
+| Tamaño | Un módulo largo que mezcla responsabilidades se parte |
+
+## Dónde nace cada pieza
+
+| Pieza | Change |
+| --- | --- |
+| `health/`, `chat/`, `conversations/` (routers y schemas) | B7 |
+| `chat/service.py`, `agent/` (grafo y nodos) | B8 en adelante |
+| `conversations/service.py` y `repository.py` | B24 |
+
+## Estado actual
+
+El código de B7 está por capa (`api/routes/`, `api/schemas/`). Se mueve a carpetas por tema en un refactor corto antes de B8; el comportamiento y las pruebas no cambian.

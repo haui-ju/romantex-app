@@ -15,7 +15,27 @@ Si la base está vacía, cárgala con el [loader](#loader).
 
 ## Servidor
 
-Aún no existe: nace en B7 (`uv run fastapi dev`, docs en `/docs`).
+```bash
+uv run fastapi dev            # http://127.0.0.1:8000 (con recarga); --port para otro puerto
+```
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /health` | `{"estado": "ok"}` |
+| `POST /chat` | Esqueleto: respuesta fija (B8 la cambia por el agente) |
+| `GET /conversations/1/messages` | Esqueleto: `{"mensajes": []}` (B24 lo hace real) |
+| `/docs` | Documentación con Scalar (necesita internet para cargar su JS) |
+
+```bash
+curl -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"mensaje":"hola"}'
+```
+
+El log de cada petición sale en la terminal. Los campos de `/chat` y del historial son provisionales hasta B10.
+
+| Variable (`.env`) | Por defecto | Uso |
+| --- | --- | --- |
+| `CORS_ORIGIN` | `http://localhost:3000` | Único origen aceptado |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 ## Pruebas y calidad
 

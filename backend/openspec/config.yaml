@@ -18,6 +18,7 @@ context: |
   separado), sin módulos largos que lo mezclen todo. Pydantic v2 para modelos, validación de entradas y configuración
   (pydantic-settings), no dicts a mano. Tipado completo, funciones pequeñas y sin código muerto. Todo bloque no obvio lleva un
   comentario con el porqué.
+  Patrón de carpetas y capas (router, schemas, service, repository por tema): backend/PATRON.md.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
