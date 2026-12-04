@@ -1,6 +1,6 @@
 ## 1. Pruebas con variables de entorno
 
-- [ ] 1.1 En `tests/support/database_env.py`, leer `DB_HOST`, `DB_PORT` y las cuatro claves primero del entorno y luego de `infra/local/.env`; agregar la prueba unitaria de `detect_server` para ambos órdenes (con `monkeypatch`)
+- [ ] 1.1 `tests/support/database_env.py` ya lee `DB_HOST`, `DB_PORT`, `DB_<ROL>_USER` y las cuatro claves del entorno y luego de `infra/local/.env` (hecho al parametrizar los usuarios); falta la prueba unitaria de `detect_server` con `monkeypatch` y verificar que el flujo defina las variables; agregar la prueba unitaria de `detect_server` para ambos órdenes (con `monkeypatch`)
 - [ ] 1.2 En `tests/conftest.py`, con `REQUIRE_DATABASE=1` fallar la sesión si no hay servidor en lugar de omitir las pruebas de integración; probarlo
 
 ## 2. Controles locales

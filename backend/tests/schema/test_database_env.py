@@ -12,7 +12,7 @@ def test_test_database_has_the_four_loader_schemas(empty_database):
             "SELECT nspname, pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = ANY(%s) ORDER BY 1",
             [list(database_env.SCHEMAS)],
         ).fetchall()
-    assert rows == [(e, "carga") for e in sorted(database_env.SCHEMAS)]
+    assert rows == [(e, empty_database.users["carga"]) for e in sorted(database_env.SCHEMAS)]
 
 
 def test_user_of_file_is_read_from_the_first_line(tmp_path):

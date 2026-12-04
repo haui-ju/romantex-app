@@ -4,14 +4,14 @@ services:
   db:
     image: pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: admin
+      POSTGRES_USER: ${DB_ADMIN_USER:?copia .env.example a .env y completa los valores}
       POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?copia .env.example a .env y completa los valores}
     volumes:
       - romantex-pg:/var/lib/postgresql/data
     ports:
       - "${DB_HOST:-127.0.0.1}:${DB_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_ADMIN_USER}"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -24,8 +24,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL_APP: postgresql://app:${DB_APP_PASSWORD}@db:5432/romantex
-      DATABASE_URL_SQL_LECTOR: postgresql://sql_lector:${DB_SQL_LECTOR_PASSWORD}@db:5432/romantex
+      DATABASE_URL_APP: postgresql://${DB_APP_USER}:${DB_APP_PASSWORD}@db:5432/${DB_NAME}
+      DATABASE_URL_SQL_LECTOR: postgresql://${DB_SQL_LECTOR_USER}:${DB_SQL_LECTOR_PASSWORD}@db:5432/${DB_NAME}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       ROUTER_MODEL: ${ROUTER_MODEL}
       SQL_MODEL: ${SQL_MODEL}

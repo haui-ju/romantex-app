@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
@@ -25,6 +26,7 @@ class LoaderSettings(BaseSettings):
     loader_database_url: str = Field(default="", alias="DATABASE_URL_CARGA")
     sql_reader_database_url: str = Field(default="", alias="DATABASE_URL_SQL_LECTOR")
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    app_user: str = Field(default="app", alias="DB_APP_USER")
     cdn_base_url: str = Field(default="", alias="CDN_BASE_URL")
     catalog_dir: Path = Field(default=DEFAULT_CATALOG_DIR, alias="CATALOGO_DIR")
 
@@ -50,6 +52,11 @@ class LoaderSettings(BaseSettings):
         # Prioridad: lo que se pasa a mano, luego las variables reales del entorno (en AWS las inyecta ECS)
         # y por último backend/.env (solo para desarrollo local).
         return (init_settings, env_settings, dotenv_settings)
+
+    @property
+    def sql_reader_user(self) -> str:
+        """Nombre del usuario de solo lectura: sale de su URL de conexión, no se repite en otra variable."""
+        return urlsplit(self.sql_reader_database_url).username or ""
 
     def require(self, *fields: str) -> None:
         """Falla nombrando las variables de entorno que faltan entre los campos pedidos."""

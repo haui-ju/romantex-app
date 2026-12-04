@@ -31,6 +31,17 @@ esperar_db() {
   fallar "la base no quedó sana a tiempo; revisa ./dev.sh logs db"
 }
 
+# Convierte la clave lógica de un rol en su nombre real, tomado del .env.
+nombre_de_usuario() {
+  case "$1" in
+    admin) echo "$DB_ADMIN_USER" ;;
+    carga) echo "$DB_CARGA_USER" ;;
+    app) echo "$DB_APP_USER" ;;
+    sql_lector) echo "$DB_SQL_LECTOR_USER" ;;
+    *) fallar "rol desconocido en un SQL del backend: $1" ;;
+  esac
+}
+
 db_corriendo() { [[ -n "$(dc ps --status running --format '{{.Service}}' db)" ]]; }
 
 cmd_up() {
@@ -56,10 +67,15 @@ ejecutar_sql_backend() {
     return 0
   fi
   for archivo in "${archivos[@]}"; do
-    local usuario
-    usuario="$(sed -nE '1,5s/^-- usuario: *([a-z_]+).*/\1/p' "$archivo" | head -1)"
-    echo "ejecutando $(basename "$archivo") como ${usuario:-carga}"
-    dc exec -T db psql -v ON_ERROR_STOP=1 -q -U "${usuario:-carga}" -d romantex < "$archivo" \
+    local clave rol
+    # La línea `-- usuario: <clave>` nombra el rol de forma lógica (carga, app, sql_lector); el nombre real sale del .env.
+    clave="$(sed -nE '1,5s/^-- usuario: *([a-z_]+).*/\1/p' "$archivo" | head -1)"
+    rol="$(nombre_de_usuario "${clave:-carga}")"
+    echo "ejecutando $(basename "$archivo") como $rol"
+    # Los nombres de los demás usuarios se pasan como variables de psql (:"app_user", :"sql_lector_user"...).
+    dc exec -T db psql -v ON_ERROR_STOP=1 -q -U "$rol" -d "$DB_NAME" \
+      -v admin_user="$DB_ADMIN_USER" -v carga_user="$DB_CARGA_USER" \
+      -v app_user="$DB_APP_USER" -v sql_lector_user="$DB_SQL_LECTOR_USER" < "$archivo" \
       || fallar "falló $(basename "$archivo")"
   done
 }
@@ -68,9 +84,10 @@ cmd_init() {
   cargar_env
   db_corriendo || fallar "la base no está corriendo; ejecuta ./dev.sh up"
   dc exec -T \
-    -e DB_CARGA_PASSWORD="$DB_CARGA_PASSWORD" \
-    -e DB_APP_PASSWORD="$DB_APP_PASSWORD" \
-    -e DB_SQL_LECTOR_PASSWORD="$DB_SQL_LECTOR_PASSWORD" \
+    -e DB_NAME="$DB_NAME" -e DB_ADMIN_USER="$DB_ADMIN_USER" \
+    -e DB_CARGA_USER="$DB_CARGA_USER" -e DB_CARGA_PASSWORD="$DB_CARGA_PASSWORD" \
+    -e DB_APP_USER="$DB_APP_USER" -e DB_APP_PASSWORD="$DB_APP_PASSWORD" \
+    -e DB_SQL_LECTOR_USER="$DB_SQL_LECTOR_USER" -e DB_SQL_LECTOR_PASSWORD="$DB_SQL_LECTOR_PASSWORD" \
     db bash -s < "$AQUI/init/00-init.sh"
   ejecutar_sql_backend
 }
@@ -83,7 +100,10 @@ cmd_reset() {
   cmd_init
 }
 
-cmd_psql() { dc exec db psql -U "${1:-admin}" -d romantex; }
+cmd_psql() {
+  cargar_env
+  dc exec db psql -U "${1:-$DB_ADMIN_USER}" -d "$DB_NAME"
+}
 
 cmd_logs() { dc logs -f --tail 100 "$@"; }
 

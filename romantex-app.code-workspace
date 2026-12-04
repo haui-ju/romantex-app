@@ -1,0 +1,25 @@
+{
+  "folders": [
+    { "name": "🏠 root", "path": "." },
+    { "name": "🧠 backend", "path": "backend" },
+    { "name": "🌐 frontend", "path": "frontend" },
+    { "name": "🏗️ infra", "path": "infra" },
+    { "name": "🐳 infra-local", "path": "infra/local" },
+    { "name": "📊 data", "path": "data" }
+  ],
+  "settings": {
+    "workbench.editor.labelFormat": "medium",
+    "files.exclude": {
+      "**/.git": true,
+      "**/.DS_Store": true,
+      "**/Thumbs.db": true,
+      "**/__pycache__": true,
+      "**/.venv": true,
+      "**/.pytest_cache": true,
+      "**/.ruff_cache": true,
+      "**/node_modules": true,
+      "**/.next": true,
+      "**/.idea": true
+    }
+  }
+}

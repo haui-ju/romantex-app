@@ -1,42 +1,55 @@
 #!/usr/bin/env bash
-# Corre dentro del contenedor db como admin. Es repetible.
+# Corre dentro del contenedor db como administrador. Es repetible.
+# Nombre de la base, usuarios y claves vienen de infra/local/.env; nada está escrito a mano.
 set -euo pipefail
 
 export PGOPTIONS="-c client_min_messages=warning"
 
-psql_admin() { psql -q -v ON_ERROR_STOP=1 -U admin "$@"; }
+: "${DB_NAME:?falta DB_NAME}"
+: "${DB_ADMIN_USER:?falta DB_ADMIN_USER}"
+: "${DB_CARGA_USER:?falta DB_CARGA_USER}" "${DB_CARGA_PASSWORD:?falta DB_CARGA_PASSWORD}"
+: "${DB_APP_USER:?falta DB_APP_USER}" "${DB_APP_PASSWORD:?falta DB_APP_PASSWORD}"
+: "${DB_SQL_LECTOR_USER:?falta DB_SQL_LECTOR_USER}" "${DB_SQL_LECTOR_PASSWORD:?falta DB_SQL_LECTOR_PASSWORD}"
 
-psql_admin -d postgres <<'SQL'
-SELECT 'CREATE DATABASE romantex OWNER admin'
-WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'romantex') \gexec
+# Variables de psql con los nombres: se usan como :"carga_user", :"app_user"...
+VARS=(
+  -v admin_user="$DB_ADMIN_USER" -v carga_user="$DB_CARGA_USER"
+  -v app_user="$DB_APP_USER" -v sql_lector_user="$DB_SQL_LECTOR_USER"
+)
+
+psql_admin() { psql -q -v ON_ERROR_STOP=1 -U "$DB_ADMIN_USER" "${VARS[@]}" "$@"; }
+
+psql_admin -d postgres -v dbname="$DB_NAME" <<'SQL'
+SELECT format('CREATE DATABASE %I OWNER %I', :'dbname', :'admin_user')
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'dbname') \gexec
 SQL
 
-declare -A contrasenas=(
-  [carga]="$DB_CARGA_PASSWORD"
-  [app]="$DB_APP_PASSWORD"
-  [sql_lector]="$DB_SQL_LECTOR_PASSWORD"
+declare -A claves=(
+  ["$DB_CARGA_USER"]="$DB_CARGA_PASSWORD"
+  ["$DB_APP_USER"]="$DB_APP_PASSWORD"
+  ["$DB_SQL_LECTOR_USER"]="$DB_SQL_LECTOR_PASSWORD"
 )
-for rol in "${!contrasenas[@]}"; do
-  psql_admin -d postgres -v rol="$rol" -v clave="${contrasenas[$rol]}" <<'SQL'
+for rol in "${!claves[@]}"; do
+  psql_admin -d postgres -v rol="$rol" -v clave="${claves[$rol]}" <<'SQL'
 SELECT format('CREATE ROLE %I LOGIN', :'rol')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'rol') \gexec
 SELECT format('ALTER ROLE %I PASSWORD %L', :'rol', :'clave') \gexec
 SQL
 done
 
-psql_admin -d romantex <<'SQL'
+psql_admin -d "$DB_NAME" <<'SQL'
 CREATE EXTENSION IF NOT EXISTS vector;
 
-SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION carga', esquema)
+SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', esquema, :'carga_user')
 FROM unnest(ARRAY['negocio', 'rag', 'diccionario_datos', 'chat']) AS esquema \gexec
-SELECT format('ALTER SCHEMA %I OWNER TO carga', esquema)
+SELECT format('ALTER SCHEMA %I OWNER TO %I', esquema, :'carga_user')
 FROM unnest(ARRAY['negocio', 'rag', 'diccionario_datos', 'chat']) AS esquema \gexec
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
-GRANT USAGE ON SCHEMA negocio, rag, diccionario_datos, chat TO app;
-GRANT USAGE ON SCHEMA negocio TO sql_lector;
+GRANT USAGE ON SCHEMA negocio, rag, diccionario_datos, chat TO :"app_user";
+GRANT USAGE ON SCHEMA negocio TO :"sql_lector_user";
 
-ALTER ROLE sql_lector SET default_transaction_read_only = on;
-ALTER ROLE sql_lector SET statement_timeout = '3s';
+ALTER ROLE :"sql_lector_user" SET default_transaction_read_only = on;
+ALTER ROLE :"sql_lector_user" SET statement_timeout = '3s';
 SQL

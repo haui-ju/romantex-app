@@ -2,6 +2,7 @@ import shutil
 
 import pytest
 import yaml
+from psycopg import sql
 
 from app.loader.catalog.service import load_catalog
 from app.loader.dictionary import reader
@@ -55,10 +56,10 @@ def test_an_example_that_writes_touches_another_schema_or_returns_no_rows_fails(
 
 def test_an_extra_permission_is_detected(settings, server):
     with connect(server) as conn:
-        conn.execute("GRANT INSERT ON negocio.telas TO app")
+        conn.execute(sql.SQL("GRANT INSERT ON negocio.telas TO {}").format(sql.Identifier(server.users["app"])))
     with pytest.raises(VerificationFailed) as error:
         verify(settings)
-    assert "app tiene INSERT en negocio.telas" in error.value.problems
+    assert f"{server.users['app']} tiene INSERT en negocio.telas" in error.value.problems
 
 
 def test_a_count_different_from_the_csv_is_detected(settings, server):

@@ -17,7 +17,7 @@ def verify(settings: LoaderSettings, dictionary_dir: Path = DICTIONARY_DIR) -> N
         problems = [
             *verify_counts(conn, settings),
             *verify_embeddings(conn),
-            *verify_permissions(conn),
+            *verify_permissions(conn, settings.app_user, settings.sql_reader_user),
             *verify_comments(conn, dictionary_dir),
             *verify_examples(conn, settings.sql_reader_database_url),
         ]
