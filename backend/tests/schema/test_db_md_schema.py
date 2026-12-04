@@ -59,6 +59,10 @@ def created_tables(conn) -> dict[tuple[str, str], dict[str, dict]]:
     return tables
 
 
+@pytest.mark.skipif(
+    not DB_MD.is_file(),
+    reason="db.md vive en el repositorio del informe, no en romantex-app: esta prueba solo corre con ambos juntos",
+)
 def test_tables_match_db_md(database_with_schema):
     with connect(database_with_schema) as conn:
         created = created_tables(conn)

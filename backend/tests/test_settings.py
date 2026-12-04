@@ -49,7 +49,8 @@ def test_default_values():
     settings = load()
     assert settings.cdn_base_url == ""
     assert settings.catalog_dir == DEFAULT_CATALOG_DIR
-    assert settings.catalog_dir.parts[-3:] == ("app", "data", "salida")
+    # No se comprueba el nombre de la carpeta del repositorio: en CI se clona con otro nombre.
+    assert settings.catalog_dir.parts[-2:] == ("data", "salida")
 
 
 def test_empty_catalog_dir_means_default(monkeypatch):
