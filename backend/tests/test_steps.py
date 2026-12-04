@@ -5,6 +5,7 @@ from app.loader import steps
 from app.loader.settings import LoaderSettings
 
 from .support.fakes import FakeEmbedder
+from .support.helpers import connect
 
 pytestmark = pytest.mark.integration
 
@@ -20,7 +21,7 @@ def test_cli_returns_an_error_naming_the_missing_variable(monkeypatch, capsys):
     monkeypatch.delenv("DATABASE_URL_CARGA", raising=False)
     # Sin esto, backend/.env (si existe) aportaría la variable y el comando correría de verdad contra tu base.
     monkeypatch.setitem(LoaderSettings.model_config, "env_file", None)
-    assert cli.main(["catalogo"]) == 2
+    assert cli.main(["semilla"]) == 2
     assert "DATABASE_URL_CARGA" in capsys.readouterr().err
 
 
@@ -29,3 +30,24 @@ def test_reembed_reports_how_many_fragments_it_computed(catalog_settings, capsys
     assert "reembed: 80 fragmentos calculados" in capsys.readouterr().out
     steps.run_step(steps.Step.REEMBED, catalog_settings, FakeEmbedder(), force=True)
     assert "reembed: 80 fragmentos calculados" in capsys.readouterr().out
+
+
+def test_a_second_all_does_not_seed_and_computes_no_vectors(loader_settings, capsys):
+    steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
+    capsys.readouterr()
+    steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
+    output = capsys.readouterr().out
+    assert "semilla: la base ya tiene datos, no se ejecutó" in output
+    assert "reembed: 0 fragmentos calculados" in output
+    assert "verificar: todo correcto" in output
+
+
+def test_an_edited_price_survives_all(loader_settings, server):
+    steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
+    with connect(server) as conn:
+        conn.execute("UPDATE negocio.variantes SET precio_metro = 777 WHERE sku = 'CHN-PRE-RUBI'")
+    steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
+    with connect(server) as conn:
+        assert conn.execute("SELECT precio_metro FROM negocio.v_catalogo WHERE sku = 'CHN-PRE-RUBI'").fetchone() == (
+            777,
+        )

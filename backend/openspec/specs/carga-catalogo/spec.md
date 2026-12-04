@@ -1,50 +1,73 @@
 # carga-catalogo Specification
 
 ## Purpose
-Carga el catálogo de demostración y el texto de las fichas desde los CSV del generador a las tablas de `negocio` y `rag`, de forma repetible y con las rutas de imagen listas para servirse desde la CDN.
+Carga el catálogo de demostración y el texto de las fichas desde la semilla SQL de `data` a las tablas de `negocio` y `rag`, una sola vez sobre base vacía, con las rutas de imagen listas para servirse desde la CDN y una verificación por invariantes de la base viva.
 
 ## Requirements
 
-### Requirement: Carga de los CSV en orden
-La carga SHALL leer los CSV del catálogo (`tipos_tejido`, `fibras`, `usos`, `colores`, `telas`, `tela_fibras`, `tela_usos`, `variantes` y `fragmentos`) y cargar sus filas respetando las llaves foráneas, con el usuario `carga`. Los ids de las tablas de `negocio` SHALL conservarse. Los fragmentos SHALL cargarse solo como texto (tela, sección y contenido), con el embedding vacío: el cálculo es del paso `reembed` (capacidad `embeddings`).
-
-#### Scenario: Catálogo completo
-- **WHEN** se ejecuta la carga completa (catálogo y `reembed`) sobre la base con la estructura creada
-- **THEN** `negocio.telas` tiene 20 filas, `negocio.variantes` tiene 200 y `rag.fragmentos` tiene las filas de su CSV, todas con embedding
-
-#### Scenario: Orden de dependencias
-- **WHEN** la carga corre desde una base vacía
-- **THEN** ninguna fila se rechaza por una llave foránea, porque las tablas de las que dependen ya están cargadas
-
-### Requirement: Carga repetible
-La carga SHALL poder ejecutarse varias veces con el mismo resultado: actualiza las filas existentes y agrega las nuevas, sin duplicar y sin borrar el historial del chat. Un fragmento SHALL conservar su embedding mientras su texto no cambie.
-
-#### Scenario: Segunda carga idéntica
-- **WHEN** se ejecuta la carga dos veces con los mismos CSV
-- **THEN** los conteos y el contenido no cambian, los embeddings se conservan y `chat` no se toca
-
-#### Scenario: Tela nueva
-- **WHEN** los CSV traen una tela y sus variantes que no estaban
-- **THEN** se agregan sin modificar las demás
-
-#### Scenario: Ficha con texto nuevo
-- **WHEN** el CSV trae otro texto para un fragmento ya cargado
-- **THEN** el fragmento se actualiza y su embedding queda vacío hasta ejecutar `reembed`
-
 ### Requirement: Rutas de imagen con la base de la CDN
-La carga SHALL guardar en `variantes` la URL completa de cada imagen, anteponiendo la base configurada (`CDN_BASE_URL`) a las rutas relativas del CSV. Si no hay base configurada, SHALL guardar la ruta relativa tal cual.
+La semilla SHALL guardar en `variantes` la URL completa de cada imagen, anteponiendo la base configurada (`CDN_BASE_URL`) a las rutas relativas del SQL, en la misma transacción que la semilla. Si no hay base configurada, SHALL guardar la ruta relativa tal cual.
 
 #### Scenario: Con base configurada
-- **WHEN** `CDN_BASE_URL` es `https://cdn.ejemplo.net` y la ruta del CSV es `imagenes/CHN-PRE-RUBI.webp`
+- **WHEN** `CDN_BASE_URL` es `https://cdn.ejemplo.net` y la ruta de la semilla es `imagenes/CHN-PRE-RUBI.webp`
 - **THEN** la base guarda `https://cdn.ejemplo.net/imagenes/CHN-PRE-RUBI.webp`
 
 #### Scenario: Sin base configurada
 - **WHEN** no hay `CDN_BASE_URL`
 - **THEN** la base guarda `imagenes/CHN-PRE-RUBI.webp`
 
-### Requirement: Validación previa del origen
-Antes de escribir en la base, la carga SHALL comprobar que existen todos los CSV, que los de `negocio` tienen un encabezado igual a las columnas de la tabla y que `fragmentos.csv` trae al menos `tela_id`, `seccion` y `contenido`, y SHALL detenerse indicando el archivo y el problema.
+### Requirement: Semilla SQL del catálogo
+El paso `semilla` SHALL ejecutar con el usuario `carga`, en este orden, `01-negocio.sql` y `02-rag.sql` de la carpeta `sql` del catálogo (`CATALOGO_DIR`), dentro de una sola transacción. Los `id` de la semilla SHALL conservarse. Los fragmentos SHALL quedar solo como texto (tela, sección y contenido), con el embedding vacío: el cálculo es del paso `reembed` (capacidad `embeddings`). Si falta alguno de los dos archivos, el paso SHALL terminar con error que nombra el archivo y no modificar la base.
 
-#### Scenario: CSV ausente o con otro encabezado
-- **WHEN** falta un CSV o su encabezado no coincide
-- **THEN** la carga termina con error que nombra el archivo y no modifica la base
+#### Scenario: Semilla sobre base vacía
+- **WHEN** se ejecuta `semilla` sobre la base con la estructura creada y sin telas
+- **THEN** `negocio.telas` tiene 20 filas, `negocio.variantes` tiene 200 y `rag.fragmentos` tiene 80, todas sin embedding, y el paso informa que cargó la semilla
+
+#### Scenario: Archivo de la semilla ausente
+- **WHEN** falta `02-rag.sql` en la carpeta `sql` del catálogo
+- **THEN** el paso termina con error que nombra `02-rag.sql` y la base no cambia
+
+### Requirement: La semilla corre una sola vez
+El paso `semilla` SHALL ejecutarse solo cuando `negocio.telas` está vacía. Si ya tiene filas, SHALL informar que la base ya tiene datos y no ejecutar ningún SQL. Repetir `todo` SHALL conservar, por tanto, lo que el negocio haya editado o borrado.
+
+#### Scenario: Segunda ejecución
+- **WHEN** se ejecuta `semilla` otra vez sobre una base ya sembrada
+- **THEN** informa que no hizo nada y ningún conteo cambia
+
+#### Scenario: Precio editado
+- **WHEN** se cambia por SQL el `precio_metro` de una variante y se ejecuta `semilla` y luego `todo`
+- **THEN** la variante conserva el precio editado y `negocio.v_catalogo` lo devuelve
+
+#### Scenario: Fila borrada
+- **WHEN** se borra una variante por SQL y se ejecuta `semilla` o `todo`
+- **THEN** la variante sigue borrada
+
+### Requirement: Secuencias alineadas tras la semilla
+Tras ejecutar la semilla, el paso SHALL dejar la secuencia de cada tabla de `negocio` con `id` generado en el mayor `id` existente, de modo que un `INSERT` sin `id` obtenga un valor libre.
+
+#### Scenario: Alta por SQL sin id
+- **WHEN** después de la semilla se inserta una tela, y luego una variante, sin indicar `id`
+- **THEN** ambas filas se crean con `id` mayor que los de la semilla, sin error de llave duplicada
+
+### Requirement: Verificación por invariantes
+El paso `verificar` SHALL comprobar invariantes de la base y no conteos de archivos: `negocio.telas` no vacía, cada tela con sus cuatro secciones en `rag.fragmentos`, las fibras de cada tela sumando 100 %, y las secuencias de `negocio` iguales o mayores que el mayor `id` de su tabla. Cada problema SHALL nombrar la tabla y, cuando aplique, la tela. Una tela agregada por SQL con todos sus datos SHALL no hacer fallar la verificación.
+
+#### Scenario: Base sembrada y completa
+- **WHEN** se ejecuta `verificar` tras `todo`
+- **THEN** termina bien
+
+#### Scenario: Tela con una sección menos
+- **WHEN** se borra el fragmento `usos` de una tela y se ejecuta `verificar`
+- **THEN** falla y nombra la tela y la sección que falta
+
+#### Scenario: Fibras que no suman 100
+- **WHEN** el porcentaje de una fibra de una tela se cambia de modo que la suma no es 100
+- **THEN** `verificar` falla y nombra la tela
+
+#### Scenario: Secuencia desalineada
+- **WHEN** se inserta una fila con un `id` mayor que la secuencia de su tabla
+- **THEN** `verificar` falla y nombra la tabla
+
+#### Scenario: Tela nueva por SQL
+- **WHEN** se agrega una tela con su fibra, su variante y sus cuatro fichas, y se ejecuta `reembed` y luego `verificar`
+- **THEN** la verificación termina bien

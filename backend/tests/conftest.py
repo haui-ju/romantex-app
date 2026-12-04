@@ -1,6 +1,6 @@
 import pytest
 
-from app.loader.catalog.service import load_catalog
+from app.loader.seed.service import seed
 from app.loader.settings import LoaderSettings
 
 from .support import database_env, helpers
@@ -56,5 +56,5 @@ def loader_settings(database_with_schema):
 @pytest.fixture()
 def catalog_settings(loader_settings):
     """Igual que `loader_settings`, con el catálogo ya cargado."""
-    load_catalog(loader_settings)
+    seed(loader_settings)
     return loader_settings

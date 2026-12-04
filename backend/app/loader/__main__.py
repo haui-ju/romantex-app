@@ -8,11 +8,11 @@ from .settings import LoaderSettings
 from .steps import Step, run_step
 
 HELP = {
-    Step.CATALOG: "Carga el catálogo (negocio) y el texto de las fichas (rag, sin vector) desde los CSV",
+    Step.SEED: "Carga el catálogo y las fichas (sin vector) desde la semilla SQL, solo si la base está vacía",
     Step.REEMBED: "Calcula el vector de los fragmentos sin vector (--force: de todos, si cambió el modelo)",
     Step.DICTIONARY: "Carga el diccionario de datos, sus ejemplos y los comentarios de la base",
     Step.CHECKPOINTER: "Crea las tablas del checkpointer de LangGraph en el esquema chat",
-    Step.VERIFY: "Comprueba conteos, vectores, permisos, comentarios y ejemplos del diccionario",
+    Step.VERIFY: "Comprueba invariantes del catálogo, vectores, permisos, comentarios y ejemplos del diccionario",
     Step.ALL: "Ejecuta todos los pasos en orden",
 }
 EXPECTED_ERRORS = (IncompleteSettings, InvalidSource, InvalidDictionary, InvalidEmbedding)

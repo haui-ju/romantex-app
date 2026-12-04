@@ -32,11 +32,32 @@ def insert_variant(conn, id_, color_id, sku):
     )
 
 
+def add_fabric(conn):
+    """Da de alta por SQL, sin `id`, una tela completa: fibra, variante y las cuatro secciones de su ficha."""
+    tela_id = conn.execute(
+        "INSERT INTO negocio.telas (codigo, nombre, tipo_tejido_id, gramaje_gm2, ancho_cm, descripcion_corta) "
+        "VALUES ('NUE-TEL', 'Tela Nueva', 1, 300, 140, 'x') RETURNING id"
+    ).fetchone()[0]
+    conn.execute("INSERT INTO negocio.tela_fibras VALUES (%s, 1, 100)", [tela_id])
+    conn.execute(
+        "INSERT INTO negocio.variantes (sku, tela_id, color_id, precio_metro, stock_metros, imagen_miniatura_url, "
+        "imagen_url, imagen_autor, imagen_fuente_url, imagen_licencia) "
+        "VALUES ('NUE-TEL-RUBI', %s, 1, 10, 5, 'a', 'b', 'c', 'd', 'e')",
+        [tela_id],
+    )
+    for section in ("descripcion", "usos", "especificaciones", "cuidado"):
+        conn.execute(
+            "INSERT INTO rag.fragmentos (tela_id, seccion, contenido) VALUES (%s, %s, 'Texto de la ficha.')",
+            [tela_id, section],
+        )
+    return tela_id
+
+
 def count_rows(server: database_env.DatabaseServer, table: str) -> int:
     with connect(server) as conn:
         return conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]  # type: ignore[index]
 
 
 def require_real_catalog() -> None:
-    if not (REAL_CATALOG / "csv").is_dir():
-        pytest.skip("falta data/salida/csv: genera el catálogo con la parte data")
+    if not (REAL_CATALOG / "sql").is_dir():
+        pytest.skip("falta data/salida/sql: genera el catálogo con la parte data")

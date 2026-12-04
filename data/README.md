@@ -35,7 +35,6 @@ python -m catalogo todo                    # generar, imagenes y validar
 | `salida/sql/` | La semilla: `01-negocio.sql` (esquema `negocio`) y `02-rag.sql` (`rag.fragmentos`, el texto de las fichas: cuatro secciones por tela). Cada tabla es un `INSERT … ON CONFLICT DO NOTHING`. Los embeddings y el `tsv` no van: los calcula el backend. |
 | `salida/imagenes/` | Por variante, `<SKU>.thumb.webp` (400 × 400) y `<SKU>.webp` (1200 px de lado mayor), sin metadatos. |
 | `salida/manifiesto.json` | Semilla, fecha de las definiciones, conteos por tabla, hash de cada archivo, créditos de las fotos base y la nota de catálogo de demostración. |
-| `salida/csv/` | **Obsoleto.** Se conserva solo porque el backend aún lo lee; el change `semilla-mantenimiento` lo quita. No se actualiza si cambian las definiciones. |
 
 ### Orden de ejecución
 
@@ -43,9 +42,9 @@ python -m catalogo todo                    # generar, imagenes y validar
 
 ### Qué hace y qué no hace la semilla
 
-- Se ejecuta **una vez sobre una base vacía**.
+- Se ejecuta **una vez sobre una base vacía**: el paso `semilla` del backend lo comprueba.
 - Repetirla no cambia lo que el negocio editó (un precio, un stock), pero **repone lo que haya borrado**.
-- Los `id` van explícitos; las secuencias las alinea el backend (change `semilla-mantenimiento`).
+- Los `id` van explícitos; el backend alinea después las secuencias (paso `semilla`).
 
 ### Rutas relativas
 

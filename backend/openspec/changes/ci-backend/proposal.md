@@ -2,7 +2,7 @@
 
 ## Why
 
-El backend ya tiene `ruff`, `pyright` y 76 pruebas, pero solo se ejecutan si alguien se acuerda de correrlos en su máquina. Con la API, el router y los nodos que vienen después, un cambio puede romper la carga, los permisos de la base o un secreto puede terminar en git sin que nadie lo note. Conviene que cada pull request se verifique sola antes de que existan más piezas, y que los hábitos de calidad y de seguridad ya estén puestos cuando nazca B4.
+El backend ya tiene `ruff`, `pyright` y su suite de pruebas, pero solo se ejecutan si alguien se acuerda de correrlos en su máquina. Con la API, el router y los nodos que vienen después, un cambio puede romper la carga, los permisos de la base o un secreto puede terminar en git sin que nadie lo note. Conviene que cada pull request se verifique sola antes de que existan más piezas, y que los hábitos de calidad y de seguridad ya estén puestos cuando nazca B8.
 
 ## What Changes
 
@@ -14,7 +14,7 @@ El backend ya tiene `ruff`, `pyright` y 76 pruebas, pero solo se ejecutan si alg
 - **`pre-commit`** (`.pre-commit-config.yaml` en la raíz): `ruff` (lint y formato) y gitleaks en cada commit, y `pyright` antes de cada push, con las mismas versiones que usa el CI.
 - **Dependabot** (`.github/dependabot.yml`): actualizaciones semanales de las dependencias de Python del backend y de las acciones de GitHub, agrupando las menores y los parches.
 - **Versiones fijas:** las acciones se fijan por commit completo con la versión en un comentario, y las herramientas por versión; Dependabot las mantiene al día.
-- **Fuera de alcance:** Trivy y la imagen (B14), el despliegue a ECR/ECS y el rol OIDC (infra), los flujos del frontend (F2) y de infra, y activar la protección de ramas en GitHub (la haces tú; el README lista los nombres de las comprobaciones).
+- **Fuera de alcance:** Trivy y la imagen (B17, `imagen-docker`), el despliegue a ECR/ECS y el rol OIDC (infra), los flujos del frontend (F2) y de infra, y activar la protección de ramas en GitHub (la haces tú; el README lista los nombres de las comprobaciones).
 
 ## Capabilities
 

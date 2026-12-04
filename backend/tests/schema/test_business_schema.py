@@ -53,3 +53,10 @@ def test_view_joins_the_flat_data(database_with_schema):
 
 def test_sql_can_run_twice(database_with_schema):
     database_env.run_backend_sql(database_with_schema)
+
+
+def test_insert_without_id_takes_the_next_one_and_an_explicit_id_is_kept(database_with_schema):
+    with connect(database_with_schema) as conn:
+        first = conn.execute("INSERT INTO negocio.usos (nombre) VALUES ('a') RETURNING id").fetchone()
+        explicit = conn.execute("INSERT INTO negocio.usos (id, nombre) VALUES (50, 'b') RETURNING id").fetchone()
+    assert first == (1,) and explicit == (50,)

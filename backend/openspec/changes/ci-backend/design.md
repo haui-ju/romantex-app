@@ -1,8 +1,8 @@
 ## Context
 
-- `romantex-app` (carpeta `project/app/`, ramas `dev` y `main`) no tiene `.github/`, ni `pre-commit`, ni Dependabot. `solucion.md` fija el flujo del backend: ruff, pyright, pytest con PostgreSQL y pgvector como servicio sin OpenAI, y gitleaks; Trivy llega con la imagen (B14).
+- `romantex-app` (carpeta `project/app/`, ramas `dev` y `main`) no tiene `.github/`, ni `pre-commit`, ni Dependabot. `solucion.md` fija el flujo del backend: ruff, pyright, pytest con PostgreSQL y pgvector como servicio sin OpenAI, y gitleaks; Trivy llega con la imagen (B17, `imagen-docker`).
 - Las pruebas de integración (`tests/support/database_env.py`) leen las claves de `infra/local/.env` y solo `DB_ADMIN_PASSWORD` del entorno; el servidor se asume en `127.0.0.1` y el puerto sale de `DB_PORT`. En un runner de GitHub no existe ese archivo, así que hoy las pruebas de integración se omitirían en silencio y el flujo saldría en verde sin probar nada.
-- Los CSV del catálogo (`data/salida/csv/`, 411 archivos en total en `data/salida`) están versionados, así que la suite completa puede correr en CI sin generar nada.
+- La semilla SQL del catálogo (`data/salida/sql/`, junto con `imagenes` y `manifiesto.json` en `data/salida`) está versionada, así que la suite completa puede correr en CI sin generar nada.
 - `infra/local/init/00-init.sh` crea los roles `carga`, `app` y `sql_lector`, las extensiones y los esquemas con `psql -U admin`; `tests/support/database_env.py` solo recrea la base `romantex_test` y los esquemas, y necesita que esos roles ya existan.
 - El backend usa Python 3.12 (`.python-version`) y `uv` con `uv.lock`.
 

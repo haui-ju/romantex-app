@@ -1,6 +1,6 @@
 import hashlib
 
-from app.loader.embeddings.client import DIMENSIONS
+from app.loader.maintenance.embeddings.client import DIMENSIONS
 
 
 def fake_vector(text: str) -> list[float]:

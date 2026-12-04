@@ -18,4 +18,4 @@
 ## 4. Verificación y documentación
 
 - [ ] 4.1 Ejecutar las órdenes del flujo en local con las variables de entorno apuntando a la base de `infra/local` (sin depender de `.env`): `ruff check`, `ruff format --check`, `pyright` y `pytest`, y comprobar con el resumen real que no hay pruebas omitidas
-- [ ] 4.2 Documentar en `backend/README.md` el CI, `pre-commit` (instalación), las variables de entorno de las pruebas y los nombres de las comprobaciones para la protección de ramas; actualizar la fila B3 de `pasos-app.md`
+- [ ] 4.2 Documentar en `backend/README.md` el CI, `pre-commit` (instalación), las variables de entorno de las pruebas y los nombres de las comprobaciones para la protección de ramas; actualizar la fila B6 de `pasos-app.md`

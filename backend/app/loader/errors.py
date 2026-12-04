@@ -6,7 +6,7 @@ class IncompleteSettings(Exception):
 
 
 class InvalidSource(Exception):
-    """Los CSV de origen faltan o no coinciden con las columnas de la base."""
+    """Falta un archivo de la semilla SQL."""
 
 
 class InvalidDictionary(Exception):
