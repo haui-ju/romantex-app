@@ -1,0 +1,280 @@
+.frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.log {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 22px 26px;
+  font-size: 15px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--c-texto) 18%, transparent) transparent;
+  /* La conversación se desvanece al salir por arriba y por abajo. */
+  mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 22px), transparent);
+}
+
+.log > * {
+  flex: none;
+}
+
+.jump {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-superficie) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 26px #000b;
+  transform: translateX(-50%);
+  animation: rise 0.3s var(--ease);
+}
+
+.jump:hover {
+  border-color: #ffffff70;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.mine {
+  align-self: flex-end;
+  max-width: 84%;
+  padding: 12px 17px;
+  border: 1px solid color-mix(in oklab, var(--ambient) 45%, #ffffff1f);
+  border-radius: 16px 16px 4px 16px;
+  background: color-mix(in srgb, var(--ambient) 26%, var(--c-superficie-elevada));
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  animation: rise 0.35s var(--ease);
+}
+
+.reply {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: rise 0.35s var(--ease);
+}
+
+.author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 400 17px var(--fuente-titulos);
+  color: color-mix(in oklab, var(--ambient) 35%, var(--c-texto));
+}
+
+/* Markdown del agente. Streamdown pone clases propias; estos selectores ganan por no estar en una capa. */
+.text {
+  line-height: 1.68;
+  color: color-mix(in srgb, var(--c-texto) 90%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.text p {
+  margin: 0;
+}
+
+.text > * + * {
+  margin-top: 12px;
+}
+
+.text :global([data-streamdown="strong"]),
+.text strong {
+  font-weight: 600;
+  color: var(--c-texto);
+}
+
+.text ul,
+.text ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: item;
+}
+
+.text li {
+  position: relative;
+  padding: 11px 14px 11px 38px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: #ffffff07;
+  counter-increment: item;
+}
+
+.text li::before {
+  content: "";
+  position: absolute;
+  top: 19px;
+  left: 16px;
+  width: 8px;
+  height: 8px;
+  background: color-mix(in oklab, var(--ambient) 55%, var(--c-texto));
+  rotate: 45deg;
+}
+
+.text ol li::before {
+  content: counter(item);
+  top: 11px;
+  width: auto;
+  height: auto;
+  background: none;
+  rotate: none;
+  font: 400 17px / 1.5 var(--fuente-titulos);
+  color: color-mix(in oklab, var(--ambient) 45%, var(--c-texto));
+}
+
+.text h1,
+.text h2,
+.text h3,
+.text h4 {
+  margin: 16px 0 0;
+  font: 400 21px / 1.25 var(--fuente-titulos);
+}
+
+.text a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-block: auto;
+}
+
+.welcome h2 {
+  font-size: 38px;
+  line-height: 1.05;
+}
+
+.welcome p {
+  margin-bottom: 12px;
+  color: var(--c-texto-secundario);
+}
+
+.welcome button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: #ffffff08;
+  text-align: left;
+  transition: 0.25s var(--ease);
+}
+
+.welcome button:hover {
+  border-color: #ffffff55;
+  background: #ffffff12;
+  translate: 3px 0;
+}
+
+.thinking {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.thinking p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+
+/* El retazo gira y respira mientras el agente trabaja. */
+.working {
+  animation: weave 1.8s var(--ease) infinite;
+}
+
+@keyframes weave {
+  50% {
+    rotate: 180deg;
+    border-radius: 50%;
+    scale: 0.82;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+/* Un brillo recorre el texto del avance. */
+.thinking span {
+  background: linear-gradient(100deg, var(--c-texto-secundario) 35%, var(--c-texto) 50%, var(--c-texto-secundario) 65%) 0 0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shine 2.2s linear infinite;
+}
+
+@keyframes shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking span {
+    color: var(--c-texto);
+  }
+}
+
+.lineLong {
+  width: 88%;
+  height: 14px;
+}
+
+.lineShort {
+  width: 58%;
+  height: 14px;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--c-texto-secundario);
+}
+
+.error {
+  padding: 12px 15px;
+  border: 1px solid color-mix(in srgb, var(--c-error) 40%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c-error) 10%, transparent);
+  color: var(--c-error);
+}
+
+.mineBone {
+  align-self: flex-end;
+  width: 60%;
+  height: 46px;
+}
+
+.replyBone {
+  width: 88%;
+  height: 92px;
+}

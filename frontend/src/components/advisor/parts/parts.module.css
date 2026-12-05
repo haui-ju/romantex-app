@@ -1,0 +1,233 @@
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cards button {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 8px;
+  background: #ffffff0a;
+  box-shadow: 0 14px 30px #0008;
+  text-align: left;
+  transition:
+    translate 0.35s var(--ease),
+    box-shadow 0.35s;
+}
+
+/* La que queda sola ocupa todo el ancho. */
+.cards button:last-child:nth-child(odd) {
+  grid-column: span 2;
+  aspect-ratio: 16 / 10;
+}
+
+.cards button:hover {
+  translate: 0 -3px;
+  box-shadow: 0 22px 40px #000b;
+}
+
+.cards img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.9s var(--ease);
+}
+
+.cards button:hover img {
+  scale: 1.07;
+}
+
+.cards button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(transparent 35%, #000000e0);
+  box-shadow: inset 0 0 0 1px #ffffff26;
+}
+
+.cards span {
+  position: absolute;
+  right: 12px;
+  bottom: 11px;
+  left: 13px;
+  z-index: 1;
+  display: block;
+  color: #fff;
+}
+
+.cards small {
+  font-size: 12px;
+  color: #ffffffc4;
+}
+
+.cards b {
+  display: block;
+  margin: 1px 0 5px;
+  font: 400 21px / 1.1 var(--fuente-titulos);
+}
+
+.cards em {
+  display: block;
+  font: 400 19px var(--fuente-titulos);
+  font-style: normal;
+}
+
+.cards em small {
+  font-family: var(--fuente);
+}
+
+.open {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  box-sizing: content-box;
+  padding: 7px;
+  border: 1px solid #ffffff3d;
+  border-radius: 50%;
+  background: #0b0a0973;
+  backdrop-filter: blur(8px);
+  color: #fff;
+}
+
+.details {
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: #ffffff07;
+}
+
+.details button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  text-align: left;
+  font-size: 13.5px;
+  transition: background 0.2s;
+}
+
+.details button + button {
+  border-top: 1px solid var(--hairline);
+}
+
+.details span {
+  flex: 1;
+}
+
+.details button:hover {
+  background: color-mix(in srgb, var(--ambient) 22%, transparent);
+}
+
+.replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.replies > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid color-mix(in oklab, var(--ambient) 45%, #ffffff40);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ambient) 18%, transparent);
+  font-size: 13.5px;
+  text-align: left;
+  transition: 0.25s;
+}
+
+.replies > :hover {
+  border-color: color-mix(in oklab, var(--ambient) 55%, var(--c-texto));
+  background: color-mix(in srgb, var(--ambient) 36%, transparent);
+}
+
+.replies button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--c-exito);
+  color: #06240f;
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--c-exito) 22%, transparent);
+  transition: translate 0.25s var(--ease);
+}
+
+.contact:hover {
+  translate: 0 -2px;
+}
+
+.contact span {
+  flex: 1;
+}
+
+.contact b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.contact small {
+  display: block;
+  font-size: 12.5px;
+}
+
+.table {
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: #ffffff05;
+  scrollbar-width: thin;
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th,
+.table td {
+  min-width: 128px;
+  padding: 11px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  font: 400 18px / 1.2 var(--fuente-titulos);
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--hairline);
+}
+
+.table tbody tr:nth-child(odd) {
+  background: #ffffff08;
+}
+
+/* La columna de atributos queda fija al desplazar de lado. */
+.table tbody th,
+.table thead td {
+  position: sticky;
+  left: 0;
+  min-width: 108px;
+  background: var(--c-superficie);
+  font-weight: 400;
+  color: var(--c-texto-secundario);
+}

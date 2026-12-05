@@ -131,16 +131,16 @@
 .ask {
   margin: 22px 0 12px;
   padding: 15px 26px;
+  border: 1px solid color-mix(in oklab, var(--fabric) 55%, #ffffff40);
   border-radius: var(--edge);
-  background: var(--c-texto);
-  color: var(--c-fondo);
+  background: color-mix(in srgb, var(--fabric) 32%, transparent);
   font-size: 14px;
   font-weight: 500;
   transition: background 0.25s;
 }
 
 .ask:hover {
-  background: var(--c-acento);
+  background: color-mix(in srgb, var(--fabric) 52%, transparent);
 }
 
 .section {

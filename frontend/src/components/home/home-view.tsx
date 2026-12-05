@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { NO_FILTERS, useProducts } from "@/catalog";
+import { useAssistant } from "@/chat";
 import { Advisor } from "@/components/advisor/advisor";
 import { CatalogStatus } from "@/components/catalog-status";
 import { CatalogSection } from "@/components/catalog/catalog-section";
@@ -15,7 +16,8 @@ export function HomeView() {
   const { data: fabrics, error, refetch } = useProducts();
   const [filters, setFilters] = useState(NO_FILTERS);
   const [openSku, setOpenSku] = useState<string | null>(null);
-  const [advisor, setAdvisor] = useState<{ open: boolean; question: string | null }>({ open: false, question: null });
+  const [advisorOpen, setAdvisorOpen] = useState(false);
+  const assistant = useAssistant();
 
   // Con datos en pantalla, una actualización fallida no los quita.
   if (!fabrics?.length) {
@@ -33,10 +35,9 @@ export function HomeView() {
 
   function ask(question: string) {
     setOpenSku(null);
-    setAdvisor({ open: true, question });
+    setAdvisorOpen(true);
+    assistant.send(question);
   }
-
-  const setAdvisorOpen = (open: boolean) => setAdvisor((current) => ({ ...current, open }));
 
   return (
     <>
@@ -55,13 +56,7 @@ export function HomeView() {
         está en cada tela.
       </footer>
       <FabricDetail sku={openSku} onSku={setOpenSku} onClose={() => setOpenSku(null)} onAsk={ask} />
-      <Advisor
-        fabrics={fabrics}
-        {...advisor}
-        onOpenChange={setAdvisorOpen}
-        onAsk={ask}
-        onOpenFabric={setOpenSku}
-      />
+      <Advisor assistant={assistant} open={advisorOpen} onOpenChange={setAdvisorOpen} onOpenFabric={setOpenSku} />
     </>
   );
 }

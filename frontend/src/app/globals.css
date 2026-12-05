@@ -44,6 +44,16 @@
 
   html {
     @apply font-sans;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--c-texto) 22%, transparent) var(--c-fondo);
+  }
+
+  /* Al abrir un diálogo, Radix oculta la barra de la página y compensa con un margen: eso hace saltar la vista.
+     La barra se queda; la rueda y el dedo siguen bloqueados fuera del diálogo. El `html` extra gana en especificidad. */
+  html body[data-scroll-locked] {
+    overflow: hidden auto !important;
+    margin-right: 0 !important;
+    padding-right: 0 !important;
   }
 
   body {

@@ -1,41 +1,33 @@
 "use client";
 
-import { ArrowUp, MessageSquareMore, X } from "lucide-react";
+import { MessageSquareMore, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import type { Fabric } from "@/catalog";
+import type { Assistant } from "@/chat";
 
 import styles from "./advisor.module.css";
-import { SampleConversation } from "./sample-conversation";
+import { Composer } from "./composer";
+import { Conversation } from "./conversation";
+import { Patch } from "./patch";
 
 type Props = {
-  fabrics: Fabric[];
+  assistant: Assistant;
   open: boolean;
-  question: string | null;
   onOpenChange: (open: boolean) => void;
-  onAsk: (question: string) => void;
   onOpenFabric: (sku: string) => void;
 };
 
-export function Advisor({ fabrics, open, question, onOpenChange, onAsk, onOpenFabric }: Readonly<Props>) {
+export function Advisor({ assistant, open, onOpenChange, onOpenFabric }: Readonly<Props>) {
   const launcher = useRef<HTMLButtonElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (open) input.current?.focus({ preventScroll: true });
-  }, [open, question]);
+  }, [open]);
 
   function close() {
     onOpenChange(false);
     launcher.current?.focus({ preventScroll: true });
-  }
-
-  function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const message = String(new FormData(event.currentTarget).get("message")).trim();
-    if (!message) return;
-    event.currentTarget.reset();
-    onAsk(message);
   }
 
   return (
@@ -49,9 +41,9 @@ export function Advisor({ fabrics, open, question, onOpenChange, onAsk, onOpenFa
         aria-label={open ? "Cerrar el asesor" : "Abrir el asesor"}
         onClick={() => (open ? close() : onOpenChange(true))}
       >
-        <span className={styles.patch}>
+        <Patch className={styles.launcherPatch}>
           <MessageSquareMore size={24} strokeWidth={1.6} />
-        </span>
+        </Patch>
         <span className={styles.words}>
           <b>Asesor</b>
           <small>Te ayudo a elegir</small>
@@ -66,6 +58,7 @@ export function Advisor({ fabrics, open, question, onOpenChange, onAsk, onOpenFa
         onKeyDown={(event) => event.key === "Escape" && close()}
       >
         <header>
+          <Patch className={styles.headerPatch} />
           <div>
             <strong>Asistente virtual</strong>
             <small>Responde con las telas del catálogo</small>
@@ -74,13 +67,8 @@ export function Advisor({ fabrics, open, question, onOpenChange, onAsk, onOpenFa
             <X size={20} strokeWidth={1.6} />
           </button>
         </header>
-        <SampleConversation fabrics={fabrics} question={question} onOpenFabric={onOpenFabric} />
-        <form onSubmit={submit}>
-          <input ref={input} name="message" aria-label="Tu mensaje" placeholder="Describe lo que buscas" autoComplete="off" />
-          <button type="submit" aria-label="Enviar">
-            <ArrowUp size={20} strokeWidth={1.6} />
-          </button>
-        </form>
+        <Conversation assistant={assistant} onOpenFabric={onOpenFabric} />
+        <Composer ref={input} assistant={assistant} />
       </aside>
     </>
   );
