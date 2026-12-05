@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.chat.router import router as chat_router
+from .api.conversations.factory import build_conversations
 from .api.conversations.router import router as conversations_router
 from .api.docs.router import router as docs_router
 from .api.health.router import router as health_router
@@ -63,6 +64,9 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
 
     # None si falta la clave o el modelo: el servidor arranca igual y POST /chat responde 503.
     app.state.agent = build_agent(settings, behavior)
+
+    # None sin base o con FAKE_LLM: nada se guarda y el historial responde vacío.
+    app.state.conversations = build_conversations(settings)
 
     app.include_router(health_router)
     app.include_router(chat_router)

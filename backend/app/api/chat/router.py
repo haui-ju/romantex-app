@@ -22,7 +22,7 @@ def get_chat_service(request: Request, behavior: Annotated[Behavior, Depends(get
     agent = request.app.state.agent
     if agent is None:
         raise HTTPException(status_code=503, detail="El asistente no está configurado todavía.")
-    return ChatService(agent, behavior.policy.messages.model_error)
+    return ChatService(agent, behavior.policy.messages.model_error, request.app.state.conversations)
 
 
 @router.post("/chat")

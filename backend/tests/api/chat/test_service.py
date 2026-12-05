@@ -302,3 +302,63 @@ async def test_the_recommendation_path_also_sends_its_cards_and_table():
     )
     types = [event["type"] for event in decoded]
     assert "data-product_cards" in types and "data-comparison_table" in types
+
+
+class Store:
+    """Almacén en memoria: guarda en orden lo que le piden, o falla si se le indica."""
+
+    def __init__(self, fail: Exception | None = None) -> None:
+        self.saved: list[tuple[str, list[dict]]] = []
+        self.fail = fail
+
+    async def save(self, role: str, parts: list[dict]) -> None:
+        if self.fail:
+            raise self.fail
+        self.saved.append((role, parts))
+
+
+def _stored(store: Store, graph) -> ChatService:
+    return ChatService(graph, POLICY_ERROR, store)
+
+
+def _interface_graph(answer_model, intent: str = "consulta"):
+    classifier = Classifier(StructuredFakeModel(reply={"intent": intent}), "prompt")
+    return build_graph(classifier, answer_model, behavior(), products=PRODUCTS)
+
+
+async def test_the_client_message_and_the_answer_with_its_parts_are_saved_in_display_order():
+    store = Store()
+    answer_model = model(asks("show_product_cards", skus=["A", "B"]), button_request("hello"), says("Mira estas."))
+    decoded = await _decode(_stored(store, _interface_graph(answer_model)))
+    assert [role for role, _ in store.saved] == ["user", "assistant"]
+    assert store.saved[0][1] == [{"type": "text", "text": "hola"}]
+    types = [part["type"] for part in store.saved[1][1]]
+    assert types == ["text", "data-product_cards", "data-actions"]
+    assert store.saved[1][1][0]["text"] == "Mira estas."
+    # Lo guardado es lo mismo que se envió, sin los avisos de avance.
+    sent = [event for event in decoded if event["type"] in types[1:]]
+    assert [part for part in store.saved[1][1][1:]] == sent
+
+
+async def test_a_failed_answer_saves_the_question_but_no_answer():
+    store = Store()
+    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    await _decode(_stored(store, _interface_graph(endless)))
+    assert [role for role, _ in store.saved] == ["user"]
+
+
+async def test_a_rejected_message_is_saved_with_the_fixed_text():
+    store = Store()
+    graph = _interface_graph(model(says("no")), intent="fuera_de_tema")
+    await _decode(_stored(store, graph))
+    assert [role for role, _ in store.saved] == ["user", "assistant"]
+    assert store.saved[1][1] == [{"type": "text", "text": "Respuesta de fuera_de_tema"}]
+
+
+async def test_a_failing_store_never_breaks_the_chat_nor_logs_secrets(caplog):
+    store = Store(fail=ConnectionError("postgresql://app:clave-secreta@host/base"))
+    with caplog.at_level(logging.WARNING, logger="app.chat"):
+        decoded = await _decode(_stored(store, _interface_graph(model(says("Hola")))))
+    types = [event["type"] for event in decoded]
+    assert "text-delta" in types and types[-1] == "finish" and "error" not in types
+    assert "no se pudo guardar" in caplog.text and "clave-secreta" not in caplog.text and "hola" not in caplog.text

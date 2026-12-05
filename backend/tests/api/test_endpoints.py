@@ -92,3 +92,47 @@ def test_message_exactly_at_the_limit_is_accepted(client):
     response = client.post("/chat", json={"mensaje": "a" * _max_chars(client)})
     assert response.status_code == 200
     assert response.text.rstrip().endswith("[DONE]")
+
+
+ACTIONS = {"botones": [{"etiqueta": "Ok", "prompt": "ok"}]}
+
+
+def test_the_messages_come_from_the_service_in_the_use_chat_format(client):
+    from app.api.conversations.service import ConversationService
+
+    stored = [
+        (1, "usuario", [{"type": "text", "text": "Hola"}]),
+        (
+            2,
+            "asistente",
+            [
+                {"type": "text", "text": "Buenas"},
+                {"type": "data-actions", "data": {"botones": [{"etiqueta": "Ok", "prompt": "ok"}]}},
+            ],
+        ),
+    ]
+
+    async def insert(conversation_id, role, parts):
+        return None
+
+    async def latest(conversation_id):
+        return stored
+
+    client.app.state.conversations = ConversationService(1, insert, latest)
+    body = client.get("/conversations/1/messages").json()
+    assert [(m["id"], m["role"]) for m in body["mensajes"]] == [("1", "user"), ("2", "assistant")]
+    assert [part["type"] for part in body["mensajes"][1]["parts"]] == ["text", "data-actions"]
+    assert "id" not in body["mensajes"][1]["parts"][1]  # sin nulos, como en el flujo SSE
+    assert client.get("/conversations/2/messages").status_code == 404
+
+
+def test_a_failing_history_answers_503_without_details(client):
+    from app.api.conversations.errors import HistoryUnavailable
+    from app.api.conversations.service import ConversationService
+
+    async def broken(*args):
+        raise HistoryUnavailable("No se pudo leer el historial.")
+
+    client.app.state.conversations = ConversationService(1, broken, broken)
+    response = client.get("/conversations/1/messages")
+    assert response.status_code == 503 and "No se pudo" not in response.text
