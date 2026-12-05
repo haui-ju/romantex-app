@@ -1,0 +1,79 @@
+.panel {
+  max-width: 560px;
+  border: 1px solid color-mix(in srgb, var(--c-texto) 17%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-fondo) 66%, transparent);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow:
+    var(--efecto-luz-borde),
+    0 30px 70px #0009;
+  transition: border-color 0.25s;
+}
+
+.panel:focus-within {
+  border-color: color-mix(in oklab, var(--ambient) 45%, var(--c-texto));
+}
+
+.form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 18px 16px 16px 22px;
+}
+
+.form label {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: #ffffffa8;
+}
+
+.form input {
+  min-width: 0;
+  height: 52px;
+  outline: 0;
+  background: none;
+  font: 400 clamp(22px, 2vw, 30px) var(--fuente-titulos);
+  text-overflow: ellipsis;
+}
+
+.form input::placeholder {
+  color: color-mix(in srgb, var(--c-texto) 42%, transparent);
+}
+
+.form button {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  transition: 0.25s var(--ease);
+}
+
+.form button:hover,
+.form:has(input:valid) button {
+  border-color: var(--c-texto);
+  background: var(--c-texto);
+  color: var(--c-fondo);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 22px;
+  padding: 4px 22px;
+  border-top: 1px solid var(--hairline);
+}
+
+.examples button {
+  min-height: 44px;
+  font-size: 13px;
+  color: #ffffffa8;
+}
+
+.examples button:hover {
+  color: var(--c-texto);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}

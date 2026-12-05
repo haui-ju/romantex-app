@@ -18,8 +18,8 @@ function writeConfig({ dotenv, env }: { dotenv?: string; env?: Record<string, st
 
   const run = spawnSync(process.execPath, [script], {
     cwd,
-    // Un API_URL de quien lanza las pruebas (el CI lo define) taparía el .env del caso.
-    env: { ...process.env, API_URL: undefined, ...env },
+    // Las URL de quien lanza las pruebas (el CI las define) taparían el .env del caso.
+    env: { ...process.env, API_URL: undefined, IMAGES_URL: undefined, ...env },
     encoding: "utf8",
   });
   const read = () => JSON.parse(readFileSync(join(cwd, "public/config.json"), "utf8")) as unknown;
@@ -35,6 +35,19 @@ test("genera config.json desde .env sin la barra final", () => {
 test("la variable del proceso gana a .env", () => {
   const run = writeConfig({ dotenv: "API_URL=http://localhost:8000\n", env: { API_URL: "https://api.example.com" } });
   assert.deepEqual(run.read(), { apiUrl: "https://api.example.com" });
+});
+
+test("incluye imagesUrl solo si IMAGES_URL tiene valor", () => {
+  const filled = writeConfig({ dotenv: "API_URL=http://localhost:8000\nIMAGES_URL=http://localhost:8080/\n" });
+  assert.deepEqual(filled.read(), { apiUrl: "http://localhost:8000", imagesUrl: "http://localhost:8080" });
+  const empty = writeConfig({ dotenv: "API_URL=http://localhost:8000\nIMAGES_URL=\n" });
+  assert.deepEqual(empty.read(), { apiUrl: "http://localhost:8000" });
+});
+
+test("nombra IMAGES_URL si no es una URL", () => {
+  const run = writeConfig({ dotenv: "API_URL=http://localhost:8000\nIMAGES_URL=imagenes\n" });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /IMAGES_URL/);
 });
 
 for (const [name, dotenv] of [

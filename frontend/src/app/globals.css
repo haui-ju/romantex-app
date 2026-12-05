@@ -3,7 +3,6 @@
 @import "shadcn/tailwind.css";
 @import "../styles/design-system/tokens.css";
 @import "../styles/design-system/tema-tailwind.css";
-@import "../styles/effects.css";
 
 /* Streamdown trae sus clases dentro del paquete: sin esto Tailwind no las genera. */
 @source "../../node_modules/streamdown/dist/*.js";
@@ -19,15 +18,28 @@
   --color-secondary-foreground: var(--c-texto);
 }
 
+/* Registrada como color para que el ambiente cambie con transición. */
+@property --ambient {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1e7b5a;
+}
+
 :root {
   color-scheme: dark;
   --fuente: var(--font-inter), "Segoe UI", system-ui, sans-serif;
-  --fuente-titulos: var(--fuente);
+  --fuente-titulos: var(--font-display), Georgia, serif;
+  /* Reglas de la web (DESIGN.md, sección «Web»): esquinas casi rectas y curva de movimiento común. */
+  --edge: 4px;
+  --ease: cubic-bezier(0.2, 0.8, 0.1, 1);
+  --hairline: color-mix(in srgb, var(--c-texto) 11%, transparent);
+  transition: --ambient 0.9s var(--ease);
+  scroll-behavior: smooth;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
 
   html {
@@ -35,11 +47,36 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground overflow-x-hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--fuente-titulos);
+    font-weight: var(--peso-titulo);
   }
 
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-acento);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

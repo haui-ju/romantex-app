@@ -1,0 +1,165 @@
+.specimen {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  perspective: 1400px;
+}
+
+.featured {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.featured button {
+  width: 58px;
+  height: 72px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: var(--edge);
+  opacity: 0.65;
+  transition: 0.25s;
+}
+
+.featured img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.featured button:hover,
+.featured button[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.featured button[aria-pressed="true"] {
+  border-color: var(--c-texto);
+}
+
+.stage {
+  width: min(430px, 100%, 48svh);
+}
+
+.sample {
+  position: relative;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--ease);
+  filter: drop-shadow(0 34px 40px #000a);
+}
+
+.sample:has(.cloth:focus-visible) {
+  outline: 2px solid var(--c-acento);
+  outline-offset: 6px;
+}
+
+/* Borde en zigzag, como el corte de tijera dentada de una muestra. */
+.cloth {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--ambient);
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x;
+}
+
+.cloth img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: unroll 0.8s var(--ease);
+}
+
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: scale(1.12);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.tag {
+  position: absolute;
+  right: -34px;
+  bottom: 34px;
+  min-width: 200px;
+  padding: 16px 20px 14px 36px;
+  background: var(--c-texto);
+  color: var(--c-fondo);
+  transform: translateZ(60px) rotate(-4deg);
+  pointer-events: none;
+}
+
+.tag::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: 13px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-fondo);
+}
+
+.tag small,
+.tag p span {
+  font: 400 12px var(--fuente);
+  color: #6d665c;
+}
+
+.tag b {
+  display: block;
+  font: 400 25px/1.1 var(--fuente-titulos);
+}
+
+.tag p {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #0b0a0955;
+  font: 400 30px/1 var(--fuente-titulos);
+}
+
+.chosen {
+  margin: 22px 0 10px;
+  font-size: 14px;
+  text-align: center;
+  text-shadow: 0 1px 10px #000;
+}
+
+.chosen span {
+  color: #ffffffb0;
+}
+
+.palette {
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .specimen {
+    margin-top: 56px;
+    gap: 12px;
+  }
+
+  .featured button {
+    width: 46px;
+    height: 58px;
+  }
+
+  .stage {
+    width: min(300px, 100%);
+  }
+
+  .tag {
+    right: -8px;
+    bottom: 22px;
+    min-width: 170px;
+  }
+}
