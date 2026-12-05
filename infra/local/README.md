@@ -16,7 +16,7 @@ Después carga los datos desde `../../backend` (ver su README).
 
 | Comando                    | Cuándo usarlo                                                          |
 | -------------------------- | ---------------------------------------------------------------------- |
-| `./dev.sh up`              | Para encender la base (y la API, cuando exista `backend/Dockerfile`)   |
+| `./dev.sh up`              | Para encender la base, las imágenes del catálogo (`:8080`) y la API    |
 | `./dev.sh init`            | Después de `up`, o si cambias los `backend/db/*.sql`. Se puede repetir |
 | `./dev.sh estado`          | Para ver si está corriendo                                             |
 | `./dev.sh psql [usuario]`  | Consola SQL (por defecto `admin`)                                      |

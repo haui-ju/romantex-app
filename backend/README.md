@@ -46,6 +46,10 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"me
 
 - Las preferencias del cliente se guardan entre conversaciones (`chat.store`). Necesitan `EMBEDDING_MODEL` y las tablas (`checkpointer`).
 
+## Catálogo para la web
+- `GET /products` (telas a la venta con sus colores) y `GET /products/{sku}` (detalle, ficha, otros colores y créditos). Solo necesitan `DATABASE_URL_APP`.
+- En local las URL de imagen son rutas relativas (`imagenes/<SKU>.webp`): `./dev.sh up` las sirve en `http://localhost:8080/`. En AWS la semilla antepone `CDN_BASE_URL`.
+
 ## Imagen Docker
 - `cd ../infra/local && ./dev.sh up` construye la imagen (`backend/Dockerfile`) y levanta la base y la API en `:8000`. La imagen corre sin root, con `HEALTHCHECK` sobre `/health` y logs JSON.
 - `./dev.sh scan` revisa la imagen y el Dockerfile con Trivy (falla con vulnerabilidades altas o críticas que tengan arreglo); `./dev.sh build-arm64` la construye para ARM64 (necesita emulación: el comando sale impreso si falta).

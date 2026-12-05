@@ -48,12 +48,13 @@ cmd_up() {
   cargar_env
   # Un puerto que ya usa este mismo entorno no está ocupado por otro: así `up` reconstruye con la API encendida.
   if ! corriendo db; then verificar_puerto "${DB_PORT:-5432}" DB_PORT; fi
+  if ! corriendo imagenes; then verificar_puerto "${IMAGES_PORT:-8080}" IMAGES_PORT; fi
   if [[ -f "$BACKEND/Dockerfile" ]]; then
     if ! corriendo api; then verificar_puerto "${API_PORT:-8000}" API_PORT; fi
     dc up -d --build
   else
     echo "aviso: falta backend/Dockerfile; se levanta solo la base"
-    dc up -d db
+    dc up -d db imagenes
   fi
   esperar_db
 }

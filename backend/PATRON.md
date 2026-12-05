@@ -11,7 +11,7 @@ app/
 ├── main.py                 # solo ensambla: create_app(), CORS, routers
 ├── api/                    # endpoints: lo que el cliente llama por HTTP
 │   ├── contract/           # formato de la respuesta: partes del mensaje y eventos del flujo (lo usan varios temas)
-│   └── <tema>/             # health, chat, conversations, docs
+│   └── <tema>/             # health, chat, conversations, products, docs
 │       ├── router.py       # HTTP
 │       ├── schemas.py      # modelos Pydantic de entrada y salida
 │       ├── service.py      # lógica
@@ -94,7 +94,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `catalog` | `build_catalog`, `CatalogService`, `CatalogUnavailable` |
 | `sql` | `validate`, `execute`, `ValidatedSql`, `QueryResult` y sus errores |
 | `search` | `build_search`, `SearchService`, `SearchFilters`, `FabricMatch` |
-| `products` | `build_products`, `ProductService`, `ProductCard`, `Comparison` |
+| `products` | `build_products`, `ProductService`, `ProductCard`, `Comparison`, `ON_SALE`, `CURRENCY` |
 | `contact` | `build_contact`, `ContactService`, `ContactLink`, `ContactSummary` |
 | `moderation` | `build_moderation`, `ModerationService`, `ModerationUnavailable` |
 | `cache` | `TtlCache`, `normalize_key` |
@@ -127,6 +127,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `agent/nodes/budget.py` (cupo de tools), `api/chat/trace.py` (traza por paso) y el guardado de respuestas fallidas | `limite-rondas-tools` |
 | `assistant/memory/store.py`, `agent/nodes/recall.py` y las tablas del Store en el paso `checkpointer` | B28 |
 | `agent/nodes/history.py`, el turno único de `api/chat/` y la consulta obligada en la primera ronda | `backend-solido` |
+| `api/products/` (catálogo para la web) y el servicio `imagenes` de `infra/local` | B29 |
 | `Dockerfile`, `.dockerignore` y `tests/test_container_files.py` (la imagen: dos etapas, sin root, `HEALTHCHECK`) | B27 |
 | `assistant/cache/`, `CachePolicy` en `policy.yaml`, `OPENAI_MAX_RETRIES` y `OPENAI_TIMEOUT_SECONDS`, `build_contact_fallback` y el botón de WhatsApp al fallar | B26 |
 | `assistant/telemetry/`, `api/executions/`, `common/request_context.py`, los logs JSON de `common/logging.py`, `LOG_FORMAT` y `pricing` de `policy.yaml` | B25 |

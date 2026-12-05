@@ -13,6 +13,8 @@ from .api.conversations.router import router as conversations_router
 from .api.docs.router import router as docs_router
 from .api.executions import build_executions
 from .api.health.router import router as health_router
+from .api.products.factory import build_catalog_reader
+from .api.products.router import router as products_router
 from .assistant.agent import build_agent
 from .assistant.behavior import Behavior, load_behavior
 from .assistant.contact import build_contact_fallback
@@ -81,7 +83,11 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
     # None sin número de WhatsApp: si la respuesta falla, el cliente solo recibe el error.
     app.state.contact_fallback = build_contact_fallback(settings, behavior.policy.messages.contact_button)
 
+    # None sin base: el catálogo responde 503.
+    app.state.catalog = build_catalog_reader(settings)
+
     app.include_router(health_router)
+    app.include_router(products_router)
     app.include_router(chat_router)
     app.include_router(conversations_router)
     app.include_router(docs_router)

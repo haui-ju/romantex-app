@@ -16,6 +16,14 @@ services:
       timeout: 3s
       retries: 12
 
+  # Hace en local el papel de S3 + CloudFront: entrega las fotos del catálogo generado por `data/`.
+  imagenes:
+    image: nginx:1.29-alpine
+    volumes:
+      - ../../data/salida/imagenes:/usr/share/nginx/html/imagenes:ro
+    ports:
+      - "${IMAGES_HOST:-127.0.0.1}:${IMAGES_PORT:-8080}:80"
+
   api:
     profiles: [api]
     image: romantex-api:local

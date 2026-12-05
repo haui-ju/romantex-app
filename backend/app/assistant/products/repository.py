@@ -9,6 +9,8 @@ from .models import ProductCard, Variant
 
 CONNECT_TIMEOUT_SECONDS = 5
 CURRENCY = "PEN"
+# Qué es «a la venta»: lo usan las tarjetas del chat y el catálogo de la web.
+ON_SALE: LiteralString = "activo"
 
 # Solo variantes a la venta. Los valores viajan como parámetro: el SQL es fijo.
 _SELECT = """
@@ -16,11 +18,11 @@ SELECT variante_id, sku, tela_id, tela, color, precio_metro, imagen_miniatura_ur
        ancho_cm, fibras, gramaje_gm2, martindale_ciclos,
        antimanchas, apto_mascotas, apto_exterior, repelente_agua
 FROM negocio.v_catalogo
-WHERE activo AND {condition}
+WHERE {on_sale} AND {condition}
 ORDER BY tela, precio_metro, sku
 """
-_BY_SKU = _SELECT.format(condition="sku = ANY(%(values)s)")
-_BY_FABRIC = _SELECT.format(condition="tela_id = ANY(%(values)s)")
+_BY_SKU = _SELECT.format(on_sale=ON_SALE, condition="sku = ANY(%(values)s)")
+_BY_FABRIC = _SELECT.format(on_sale=ON_SALE, condition="tela_id = ANY(%(values)s)")
 _FALLBACK = "—"
 
 
