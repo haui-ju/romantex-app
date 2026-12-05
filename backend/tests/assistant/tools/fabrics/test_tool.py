@@ -103,3 +103,17 @@ async def test_without_a_search_the_model_is_not_offered_it():
     answer_model = model(says("Ahora no puedo."))
     await recommend(None, answer_model)
     assert answer_model.offered[-1] == ["show_actions"]
+
+
+async def test_the_skus_of_each_fabric_are_listed_for_the_model_when_variants_are_available():
+    from ...products.test_service_and_repository import service as products_service
+    from ...products.test_service_and_repository import variant
+
+    products = products_service(variant("LIN-ROJO", color="Rojo", price=12.5), variant("LIN-AZUL", color="Azul"))
+    graph = build_graph(
+        AlwaysRecommend(), model(asks("search_fabrics", need="x"), says("Listo")), behavior(),
+        search=search_service([match("Lino")]), products=products,
+    )  # fmt: skip
+    result = await graph.ainvoke({"messages": [HumanMessage("x")]})
+    (message,) = [m for m in result["messages"] if isinstance(m, ToolMessage)]
+    assert "variantes: LIN-ROJO (Rojo, S/ 12.50); LIN-AZUL (Azul, S/ 10.00)" in str(message.content)

@@ -7,8 +7,9 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph.state import CompiledStateGraph
 
 from ...assistant.agent import REPLY_NODES, TOOLS_NODE
+from ...assistant.products import Comparison, ProductCard
 from ...assistant.progress import Progress
-from ...assistant.tools import SHOW_ACTIONS, ActionButton
+from ...assistant.tools import SHOW_ACTIONS, SHOW_COMPARISON_TABLE, SHOW_PRODUCT_CARDS, ActionButton
 from ..contract.events import (
     DONE,
     ErrorEvent,
@@ -21,17 +22,62 @@ from ..contract.events import (
     TextStartEvent,
     to_sse,
 )
-from ..contract.parts import ActionsData, ActionsPart, Button, StatusData, StatusPart
+from ..contract.parts import (
+    ActionsData,
+    ActionsPart,
+    Button,
+    ButtonAction,
+    ComparisonRow,
+    ComparisonTableData,
+    ComparisonTablePart,
+    Product,
+    ProductCardsData,
+    ProductCardsPart,
+    StatusData,
+    StatusPart,
+)
 
 logger = logging.getLogger("app.chat")
 
 MAX_BUTTONS = 3
+# Lo que una tool deja para el cliente además del texto: botones, tarjetas o una tabla.
+Artifact = list[ActionButton] | list[ProductCard] | Comparison
+INTERFACE_TOOLS = {SHOW_ACTIONS, SHOW_PRODUCT_CARDS, SHOW_COMPARISON_TABLE}
+
+
+def _cards_part(cards: list[ProductCard]) -> ProductCardsPart:
+    unique = list({card.sku: card for card in cards}.values())
+    items = [
+        Product(
+            id=card.id,
+            sku=card.sku,
+            nombre=card.name,
+            color=card.color,
+            precio_metro=card.price_per_meter,
+            moneda=card.currency,
+            imagen_miniatura_url=card.thumbnail_url,
+            imagen_url=card.image_url,
+        )
+        for card in unique
+    ]
+    return ProductCardsPart(data=ProductCardsData(items=items))
+
+
+def _table_part(table: Comparison) -> ComparisonTablePart:
+    rows = [ComparisonRow(atributo=row.attribute, valores=row.values) for row in table.rows]
+    return ComparisonTablePart(data=ComparisonTableData(columnas=table.columns, filas=rows))
 
 
 def _actions_part(buttons: list[ActionButton]) -> ActionsPart:
     # El modelo puede pedir el mismo botón en dos rondas: sin repetidos y en el orden pedido.
     unique = list(dict.fromkeys(buttons))[:MAX_BUTTONS]
-    return ActionsPart(data=ActionsData(botones=[Button(etiqueta=b.label, prompt=b.prompt) for b in unique]))
+    return ActionsPart(data=ActionsData(botones=[_button(b) for b in unique]))
+
+
+def _button(button: ActionButton) -> Button:
+    if button.action is None:
+        return Button(etiqueta=button.label, prompt=button.prompt)
+    return Button(etiqueta=button.label, accion=ButtonAction(nombre=button.action, parametros=dict(button.params)))
 
 
 class ChatService:
@@ -42,7 +88,7 @@ class ChatService:
         # Texto genérico de policy.yaml: el detalle del proveedor va al log, no al cliente.
         self._model_error_message = model_error_message
 
-    async def _run(self, message: str) -> AsyncIterator[Progress | str | list[ActionButton]]:
+    async def _run(self, message: str) -> AsyncIterator[Progress | str | Artifact]:
         """Avisos de avance, trozos de la respuesta y botones pedidos, en el orden en que salen del grafo."""
         stream = self._agent.astream({"messages": [HumanMessage(message)]}, stream_mode=["custom", "messages"])
         # LangGraph tipa cada elemento como unión de modos: con una lista de modos es la tupla (modo, contenido).
@@ -53,8 +99,8 @@ class ChatService:
                 continue
             chunk, metadata = payload
             if metadata["langgraph_node"] == TOOLS_NODE:
-                # De las tools solo salen los botones armados; su texto es para el modelo.
-                if isinstance(chunk, ToolMessage) and chunk.name == SHOW_ACTIONS and chunk.artifact:
+                # De las tools solo sale lo que arman para el cliente; su texto es para el modelo.
+                if isinstance(chunk, ToolMessage) and chunk.name in INTERFACE_TOOLS and chunk.artifact:
                     yield chunk.artifact
                 continue
             # Solo lo que responde un camino: la llamada del clasificador no se mezcla con la respuesta.
@@ -67,14 +113,20 @@ class ChatService:
         text_id = f"txt_{uuid4().hex[:8]}"
         text_open = False
         buttons: list[ActionButton] = []
+        cards: list[ProductCard] = []
+        table: Comparison | None = None
         try:
             async for item in self._run(message):
                 if isinstance(item, Progress):
                     yield to_sse(StatusPart(data=StatusData(etiqueta=item.label)))
                     continue
+                if isinstance(item, Comparison):
+                    table = item  # la última tabla pedida reemplaza a las anteriores
+                    continue
                 if isinstance(item, list):
-                    # Se guardan para el final: los botones van debajo del texto.
-                    buttons.extend(item)
+                    # Se guardan para el final: tarjetas, tabla y botones van debajo del texto.
+                    buttons.extend(entry for entry in item if isinstance(entry, ActionButton))
+                    cards.extend(entry for entry in item if isinstance(entry, ProductCard))
                     continue
                 if not text_open:
                     yield to_sse(TextStartEvent(id=text_id))
@@ -90,6 +142,10 @@ class ChatService:
         else:
             if text_open:
                 yield to_sse(TextEndEvent(id=text_id))
+            if cards:
+                yield to_sse(_cards_part(cards))
+            if table is not None:
+                yield to_sse(_table_part(table))
             if buttons:
                 yield to_sse(_actions_part(buttons))
             reason = "stop"

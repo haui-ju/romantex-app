@@ -244,4 +244,11 @@ def test_the_real_files_are_valid():
     assert behavior.policy.messages.model_error
     assert behavior.policy.version >= 1
     params = {action.id: [(p.name, p.type) for p in action.params] for action in behavior.actions}
-    assert params == {"recommend_fabric": [], "convert_to_yards": [("meters", "number")]}
+    assert params == {
+        "recommend_fabric": [],
+        "convert_to_yards": [("meters", "number")],
+        "compare_fabrics": [("fabrics", "text")],
+        "show_detail": [("sku", "text"), ("fabric", "text")],
+    }
+    detail = next(action for action in behavior.actions if action.id == "show_detail")
+    assert detail.frontend_action == "ver_detalle" and detail.prompt is None

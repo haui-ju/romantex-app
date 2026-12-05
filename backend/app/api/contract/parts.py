@@ -65,16 +65,25 @@ class ComparisonTablePart(_Model):
     data: ComparisonTableData
 
 
+class ButtonAction(_Model):
+    """Un método del frontend y los valores con que se ejecuta (por ejemplo `ver_detalle` con un `sku`)."""
+
+    nombre: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    parametros: dict[str, str | float] = {}
+
+
 class Button(_Model):
     etiqueta: str = Field(min_length=1)
-    # `prompt` envía un mensaje nuevo al asistente; `url` abre un enlace. Exactamente uno de los dos.
+    # `prompt` envía un mensaje nuevo al asistente, `url` abre un enlace y `accion` ejecuta un método del frontend.
+    # Exactamente uno de los tres.
     prompt: str | None = None
     url: str | None = None
+    accion: ButtonAction | None = None
 
     @model_validator(mode="after")
-    def _exactly_one_of_prompt_or_url(self) -> Self:
-        if (self.prompt is None) == (self.url is None):
-            raise ValueError("el botón necesita exactamente uno de `prompt` o `url`")
+    def _exactly_one_mode(self) -> Self:
+        if sum(mode is not None for mode in (self.prompt, self.url, self.accion)) != 1:
+            raise ValueError("el botón necesita exactamente uno de `prompt`, `url` o `accion`")
         return self
 
 

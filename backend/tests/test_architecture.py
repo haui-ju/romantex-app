@@ -14,6 +14,7 @@ LEVELS = {
     "tools": 3,
     "classifier": 2,
     "search": 1,
+    "products": 1,
     "sql": 1,
     "behavior": 1,
     "llm": 0,

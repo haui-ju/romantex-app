@@ -6,6 +6,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 
 from ..behavior import Behavior, build_recommendation_prompt, build_system_prompt
 from ..intent import Intent
+from ..products import ProductService
 from ..search import SearchService
 from ..tools import CatalogService, build_query_tools, build_recommendation_tools
 from .nodes import ClassifyNode, IntentClassifier, ModelNode, PlaceholderNode
@@ -45,6 +46,7 @@ def build_graph(
     behavior: Behavior,
     catalog: CatalogService | None = None,
     search: SearchService | None = None,
+    products: ProductService | None = None,
 ) -> CompiledStateGraph:
     """START → classify → un camino según la intención → END, sin memoria: cada ejecución parte vacía.
 
@@ -66,7 +68,7 @@ def build_graph(
         TOOLS_NODE,
         model,
         build_system_prompt(behavior),
-        build_query_tools(behavior, catalog),
+        build_query_tools(behavior, catalog, products),
     )
     _add_tool_cycle(
         builder,
@@ -74,7 +76,7 @@ def build_graph(
         RECOMMENDATION_TOOLS_NODE,
         model,
         build_recommendation_prompt(behavior),
-        build_recommendation_tools(behavior, search),
+        build_recommendation_tools(behavior, search, products),
     )
 
     for intent, text in messages.placeholder_replies.items():

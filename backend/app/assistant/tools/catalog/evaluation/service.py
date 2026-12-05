@@ -7,13 +7,18 @@ from .models import CaseResult, SqlCase
 MAX_CONCURRENT_CASES = 4
 
 
+def _hashable(value: object) -> object:
+    # Una columna puede traer listas (arreglos de PostgreSQL), que no se pueden meter en un conjunto.
+    return tuple(value) if isinstance(value, list) else value
+
+
 def matches(reference: QueryResult, generated: QueryResult) -> bool:
     """¿Alguna columna generada trae exactamente los valores clave de la referencia?
 
     Se comparan datos y no texto SQL: dos consultas distintas pueden ser igual de correctas.
     """
-    expected = {row[0] for row in reference.rows}
-    return any({row[index] for row in generated.rows} == expected for index in range(len(generated.columns)))
+    expected = {_hashable(row[0]) for row in reference.rows}
+    return any({_hashable(row[index]) for row in generated.rows} == expected for index in range(len(generated.columns)))
 
 
 async def evaluate(catalog: CatalogService, run_reference: RunSql, cases: list[SqlCase]) -> list[CaseResult]:

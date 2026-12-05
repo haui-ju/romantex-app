@@ -3,6 +3,8 @@
 #   id      nombre con el que el modelo lo pide
 #   label   texto del botón
 #   prompt  mensaje que se envía al pulsarlo (vuelve a pasar por el router)
+#   frontend_action  en lugar de prompt: nombre del método del frontend que se ejecuta al pulsarlo, con los
+#           params como datos (el texto del botón no tiene que nombrarlos)
 #   when    cuándo ofrecerlo: es lo que el modelo lee para decidir
 #   params  datos que el modelo debe dar; cada uno aparece como {nombre} en label o prompt
 
@@ -20,3 +22,24 @@ actions:
       - name: meters
         type: number
         description: Cantidad de metros
+
+  - id: compare_fabrics
+    label: "Comparar {fabrics}"
+    prompt: "Compara {fabrics}"
+    when: Cuando el cliente tiene dos o más telas concretas a la vista y todavía no las comparó.
+    params:
+      - name: fabrics
+        type: text
+        description: Nombres de las telas, separados por comas
+
+  - id: show_detail
+    label: "Ver detalle de {fabric}"
+    frontend_action: ver_detalle
+    when: Junto a una tela concreta, para abrir su ficha completa en la pantalla. Máximo una por tela.
+    params:
+      - name: sku
+        type: text
+        description: El sku de la tela
+      - name: fabric
+        type: text
+        description: El nombre de la tela, para el texto del botón

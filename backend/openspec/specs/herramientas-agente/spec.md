@@ -48,3 +48,14 @@ El agente SHALL tener una tool que convierta metros a yardas con 1 yarda = 0,914
 #### Scenario: Conversión
 - **WHEN** se convierten 10 metros
 - **THEN** el resultado es 10,94 yardas
+
+### Requirement: Registro de la búsqueda de fichas
+El registro de tools SHALL incluir `search_fabrics` solo cuando la búsqueda está configurada, y solo para el nodo de recomendación; el nodo de consulta SHALL no recibirla.
+
+#### Scenario: Búsqueda configurada
+- **WHEN** se construye el grafo con la búsqueda configurada
+- **THEN** el modelo de recomendación recibe `search_fabrics` y el de consulta no
+
+#### Scenario: Búsqueda sin configurar
+- **WHEN** se construye el grafo sin búsqueda
+- **THEN** ninguna tool `search_fabrics` se ofrece y el servidor arranca igual

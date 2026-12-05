@@ -61,11 +61,11 @@ El agente SHALL clasificar cada mensaje con el clasificador de intención y segu
 - **THEN** la segunda ejecución no contiene el primer mensaje
 
 ### Requirement: Respuesta fija por camino
-Mientras los caminos de recomendación, contacto y fuera de tema no tengan contenido propio, cada uno SHALL responder el texto que la política define para su intención, sin llamar a ningún modelo que redacte.
+Mientras los caminos de contacto y fuera de tema no tengan contenido propio, cada uno SHALL responder el texto que la política define para su intención, sin llamar a ningún modelo que redacte.
 
 #### Scenario: Respuesta de relleno
-- **WHEN** un mensaje se clasifica como `recomendacion`
-- **THEN** la respuesta es el texto de la política para `recomendacion` y la única llamada a un modelo es la del clasificador
+- **WHEN** un mensaje se clasifica como `contacto`
+- **THEN** la respuesta es el texto de la política para `contacto` y la única llamada a un modelo es la del clasificador
 
 ### Requirement: Aviso de avance
 El agente SHALL avisar el avance con el texto de la política antes de llamar al clasificador.
@@ -94,3 +94,14 @@ Con la consulta configurada, el camino de consulta y su ejecución en LangGraph 
 #### Scenario: En Studio
 - **WHEN** se pregunta en Studio por telas rojas con la consulta configurada
 - **THEN** la traza muestra la llamada a la consulta del catálogo y la respuesta usa sus datos
+
+### Requirement: Camino de recomendación con el modelo
+El camino de recomendación SHALL ser un nodo `recommendation` con su propio ciclo modelo ⇄ tools, separado del de consulta, con el mismo límite de rondas. Su texto SHALL ser la respuesta, entregada por trozos.
+
+#### Scenario: Recomendación respondida
+- **WHEN** un mensaje se clasifica como `recomendacion`
+- **THEN** se ejecuta el nodo `recommendation`, que no ejecuta el nodo de consulta, y su respuesta llega por trozos
+
+#### Scenario: Aviso de búsqueda
+- **WHEN** el modelo pide `search_fabrics`
+- **THEN** el cliente recibe el aviso de avance de la búsqueda definido en la política

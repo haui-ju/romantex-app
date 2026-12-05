@@ -18,7 +18,10 @@ class ActionButton(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     label: str
-    prompt: str
+    # Un botón envía `prompt` o ejecuta el método `action` del frontend con `params` (tupla: el botón es hashable).
+    prompt: str | None = None
+    action: str | None = None
+    params: tuple[tuple[str, str | float], ...] = ()
 
 
 class ActionRequest(BaseModel):
@@ -52,7 +55,16 @@ def _button(definition: ActionDefinition, params: dict[str, str | float]) -> Act
     def fill(template: str) -> str:
         return PLACEHOLDER.sub(lambda match: values[match.group(1)], template)
 
-    return ActionButton(label=fill(definition.label), prompt=fill(definition.prompt))
+    label = fill(definition.label)
+    if definition.frontend_action is not None:
+        # Los números viajan como números y los textos limpios: el frontend los recibe como parámetros del método.
+        typed = tuple(
+            (param.name, float(values[param.name]) if param.type == "number" else values[param.name])
+            for param in definition.params
+        )
+        return ActionButton(label=label, action=definition.frontend_action, params=typed)
+    assert definition.prompt is not None  # lo garantiza la validación de la definición
+    return ActionButton(label=label, prompt=fill(definition.prompt))
 
 
 def _describe(definition: ActionDefinition) -> str:

@@ -75,10 +75,16 @@ def test_invalid_parts_are_rejected(raw):
 
 @pytest.mark.parametrize(
     "button",
-    [{"etiqueta": "x"}, {"etiqueta": "x", "prompt": "p", "url": "https://x"}, {"prompt": "p"}],
-    ids=["ni prompt ni url", "prompt y url", "sin etiqueta"],
+    [
+        {"etiqueta": "x"},
+        {"etiqueta": "x", "prompt": "p", "url": "https://x"},
+        {"etiqueta": "x", "prompt": "p", "accion": {"nombre": "ver_detalle"}},
+        {"etiqueta": "x", "accion": {"nombre": "Ver Detalle"}},
+        {"prompt": "p"},
+    ],
+    ids=["ninguno", "prompt y url", "prompt y accion", "nombre inválido", "sin etiqueta"],
 )
-def test_a_button_needs_a_label_and_exactly_one_of_prompt_or_url(button):
+def test_a_button_needs_a_label_and_exactly_one_of_prompt_url_or_action(button):
     with pytest.raises(ValidationError):
         Button.model_validate(button)
 
@@ -86,6 +92,14 @@ def test_a_button_needs_a_label_and_exactly_one_of_prompt_or_url(button):
 def test_buttons_with_prompt_or_url_are_valid():
     assert Button.model_validate({"etiqueta": "a", "prompt": "p"}).url is None
     assert Button.model_validate({"etiqueta": "a", "url": "https://x"}).prompt is None
+
+
+def test_a_button_with_an_action_serializes_without_prompt_or_url():
+    button = Button.model_validate({"etiqueta": "Ver", "accion": {"nombre": "ver_detalle", "parametros": {"sku": "A"}}})
+    assert button.model_dump(exclude_none=True) == {
+        "etiqueta": "Ver",
+        "accion": {"nombre": "ver_detalle", "parametros": {"sku": "A"}},
+    }
 
 
 def test_a_comparison_row_must_have_one_value_per_column():

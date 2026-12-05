@@ -2,6 +2,7 @@ import logging
 
 import pytest
 
+from app.assistant.behavior.actions import ActionDefinition, ActionParam
 from app.assistant.tools.actions import MAX_PARAM_CHARS, ActionButton, build_show_actions
 
 from ...support.behavior import actions
@@ -21,6 +22,44 @@ def test_builds_the_button_from_the_dictionary():
         ActionButton(label="Comprar 50 m de lino", prompt="Quiero 50 metros de lino"),
     ]
     assert result.content == "Botones mostrados: hello, buy."
+
+
+def test_a_frontend_action_becomes_a_button_with_typed_params():
+    definitions = [
+        ActionDefinition(
+            id="detail",
+            label="Ver detalle",
+            frontend_action="ver_detalle",
+            when="Con una tela.",
+            params=[ActionParam(name="sku", type="text", description="El sku")],
+        ),
+        ActionDefinition(
+            id="many",
+            label="Pedir",
+            frontend_action="pedir",
+            when="Siempre.",
+            params=[ActionParam(name="meters", type="number", description="Metros")],
+        ),
+    ]
+    tool = build_show_actions(definitions)
+    call = {
+        "name": tool.name,
+        "args": {
+            "actions": [{"id": "detail", "params": {"sku": " CHN-PRE-RUBI "}}, {"id": "many", "params": {"meters": 5}}]
+        },
+        "id": "1",
+        "type": "tool_call",
+    }
+    detail, many = tool.invoke(call).artifact
+    assert detail == ActionButton(label="Ver detalle", action="ver_detalle", params=(("sku", "CHN-PRE-RUBI"),))
+    assert many.params == (("meters", 5.0),) and many.prompt is None
+
+
+@pytest.mark.parametrize("both", [True, False])
+def test_an_action_needs_exactly_one_of_prompt_or_frontend_action(both):
+    extra = {"prompt": "x", "frontend_action": "y"} if both else {}
+    with pytest.raises(ValueError, match="exactamente uno de prompt o frontend_action"):
+        ActionDefinition(id="a", label="A", when="Siempre.", **extra)
 
 
 @pytest.mark.parametrize("meters", ["2.5", 2.5])

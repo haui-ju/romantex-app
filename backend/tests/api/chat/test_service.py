@@ -9,10 +9,13 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from app.api.chat.service import ChatService
 from app.api.contract.events import DONE
 from app.assistant.agent.graph import MAX_TOOL_ROUNDS, REPLY_NODES, build_graph
+from app.assistant.behavior.actions import ActionDefinition, ActionParam
 from app.assistant.classifier.service import Classifier
 from app.assistant.intent import Intent
 
 from ...assistant.classifier.fakes import StructuredFakeModel
+from ...assistant.products.test_service_and_repository import service as products_service
+from ...assistant.products.test_service_and_repository import variant
 from ...assistant.tools.catalog.fakes import service as catalog_service
 from ...support.behavior import behavior, messages
 from ...support.tool_model import asks, model, says
@@ -163,3 +166,71 @@ async def test_a_catalog_query_shows_its_status_but_not_the_sql_nor_the_rows():
     assert [e["delta"] for e in decoded if e["type"] == "text-delta"] == ["Hay dos telas."]
     raw = json.dumps(decoded)
     assert "SELECT" not in raw and "Drill" not in raw
+
+
+PRODUCTS = products_service(variant("A", "Lino", "Rojo"), variant("B", "Drill", "Azul"))
+
+
+async def _with_interface(answer_model, intent: str = "consulta") -> list[dict]:
+    classifier = Classifier(StructuredFakeModel(reply={"intent": intent}), "prompt")
+    graph = build_graph(classifier, answer_model, behavior(), products=PRODUCTS)
+    return await _decode(ChatService(graph, POLICY_ERROR))
+
+
+async def test_cards_table_and_buttons_come_after_the_text_in_that_order_with_database_data():
+    decoded = await _with_interface(
+        model(
+            asks("show_product_cards", skus=["A", "B", "A"]),
+            asks("show_comparison_table", skus=["A", "B"]),
+            button_request("hello"),
+            says("Mira estas."),
+        )
+    )
+    types = [event["type"] for event in decoded]
+    assert types[-5:] == ["data-product_cards", "data-comparison_table", "data-actions", "finish-step", "finish"]
+    assert types.index("text-end") < types.index("data-product_cards")
+    (cards,) = [e for e in decoded if e["type"] == "data-product_cards"]
+    assert [item["sku"] for item in cards["data"]["items"]] == ["A", "B"]
+    assert cards["data"]["items"][0] == {
+        "id": 1, "sku": "A", "nombre": "Lino", "color": "Rojo", "precio_metro": 10.0, "moneda": "PEN",
+        "imagen_miniatura_url": "t", "imagen_url": "i",
+    }  # fmt: skip
+    (table,) = [e for e in decoded if e["type"] == "data-comparison_table"]
+    assert table["data"]["columnas"] == ["Lino · Rojo", "Drill · Azul"]
+    assert table["data"]["filas"][0] == {"atributo": "Precio por metro", "valores": ["S/ 10.00", "S/ 10.00"]}
+
+
+async def test_a_run_without_interface_tools_sends_neither_cards_nor_table():
+    decoded = await _with_interface(model(says("Solo texto.")))
+    types = {event["type"] for event in decoded}
+    assert not types & {"data-product_cards", "data-comparison_table"}
+
+
+async def test_a_failed_reply_sends_neither_cards_nor_table():
+    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    decoded = await _with_interface(endless)
+    types = {event["type"] for event in decoded}
+    assert "error" in types and not types & {"data-product_cards", "data-comparison_table"}
+
+
+async def test_a_frontend_action_button_reaches_the_client_with_its_method_and_params():
+    classifier = Classifier(StructuredFakeModel(reply={"intent": "consulta"}), "prompt")
+    detail = behavior().model_copy(
+        update={
+            "actions": [
+                ActionDefinition(
+                    id="detail",
+                    label="Ver detalle",
+                    frontend_action="ver_detalle",
+                    when="Con una tela.",
+                    params=[ActionParam(name="sku", type="text", description="El sku")],
+                )
+            ]
+        }
+    )
+    answer_model = model(asks("show_actions", actions=[{"id": "detail", "params": {"sku": "A"}}]), says("Listo"))
+    decoded = await _decode(ChatService(build_graph(classifier, answer_model, detail), POLICY_ERROR))
+    (part,) = [event for event in decoded if event["type"] == "data-actions"]
+    assert part["data"]["botones"] == [
+        {"etiqueta": "Ver detalle", "accion": {"nombre": "ver_detalle", "parametros": {"sku": "A"}}}
+    ]
