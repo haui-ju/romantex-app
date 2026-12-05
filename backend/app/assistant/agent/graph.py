@@ -4,11 +4,12 @@ from langgraph.graph.state import CompiledStateGraph
 
 from ..behavior import Behavior, build_recommendation_prompt, build_system_prompt
 from ..catalog import CatalogService
+from ..contact import ContactService
 from ..intent import Intent
 from ..products import ProductService
 from ..search import SearchService
 from ..tools import build_query_tools, build_recommendation_tools
-from .nodes import ClassifyNode, IntentClassifier, PlaceholderNode, node_tool_cycle
+from .nodes import ClassifyNode, ContactNode, IntentClassifier, PlaceholderNode, node_tool_cycle
 from .state import AgentState
 
 CLASSIFY_NODE = "classify"
@@ -35,11 +36,12 @@ def build_graph(
     catalog: CatalogService | None = None,
     search: SearchService | None = None,
     products: ProductService | None = None,
+    contact: ContactService | None = None,
 ) -> CompiledStateGraph:
     """START → classify → un camino según la intención → END, sin memoria: cada ejecución parte vacía.
 
     Los caminos de consulta y recomendación redactan con `model` y pueden dar vueltas por sus tools (cada uno las
-    suyas); los demás responden un texto fijo.
+    suyas); contacto arma el botón de WhatsApp y fuera de tema responde un texto fijo.
     Los textos y el prompt llegan desde behavior-agent/ (ver app/assistant/behavior); el grafo no tiene texto propio.
     """
     messages = behavior.policy.messages
@@ -66,6 +68,15 @@ def build_graph(
         build_recommendation_prompt(behavior),
         build_recommendation_tools(behavior, search, products),
     )
+
+    # Sin número de WhatsApp el camino responde que no puede derivar, igual que un texto fijo.
+    contact_node = (
+        ContactNode(contact, messages.contact_reply, messages.contact_status)
+        if contact is not None
+        else PlaceholderNode(messages.contact_unavailable)
+    )
+    builder.add_node(REPLY_NODES[Intent.CONTACT], contact_node)
+    builder.add_edge(REPLY_NODES[Intent.CONTACT], END)
 
     for intent, text in messages.placeholder_replies.items():
         builder.add_node(REPLY_NODES[intent], PlaceholderNode(text))

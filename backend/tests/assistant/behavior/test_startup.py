@@ -11,6 +11,7 @@ def test_create_app_fails_when_a_behavior_file_is_broken(tmp_path, monkeypatch):
     (tmp_path / "classifier-prompt.md").write_text("Clasificas mensajes.", encoding="utf-8")
     (tmp_path / "sql-prompt.md").write_text("Escribes SQL.", encoding="utf-8")
     (tmp_path / "recommendation-prompt.md").write_text("Recomiendas.", encoding="utf-8")
+    (tmp_path / "contact-prompt.md").write_text("Resumes.", encoding="utf-8")
     (tmp_path / "policy.yaml").write_text(
         ("version: 1\nlimits:\n  max_message_chars: 10\nclave_rara: 1\n"),
         encoding="utf-8",

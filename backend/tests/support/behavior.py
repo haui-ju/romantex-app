@@ -9,6 +9,10 @@ def messages() -> Messages:
         understanding_status="Pensando…",
         querying_status="Consultando…",
         searching_status="Buscando…",
+        contact_status="Preparando…",
+        contact_reply="Te paso con un asesor.",
+        contact_button="Hablar con un asesor",
+        contact_unavailable="No puedo derivar ahora.",
         placeholder_replies={intent: f"Respuesta de {intent.value}" for intent in PLACEHOLDER_INTENTS},
     )
 
@@ -35,6 +39,7 @@ def behavior(version: int = 1) -> Behavior:
         classifier_prompt="Clasificas mensajes.",
         sql_prompt="Escribes SQL.",
         recommendation_prompt="Recomiendas telas.",
+        contact_prompt="Resumes consultas.",
         actions=actions(),
         policy=Policy(version=version, limits=Limits(max_message_chars=10), messages=messages()),
     )

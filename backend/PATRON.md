@@ -31,6 +31,7 @@ app/
 │   ├── sql/                # SQL seguro sin IA: validator, executor y línea de comandos
 │   ├── search/             # búsqueda híbrida en las fichas: repository (SQL), service y línea de comandos
 │   ├── products/           # variantes por sku para tarjetas y tabla: repository (SQL), service y factory
+│   ├── contact/            # derivar a un asesor: resumen de la consulta (summarizer), enlace de WhatsApp (link) y service
 │   └── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
 db/                         # SQL de la estructura (NN-*.sql) y semilla del diccionario (seed/)
@@ -71,7 +72,7 @@ Cada paquete de `assistant/` es una caja: se usa sin saber cómo está hecha.
 2. **Las dependencias van en un solo sentido:**
 
 ```
-agent → tools → classifier · catalog → sql · search · products · behavior → llm · progress · intent
+agent → tools → classifier · catalog → sql · search · products · contact · behavior → llm · progress · intent
 ```
 
 3. **Una pieza es un archivo** y pasa a carpeta solo cuando crece.
@@ -90,6 +91,7 @@ agent → tools → classifier · catalog → sql · search · products · behav
 | `sql` | `validate`, `execute`, `ValidatedSql`, `QueryResult` y sus errores |
 | `search` | `build_search`, `SearchService`, `SearchFilters`, `FabricMatch` |
 | `products` | `build_products`, `ProductService`, `ProductCard`, `Comparison` |
+| `contact` | `build_contact`, `ContactService`, `ContactLink`, `ContactSummary` |
 | `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
 
 ## Dónde nace cada pieza
@@ -112,6 +114,7 @@ agent → tools → classifier · catalog → sql · search · products · behav
 | `tools/search_fabrics.py` y el camino `recommendation` (ciclo propio, prompt propio) | B19 |
 | `assistant/products/`, `tools/show_product_cards.py`, `tools/show_comparison_table.py` y el botón con `accion` | B20 |
 | Una tool por archivo, `tools/base.py`, `catalog/` fuera de `tools/` y `agent/nodes/cycle.py` | `ordenar-tools-nodos` |
+| `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |

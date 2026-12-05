@@ -86,3 +86,16 @@ def test_the_catalog_variables_are_optional_and_hide_the_password(monkeypatch):
     assert (empty.sql_model, empty.embedding_model, empty.app_database_url.get_secret_value()) == ("", "", "")
     monkeypatch.setenv("DATABASE_URL_APP", "postgresql://app:clave-secreta@host/base")
     assert "clave-secreta" not in repr(ServerSettings(_env_file=None))  # type: ignore[call-arg]
+
+
+def test_the_whatsapp_number_is_empty_by_default_and_accepts_digits(monkeypatch):
+    assert ServerSettings(_env_file=None).whatsapp_number == ""  # type: ignore[call-arg]
+    monkeypatch.setenv("WHATSAPP_NUMBER", "51999888777")
+    assert load_settings().whatsapp_number == "51999888777"
+
+
+@pytest.mark.parametrize("value", ["+51 999 888 777", "51-999", "1234567", "1" * 16, "abc"])
+def test_an_invalid_whatsapp_number_names_the_variable(monkeypatch, value):
+    monkeypatch.setenv("WHATSAPP_NUMBER", value)
+    with pytest.raises(InvalidSettings, match="WHATSAPP_NUMBER"):
+        load_settings()

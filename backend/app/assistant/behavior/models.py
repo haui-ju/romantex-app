@@ -7,7 +7,7 @@ from .actions import ActionDefinition
 from .definition import Definition
 
 # Los caminos que todavía no tienen contenido propio; cada change posterior saca el suyo.
-PLACEHOLDER_INTENTS = (Intent.CONTACT, Intent.OFF_TOPIC)
+PLACEHOLDER_INTENTS = (Intent.OFF_TOPIC,)
 
 
 class Limits(Definition):
@@ -20,6 +20,11 @@ class Messages(Definition):
     querying_status: str = Field(min_length=1)
     # Avance que se ve mientras se buscan fichas para recomendar.
     searching_status: str = Field(min_length=1)
+    # Camino de contacto: aviso, texto antes del botón, texto del botón y respuesta si no hay número de WhatsApp.
+    contact_status: str = Field(min_length=1)
+    contact_reply: str = Field(min_length=1)
+    contact_button: str = Field(min_length=1)
+    contact_unavailable: str = Field(min_length=1)
     # Lo que responden los caminos de PLACEHOLDER_INTENTS.
     placeholder_replies: dict[Intent, Annotated[str, Field(min_length=1)]]
 
@@ -50,5 +55,6 @@ class Behavior(Definition):
     classifier_prompt: str = Field(min_length=1)
     sql_prompt: str = Field(min_length=1)
     recommendation_prompt: str = Field(min_length=1)
+    contact_prompt: str = Field(min_length=1)
     policy: Policy
     actions: list[ActionDefinition]

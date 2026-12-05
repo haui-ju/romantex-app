@@ -37,6 +37,9 @@ class ServerSettings(BaseSettings):
     # Modelo falso solo para pruebas automáticas y ensayos de carga: nunca encendido en el uso normal.
     fake_llm: bool = Field(default=False, alias="FAKE_LLM")
 
+    # Número de WhatsApp del asesor: solo dígitos con código de país y sin «+» (formato de wa.me). Vacío: sin derivar.
+    whatsapp_number: str = Field(default="", alias="WHATSAPP_NUMBER", pattern=r"^(\d{8,15})?$")
+
     # Conexión de solo lectura con la que se ejecuta el SQL del asistente; lleva contraseña.
     sql_reader_database_url: SecretStr = Field(default=SecretStr(""), alias="DATABASE_URL_SQL_LECTOR")
 

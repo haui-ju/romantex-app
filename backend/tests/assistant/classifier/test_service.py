@@ -53,6 +53,7 @@ def _behavior() -> Behavior:
             "classifier_prompt": PROMPT,
             "sql_prompt": PROMPT,
             "recommendation_prompt": PROMPT,
+            "contact_prompt": PROMPT,
             "policy": {
                 "version": 1,
                 "limits": {"max_message_chars": 10},

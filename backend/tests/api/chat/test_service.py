@@ -11,6 +11,7 @@ from app.api.contract.events import DONE
 from app.assistant.agent.graph import MAX_TOOL_ROUNDS, REPLY_NODES, build_graph
 from app.assistant.behavior.actions import ActionDefinition, ActionParam
 from app.assistant.classifier.service import Classifier
+from app.assistant.contact import ContactLink
 from app.assistant.intent import Intent
 
 from ...assistant.catalog.fakes import service as catalog_service
@@ -53,7 +54,7 @@ async def test_streams_status_then_the_reply_of_the_chosen_path():
     ]
     assert decoded[0]["messageId"].startswith("msg_")
     assert decoded[2] == {"type": "data-status", "data": {"etiqueta": "Pensando…"}, "transient": True}
-    assert decoded[4]["delta"] == "Respuesta de contacto"
+    assert decoded[4]["delta"] == "No puedo derivar ahora."
     assert decoded[3]["id"] == decoded[4]["id"] == decoded[5]["id"]
     assert decoded[-1]["finishReason"] == "stop"
 
@@ -234,3 +235,32 @@ async def test_a_frontend_action_button_reaches_the_client_with_its_method_and_p
     assert part["data"]["botones"] == [
         {"etiqueta": "Ver detalle", "accion": {"nombre": "ver_detalle", "parametros": {"sku": "A"}}}
     ]
+
+
+class FixedContact:
+    async def link_for(self, message: str) -> ContactLink:
+        return ContactLink(label="Hablar con un asesor", url="https://wa.me/519?text=hola", reason="Cotización")
+
+
+async def test_the_contact_button_comes_after_the_text_and_before_the_buttons():
+    classifier = Classifier(StructuredFakeModel(reply={"intent": "contacto"}), "prompt")
+    graph = build_graph(classifier, model(says("x")), behavior(), contact=FixedContact())  # type: ignore[arg-type]
+    decoded = await _decode(ChatService(graph, POLICY_ERROR))
+    types = [event["type"] for event in decoded]
+    assert types[-3:] == ["data-contact", "finish-step", "finish"]
+    assert types.index("text-end") < types.index("data-contact")
+    (part,) = [event for event in decoded if event["type"] == "data-contact"]
+    assert part["data"] == {
+        "etiqueta": "Hablar con un asesor",
+        "url": "https://wa.me/519?text=hola",
+        "motivo": "Cotización",
+    }
+    assert [e["data"]["etiqueta"] for e in decoded if e["type"] == "data-status"] == ["Pensando…", "Preparando…"]
+    assert [e["delta"] for e in decoded if e["type"] == "text-delta"] == ["Te paso con un asesor."]
+
+
+async def test_without_a_contact_service_the_path_answers_it_cannot_refer_and_sends_no_button():
+    decoded = await _decode(_service({"intent": "contacto"}))
+    types = {event["type"] for event in decoded}
+    assert "data-contact" not in types
+    assert [e["delta"] for e in decoded if e["type"] == "text-delta"] == ["No puedo derivar ahora."]

@@ -13,6 +13,7 @@ from app.assistant.agent.graph import (
     TOOLS_NODE,
     build_graph,
 )
+from app.assistant.contact import ContactLink
 from app.assistant.intent import Intent
 from app.assistant.progress import Progress
 
@@ -49,7 +50,12 @@ async def test_each_intent_takes_only_its_own_path(intent):
     updates = [update async for update in run(graph_for(Scripted(intent)))]
     assert [next(iter(update)) for update in updates] == [CLASSIFY_NODE, REPLY_NODES[intent]]
     writes = intent in (Intent.DATA_QUERY, Intent.RECOMMENDATION)
-    expected = "Redactado" if writes else f"Respuesta de {intent.value}"
+    # Sin servicio de contacto, ese camino responde que no puede derivar.
+    expected = (
+        "Redactado"
+        if writes
+        else ("No puedo derivar ahora." if intent is Intent.CONTACT else "Respuesta de fuera_de_tema")
+    )
     assert updates[-1][REPLY_NODES[intent]]["messages"][0].content == expected
 
 
@@ -161,3 +167,36 @@ async def test_the_tools_node_is_the_only_extra_node():
         RECOMMENDATION_TOOLS_NODE,
         "__end__",
     }
+
+
+class FixedContact:
+    """Servicio de contacto sin modelo: devuelve siempre el mismo botón y guarda lo que le preguntan."""
+
+    def __init__(self) -> None:
+        self.seen: list[str] = []
+
+    async def link_for(self, message: str) -> ContactLink:
+        self.seen.append(message)
+        return ContactLink(label="Hablar con un asesor", url="https://wa.me/519?text=hola", reason="Motivo")
+
+
+async def test_the_contact_path_emits_the_button_and_the_fixed_text_without_calling_the_answer_model():
+    contact = FixedContact()
+    answer_model = model(says("no debe usarse"))
+    graph = build_graph(Scripted(Intent.CONTACT), answer_model, behavior(), contact=contact)  # type: ignore[arg-type]
+    custom: list = []
+    final: dict = {}
+    async for mode, payload in graph.astream(
+        {"messages": [HumanMessage("cotizame 200 m")]}, stream_mode=["custom", "values"]
+    ):
+        if mode == "custom":
+            custom.append(payload)
+        else:
+            final = payload  # type: ignore[assignment]
+    assert custom == [
+        Progress(label="Pensando…"),
+        Progress(label="Preparando…"),
+        ContactLink(label="Hablar con un asesor", url="https://wa.me/519?text=hola", reason="Motivo"),
+    ]
+    assert final["messages"][-1].content == "Te paso con un asesor." and contact.seen == ["cotizame 200 m"]
+    assert answer_model.seen == []

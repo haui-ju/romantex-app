@@ -11,6 +11,7 @@ def behavior(rules: list[str]) -> Behavior:
             "classifier_prompt": "Clasificas mensajes.",
             "sql_prompt": "Clasificas mensajes.",
             "recommendation_prompt": "Recomiendas telas.",
+            "contact_prompt": "Resumes consultas.",
             "policy": {
                 "version": 1,
                 "limits": {"max_message_chars": 10},

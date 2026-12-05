@@ -4,6 +4,7 @@ from ...common.settings import ServerSettings
 from ..behavior import Behavior
 from ..catalog import build_catalog
 from ..classifier import build_classifier
+from ..contact import build_contact
 from ..intent import Intent
 from ..llm import build_chat_model
 from ..products import build_products
@@ -28,6 +29,13 @@ def build_agent(settings: ServerSettings, behavior: Behavior) -> CompiledStateGr
     model = build_chat_model(settings)
     if classifier is None or model is None:
         return None
+    messages = behavior.policy.messages
     return build_graph(
-        classifier, model, behavior, build_catalog(settings, behavior), build_search(settings), build_products(settings)
+        classifier,
+        model,
+        behavior,
+        build_catalog(settings, behavior),
+        build_search(settings),
+        build_products(settings),
+        build_contact(settings, model, behavior.contact_prompt, messages.contact_button),
     )

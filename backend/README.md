@@ -67,6 +67,7 @@ Tras editar: subir `version` en `policy.yaml` y reiniciar el servidor.
 | `classifier-prompt.md` | Cómo decide la intención |
 | `sql-prompt.md` | Cómo escribe el SQL |
 | `recommendation-prompt.md` | Cómo recomienda telas con las fichas |
+| `contact-prompt.md` | Cómo resume la consulta para el asesor (el número va en `WHATSAPP_NUMBER`) |
 | `actions.yaml` | Botones permitidos |
 | `policy.yaml` | Límites, reglas y textos fijos |
 

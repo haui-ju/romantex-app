@@ -43,3 +43,8 @@ actions:
       - name: fabric
         type: text
         description: El nombre de la tela, para el texto del botón
+
+  - id: contact_advisor
+    label: Hablar con un asesor
+    prompt: Quiero hablar con un asesor
+    when: Cuando el cliente quiere cotizar, comprar, hacer un pedido o necesita algo que no puedes resolver tú.

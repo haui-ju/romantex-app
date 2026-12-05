@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph.state import CompiledStateGraph
 
 from ...assistant.agent import REPLY_NODES, TOOLS_NODE
+from ...assistant.contact import ContactLink
 from ...assistant.products import Comparison, ProductCard
 from ...assistant.progress import Progress
 from ...assistant.tools import SHOW_ACTIONS, SHOW_COMPARISON_TABLE, SHOW_PRODUCT_CARDS, ActionButton
@@ -30,6 +31,8 @@ from ..contract.parts import (
     ComparisonRow,
     ComparisonTableData,
     ComparisonTablePart,
+    ContactData,
+    ContactPart,
     Product,
     ProductCardsData,
     ProductCardsPart,
@@ -88,7 +91,7 @@ class ChatService:
         # Texto genérico de policy.yaml: el detalle del proveedor va al log, no al cliente.
         self._model_error_message = model_error_message
 
-    async def _run(self, message: str) -> AsyncIterator[Progress | str | Artifact]:
+    async def _run(self, message: str) -> AsyncIterator[Progress | ContactLink | str | Artifact]:
         """Avisos de avance, trozos de la respuesta y botones pedidos, en el orden en que salen del grafo."""
         stream = self._agent.astream({"messages": [HumanMessage(message)]}, stream_mode=["custom", "messages"])
         # LangGraph tipa cada elemento como unión de modos: con una lista de modos es la tupla (modo, contenido).
@@ -115,10 +118,14 @@ class ChatService:
         buttons: list[ActionButton] = []
         cards: list[ProductCard] = []
         table: Comparison | None = None
+        contact: ContactLink | None = None
         try:
             async for item in self._run(message):
                 if isinstance(item, Progress):
                     yield to_sse(StatusPart(data=StatusData(etiqueta=item.label)))
+                    continue
+                if isinstance(item, ContactLink):
+                    contact = item  # el nodo de contacto lo emite una sola vez
                     continue
                 if isinstance(item, Comparison):
                     table = item  # la última tabla pedida reemplaza a las anteriores
@@ -146,6 +153,10 @@ class ChatService:
                 yield to_sse(_cards_part(cards))
             if table is not None:
                 yield to_sse(_table_part(table))
+            if contact is not None:
+                yield to_sse(
+                    ContactPart(data=ContactData(etiqueta=contact.label, url=contact.url, motivo=contact.reason))
+                )
             if buttons:
                 yield to_sse(_actions_part(buttons))
             reason = "stop"

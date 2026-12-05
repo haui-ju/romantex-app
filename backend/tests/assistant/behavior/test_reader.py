@@ -17,8 +17,11 @@ messages:
   understanding_status: Pensando…
   querying_status: Consultando…
   searching_status: Buscando…
+  contact_status: Preparando…
+  contact_reply: Te paso con un asesor.
+  contact_button: Hablar con un asesor
+  contact_unavailable: No puedo derivar ahora.
   placeholder_replies:
-    contacto: Contacto.
     fuera_de_tema: Fuera.
 """
 
@@ -44,7 +47,10 @@ def write(
     actions: str | None = VALID_ACTIONS,
     sql: str | None = "Escribes SQL.",
     recommendation: str | None = "Recomiendas telas.",
+    contact: str | None = "Resumes consultas.",
 ) -> Path:
+    if contact is not None:
+        (directory / "contact-prompt.md").write_text(contact, encoding="utf-8")
     if recommendation is not None:
         (directory / "recommendation-prompt.md").write_text(recommendation, encoding="utf-8")
     if sql is not None:
@@ -155,8 +161,18 @@ def test_version_is_required(tmp_path):
     ("old", "new", "problem"),
     [
         ("  understanding_status: Pensando…\n", "", r"messages\.understanding_status: falta este campo"),
-        ("    contacto: Contacto.\n", "", r"messages\.placeholder_replies: falta la respuesta de: contacto"),
-        ("contacto: Contacto.", "contacto: ''", r"messages\.placeholder_replies\.contacto: no puede estar vacío"),
+        (
+            "  placeholder_replies:\n    fuera_de_tema: Fuera.\n",
+            "  placeholder_replies: {}\n",
+            r"messages\.placeholder_replies: falta la respuesta de: fuera_de_tema",
+        ),
+        (
+            "fuera_de_tema: Fuera.",
+            "fuera_de_tema: ''",
+            r"messages\.placeholder_replies\.fuera_de_tema: no puede estar vacío",
+        ),
+        ("  contact_button: Hablar con un asesor\n", "", r"messages\.contact_button: falta este campo"),
+        ("  contact_unavailable: No puedo derivar ahora.\n", "", r"messages\.contact_unavailable: falta este campo"),
         (
             "    fuera_de_tema: Fuera.\n",
             "    fuera_de_tema: Fuera.\n    venta: x\n",
@@ -171,7 +187,7 @@ def test_the_router_texts_are_required(tmp_path, old, new, problem):
 
 
 def test_a_fixed_reply_for_a_path_that_already_writes_is_rejected(tmp_path):
-    policy = VALID_POLICY.replace("    contacto: Contacto.\n", "    contacto: Contacto.\n    consulta: x\n")
+    policy = VALID_POLICY.replace("    fuera_de_tema: Fuera.\n", "    fuera_de_tema: Fuera.\n    consulta: x\n")
     with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*placeholder_replies: no admite respuesta fija: consulta"):
         load_behavior(write(tmp_path, policy=policy))
 
@@ -194,9 +210,24 @@ def test_the_recommendation_prompt_is_required(tmp_path, recommendation, problem
 
 
 def test_a_fixed_reply_for_recommendation_is_rejected(tmp_path):
-    policy = VALID_POLICY.replace("    contacto: Contacto.\n", "    contacto: Contacto.\n    recomendacion: x\n")
+    policy = VALID_POLICY.replace("    fuera_de_tema: Fuera.\n", "    fuera_de_tema: Fuera.\n    recomendacion: x\n")
     with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*no admite respuesta fija: recomendacion"):
         load_behavior(write(tmp_path, policy=policy))
+
+
+def test_a_fixed_reply_for_contact_is_rejected(tmp_path):
+    policy = VALID_POLICY.replace("    fuera_de_tema: Fuera.\n", "    fuera_de_tema: Fuera.\n    contacto: x\n")
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*no admite respuesta fija: contacto"):
+        load_behavior(write(tmp_path, policy=policy))
+
+
+@pytest.mark.parametrize(
+    ("contact", "problem"),
+    [(None, "Falta contact-prompt.md"), ("<!-- nota -->", "contact-prompt.md está vacío")],
+)
+def test_the_contact_prompt_is_required(tmp_path, contact, problem):
+    with pytest.raises(InvalidBehavior, match=problem):
+        load_behavior(write(tmp_path, contact=contact))
 
 
 def test_the_searching_status_is_required(tmp_path):
@@ -249,6 +280,7 @@ def test_the_real_files_are_valid():
         "convert_to_yards": [("meters", "number")],
         "compare_fabrics": [("fabrics", "text")],
         "show_detail": [("sku", "text"), ("fabric", "text")],
+        "contact_advisor": [],
     }
     detail = next(action for action in behavior.actions if action.id == "show_detail")
     assert detail.frontend_action == "ver_detalle" and detail.prompt is None
