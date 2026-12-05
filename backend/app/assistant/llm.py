@@ -5,7 +5,7 @@ from typing import Any
 from langchain_core.language_models import BaseChatModel
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.runnables import Runnable
-from langchain_openai import ChatOpenAI
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from ..common.settings import ServerSettings
 
@@ -52,3 +52,11 @@ def build_router_model(settings: ServerSettings) -> BaseChatModel | None:
         logger.info("FAKE_LLM está encendido: no se construye el clasificador de intención")
         return None
     return _build_openai_model(settings, "ROUTER_MODEL", settings.router_model)
+
+
+def build_embeddings(settings: ServerSettings) -> OpenAIEmbeddings:
+    """El mismo modelo de embeddings con el que `reembed` vectorizó el diccionario y las fichas."""
+    # Sin check_embedding_ctx_length la librería no descarga un tokenizador para textos que son cortos.
+    return OpenAIEmbeddings(
+        model=settings.embedding_model, api_key=settings.openai_api_key, check_embedding_ctx_length=False
+    )

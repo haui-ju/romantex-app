@@ -33,6 +33,7 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"me
 | `app.assistant.sql "SELECT nombre FROM negocio.telas"` | Probar el SQL seguro | No |
 | `app.assistant.tools.catalog "¿Qué telas rojas tienen?"` | Pregunta → SQL → filas | Sí |
 | `app.assistant.tools.catalog.evaluation` | Acierto del texto a SQL | Sí |
+| `app.assistant.search "sofá con gatos"` | Buscar en las fichas. Filtros: `--mascotas --exterior --antimanchas --repele-agua --uso cortinas --familia rojo --precio-max 60 --limite 3` | Sí |
 
 ## Base de datos
 

@@ -29,6 +29,7 @@ app/
 │   ├── tools/              # lo que el modelo puede pedir: registry, units, actions
 │   │   └── catalog/        # tool de consulta: texto a SQL (dictionary, generator, service) y evaluation/
 │   ├── sql/                # SQL seguro sin IA: validator, executor y línea de comandos
+│   ├── search/             # búsqueda híbrida en las fichas: repository (SQL), service y línea de comandos
 │   └── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
 db/                         # SQL de la estructura (NN-*.sql) y semilla del diccionario (seed/)
@@ -69,7 +70,7 @@ Cada paquete de `assistant/` es una caja: se usa sin saber cómo está hecha.
 2. **Las dependencias van en un solo sentido:**
 
 ```
-agent → tools → classifier → sql · behavior → llm · progress · intent
+agent → tools → classifier → sql · search · behavior → llm · progress · intent
 ```
 
 3. **Una pieza es un archivo** y pasa a carpeta solo cuando crece.
@@ -83,6 +84,7 @@ agent → tools → classifier → sql · behavior → llm · progress · intent
 | `tools` | `build_tools`, `build_catalog`, `CatalogService`, `SHOW_ACTIONS`, `ActionButton` |
 | `tools/catalog` | `build_catalog`, `CatalogService`, `build_query_catalog` |
 | `sql` | `validate`, `execute`, `ValidatedSql`, `QueryResult` y sus errores |
+| `search` | `build_search`, `SearchService`, `SearchFilters`, `FabricMatch` |
 | `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
 
 ## Dónde nace cada pieza
@@ -101,6 +103,7 @@ agent → tools → classifier → sql · behavior → llm · progress · intent
 | `assistant/sql/` (validador y ejecutor de solo lectura) | B16 |
 | `assistant/tools/catalog/`, `behavior-agent/sql-prompt.md` y `evals/sql-cases.yaml` | B17 |
 | Cajas con puerta, `agent/nodes/`, `tools/catalog/`, `llm.py`, `progress.py`, `intent.py` | `reorganizar-en-cajas` |
+| `assistant/search/` (filtros, significado y palabras con RRF) | B18 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |

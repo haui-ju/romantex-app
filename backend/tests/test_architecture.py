@@ -9,7 +9,17 @@ from app.common.settings import BACKEND_DIR
 
 ASSISTANT = "app.assistant"
 # Un paquete o pieza solo importa los de un nivel menor.
-LEVELS = {"agent": 4, "tools": 3, "classifier": 2, "sql": 1, "behavior": 1, "llm": 0, "progress": 0, "intent": 0}
+LEVELS = {
+    "agent": 4,
+    "tools": 3,
+    "classifier": 2,
+    "search": 1,
+    "sql": 1,
+    "behavior": 1,
+    "llm": 0,
+    "progress": 0,
+    "intent": 0,
+}
 
 
 def _module_name(path) -> str:

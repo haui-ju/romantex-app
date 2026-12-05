@@ -17,3 +17,8 @@ class FakeEmbedder:
         self.calls += 1
         self.texts += len(texts)
         return [fake_vector(text) for text in texts]
+
+
+def unit_vector(position: int) -> list[float]:
+    """Dos iguales son idénticos y dos distintos, ortogonales: sirve para fijar el orden por significado."""
+    return [1.0 if index == position else 0.0 for index in range(DIMENSIONS)]

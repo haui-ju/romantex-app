@@ -1,10 +1,11 @@
 import logging
 from functools import partial
 
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_openai import ChatOpenAI
 
 from ....common.settings import ServerSettings
 from ...behavior import Behavior
+from ...llm import build_embeddings
 from ...sql import execute
 from .dictionary import fetch_context
 from .generator import SqlGenerator
@@ -35,11 +36,7 @@ def build_catalog(settings: ServerSettings, behavior: Behavior) -> CatalogServic
     if missing:
         logger.warning("Sin consulta del catálogo: falta %s", ", ".join(missing))
         return None
-    # El mismo modelo de embeddings con el que se cargó el diccionario. Sin check_embedding_ctx_length se evita
-    # que la librería descargue un tokenizador para preguntas que son cortas.
-    embeddings = OpenAIEmbeddings(
-        model=settings.embedding_model, api_key=settings.openai_api_key, check_embedding_ctx_length=False
-    )
+    embeddings = build_embeddings(settings)
     model = ChatOpenAI(model=settings.sql_model, api_key=settings.openai_api_key)
     return CatalogService(
         embed=embeddings.aembed_query,
