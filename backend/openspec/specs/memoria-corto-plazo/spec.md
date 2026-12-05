@@ -17,11 +17,15 @@ Con `DATABASE_URL_APP` configurado y sin `FAKE_LLM`, el agente SHALL guardar el 
 - **THEN** cada mensaje parte vacío y el servidor arranca
 
 ### Requirement: Al modelo solo se le envían los últimos mensajes
-El estado SHALL conservar todos los mensajes, pero el modelo SHALL recibir como máximo los últimos `limits.history_messages` de la política, empezando siempre en un mensaje del cliente, sin dejar un resultado de tool sin su petición.
+El estado SHALL conservar todos los mensajes. El modelo SHALL recibir siempre entero el turno en curso (desde el último mensaje del cliente) y, de lo anterior, solo lo que quepa hasta `limits.history_messages`, empezando en un mensaje del cliente, sin dejar un resultado de tool sin su petición.
 
 #### Scenario: Historial largo
 - **WHEN** el estado tiene más mensajes que el máximo
 - **THEN** el modelo recibe el prompt del sistema y a lo sumo ese número de mensajes, el primero del cliente
+
+#### Scenario: Turno más largo que el máximo
+- **WHEN** el turno en curso tiene más mensajes que el máximo
+- **THEN** el modelo recibe el turno completo, con el mensaje del cliente, y nada anterior
 
 ### Requirement: Preferencias del cliente en el estado
 Tras responder una consulta o una recomendación, un nodo `learn` SHALL extraer del mensaje del cliente las preferencias que declare sobre sí mismo y SHALL sumarlas a `preferences` en el estado, sin repetidos, con a lo sumo 10 y de hasta 80 caracteres cada una, sin saltos de línea. Si la extracción falla, el flujo SHALL terminar igual y la falla SHALL registrarse. Los caminos de contacto y fuera de tema, y los mensajes moderados, no ejecutan `learn`.

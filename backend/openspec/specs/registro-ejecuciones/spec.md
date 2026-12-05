@@ -25,8 +25,12 @@ Con `DATABASE_URL_APP` configurado, cuando `POST /chat` guarda el mensaje del as
 - **THEN** la fila tiene intención `fuera_de_tema`, sin SQL, sin telas y con los milisegundos medidos
 
 #### Scenario: Respuesta fallida
-- **WHEN** el agente falla a mitad de la respuesta
-- **THEN** no se guarda ninguna fila, porque no hay mensaje del asistente al que enlazarla
+- **WHEN** el agente falla después de clasificar el mensaje
+- **THEN** la fila enlazada al mensaje del asistente lleva la intención y en `error` el tipo del error, sin su texto
+
+#### Scenario: Falla antes de clasificar
+- **WHEN** falla la clasificación
+- **THEN** no hay fila, porque `intencion` es obligatoria; quedan el historial, el log y las métricas
 
 ### Requirement: SQL generado y reintentos
 Si la petición consultó el catálogo, la fila SHALL guardar el último SQL que se generó, `sql_ok` verdadero si ese SQL devolvió un resultado y falso si se agotaron los intentos, y `reintentos` igual a los intentos adicionales al primero (0 a 2). Si no hubo consulta, `sql_generado` y `sql_ok` SHALL quedar en NULL y `reintentos` en 0. Cuando hubo varias consultas en la petición se guarda la última.

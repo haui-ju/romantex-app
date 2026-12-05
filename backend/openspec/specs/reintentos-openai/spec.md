@@ -24,7 +24,7 @@ La moderación de la entrada SHALL NOT reintentar: si falla, el mensaje pasa com
 - **THEN** el mensaje sigue su camino sin esperar reintentos
 
 ### Requirement: Salida a un asesor cuando la respuesta falla
-Si la respuesta falla y hay `WHATSAPP_NUMBER`, el flujo SHALL entregar antes de terminar la parte `data-contact` con el botón de WhatsApp armado con el mensaje del cliente, sin llamar a ningún modelo. Sin número, SHALL terminar solo con el error. La respuesta fallida SHALL seguir sin guardarse en el historial.
+Si la respuesta falla y hay `WHATSAPP_NUMBER`, el flujo SHALL entregar antes de terminar la parte `data-contact` con el botón de WhatsApp armado con el mensaje del cliente, sin llamar a ningún modelo. Sin número, SHALL terminar solo con el error. El botón SHALL NOT guardarse en el historial.
 
 #### Scenario: Respuesta fallida con número configurado
 - **WHEN** el agente falla tras los reintentos

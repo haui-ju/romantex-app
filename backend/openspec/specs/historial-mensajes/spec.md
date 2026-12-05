@@ -6,7 +6,7 @@ TBD - created by archiving change historial-mensajes. Update Purpose after archi
 ## Requirements
 
 ### Requirement: Guardar el mensaje del cliente y la respuesta
-Con `DATABASE_URL_APP` configurado, `POST /chat` SHALL guardar en `chat.mensajes` (conversación 1) el mensaje del cliente con rol `usuario` y una parte de texto, antes de ejecutar el agente. Al terminar la respuesta sin error SHALL guardar un mensaje con rol `asistente` cuyas partes sean, en el orden en que se muestran, el texto (si lo hay), las tarjetas, la tabla, el contacto y los botones. Los avisos de avance SHALL no guardarse. Si la respuesta falla, SHALL no guardarse ninguna respuesta.
+Con `DATABASE_URL_APP` configurado, `POST /chat` SHALL guardar en `chat.mensajes` (conversación 1) el mensaje del cliente antes de ejecutar el agente, y al terminar un mensaje `asistente` con las partes en el orden en que se muestran, sin avisos de avance. Si la respuesta falla, el mensaje `asistente` SHALL llevar el texto que alcanzó a salir y el mensaje de error de la política.
 
 #### Scenario: Respuesta con tarjetas
 - **WHEN** el cliente pregunta y el asistente responde con texto, tarjetas y botones
@@ -14,7 +14,7 @@ Con `DATABASE_URL_APP` configurado, `POST /chat` SHALL guardar en `chat.mensajes
 
 #### Scenario: Respuesta fallida
 - **WHEN** el agente falla a mitad de la respuesta
-- **THEN** queda el mensaje del cliente y ninguno del asistente
+- **THEN** queda el mensaje del cliente y uno del asistente con el texto parcial y el mensaje de error
 
 #### Scenario: Mensaje rechazado
 - **WHEN** la moderación o el clasificador rechazan el mensaje
