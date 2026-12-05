@@ -11,7 +11,7 @@ from ..memory import PreferenceStore
 from ..moderation import ModerationService
 from ..products import ProductService
 from ..search import SearchService
-from ..tools import build_query_tools, build_recommendation_tools
+from ..tools import QUERY_CATALOG, build_query_tools, build_recommendation_tools
 from .nodes import (
     MAX_ROUNDS,
     ClassifyNode,
@@ -132,6 +132,7 @@ def build_graph(
         build_query_tools(behavior, catalog, products),
         history_messages,
         after_reply,
+        lookup_first=QUERY_CATALOG,
     )
     node_tool_cycle(
         builder,

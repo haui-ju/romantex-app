@@ -30,7 +30,7 @@ actions:
     params:
       - name: fabrics
         type: text
-        description: Nombres de las telas, separados por comas
+        description: Nombres de dos a cuatro telas, separados por comas
 
   - id: show_detail
     label: "Ver detalle de {fabric}"

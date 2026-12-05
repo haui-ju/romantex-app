@@ -17,7 +17,9 @@ class ContactSummarizer:
     def chain(self) -> Runnable:
         """El modelo con salida estructurada, marcado para que LangGraph no transmita su JSON como respuesta."""
         # Se enlaza aquí y no al construir: un modelo sin salida estructurada (el falso) no debe impedir arrancar.
-        return self._model.with_structured_output(ContactSummary).with_config(tags=[NO_STREAM_TAG])
+        return self._model.with_structured_output(ContactSummary, method="function_calling").with_config(
+            tags=[NO_STREAM_TAG]
+        )
 
     async def summarize(self, message: str) -> ContactSummary:
         result = await self.chain().ainvoke([SystemMessage(self._system_prompt), HumanMessage(message)])

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator, Callable, Mapping
@@ -126,8 +127,11 @@ class ChatService:
         executions: SaveExecution | None = None,
         pricing: Mapping[str, ModelPrice] | None = None,
         contact_fallback: Callable[[str], ContactLink] | None = None,
+        turn: asyncio.Lock | None = None,
     ) -> None:
         self._agent = agent
+        # Hay una sola conversación: dos turnos a la vez mezclarían sus pedidos de tools en la memoria.
+        self._turn = turn or asyncio.Lock()
         self._history = history
         self._executions = executions
         self._pricing = pricing or {}
@@ -187,6 +191,12 @@ class ChatService:
             logger.warning("no se pudo guardar la ejecución (%s)", type(error).__name__)
 
     async def stream_events(self, message: str) -> AsyncIterator[str]:
+        """La respuesta como eventos SSE; espera su turno si todavía se está respondiendo otro mensaje."""
+        async with self._turn:
+            async for event in self._answer(message):
+                yield event
+
+    async def _answer(self, message: str) -> AsyncIterator[str]:
         started = time.perf_counter()
         recorder = RunRecorder()
         trace = Trace(started)
@@ -226,6 +236,9 @@ class ChatService:
                 reply_node = reply_node or item.node
                 written.append(item.text)
                 yield to_sse(TextDeltaEvent(id=text_id, delta=item.text))
+        except (asyncio.CancelledError, GeneratorExit):
+            logger.warning("el cliente cortó la respuesta después del paso %s", trace.last_step)
+            raise
         except Exception as error:
             # El estado HTTP ya es 200: el fallo se avisa dentro del flujo y el detalle queda en el log.
             logger.exception("falló el agente después del paso %s (%s)", trace.last_step, type(error).__name__)

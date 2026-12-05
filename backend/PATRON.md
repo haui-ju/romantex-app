@@ -24,7 +24,7 @@ app/
 │   ├── llm.py              # crea los modelos y el modelo falso
 │   ├── progress.py         # aviso de avance
 │   ├── agent/              # el mapa: graph (solo conecta), state, factory, studio
-│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), budget, fixed_reply, moderate, recall, learn, cycle
+│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), budget, history, fixed_reply, moderate, recall, learn, cycle
 │   ├── classifier/         # decide la intención (service, models, línea de comandos, evaluation/)
 │   ├── catalog/            # texto a SQL (dictionary, generator, service), línea de comandos y evaluation/
 │   ├── tools/              # lo que el modelo puede pedir: una tool por archivo, registry.py las conecta
@@ -126,6 +126,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
 | `agent/nodes/budget.py` (cupo de tools), `api/chat/trace.py` (traza por paso) y el guardado de respuestas fallidas | `limite-rondas-tools` |
 | `assistant/memory/store.py`, `agent/nodes/recall.py` y las tablas del Store en el paso `checkpointer` | B28 |
+| `agent/nodes/history.py`, el turno único de `api/chat/` y la consulta obligada en la primera ronda | `backend-solido` |
 | `Dockerfile`, `.dockerignore` y `tests/test_container_files.py` (la imagen: dos etapas, sin root, `HEALTHCHECK`) | B27 |
 | `assistant/cache/`, `CachePolicy` en `policy.yaml`, `OPENAI_MAX_RETRIES` y `OPENAI_TIMEOUT_SECONDS`, `build_contact_fallback` y el botón de WhatsApp al fallar | B26 |
 | `assistant/telemetry/`, `api/executions/`, `common/request_context.py`, los logs JSON de `common/logging.py`, `LOG_FORMAT` y `pricing` de `policy.yaml` | B25 |

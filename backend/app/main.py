@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -53,6 +54,7 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
 
     app = FastAPI(title="Asistente ROMANTEX", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.behavior = behavior
+    app.state.chat_turn = asyncio.Lock()
 
     # El orden importa: el middleware agregado al último es el más externo. CORS va por dentro del registro de
     # peticiones para que las respuestas a OPTIONS (preflight) también queden en el log.

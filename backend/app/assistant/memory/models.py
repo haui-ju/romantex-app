@@ -16,7 +16,7 @@ class Preferences(BaseModel):
 
 def clean_preference(text: str) -> str:
     """Una sola línea y de largo acotado: lo que se guarda no puede ocupar el prompt ni partirlo en líneas."""
-    return " ".join(text.split())[:MAX_PREFERENCE_CHARS].strip()
+    return " ".join(text.split())[:MAX_PREFERENCE_CHARS].strip(" .")
 
 
 def merge_preferences(saved: list[str], found: list[str]) -> list[str]:

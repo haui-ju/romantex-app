@@ -7,8 +7,10 @@ from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
 
 from ...memory import describe_preferences
+from ...tools import INTERFACE_TOOLS
 from ..state import AgentState
 from .budget import MAX_DATA_ROUNDS, MAX_ROUNDS, available_tools, turn_usage
+from .history import well_formed
 
 logger = logging.getLogger("app.agent")
 
@@ -26,6 +28,7 @@ class ModelNode:
         tools: Sequence[BaseTool],
         system_prompt: str,
         history_messages: int = 10,
+        lookup_first: str | None = None,
     ) -> None:
         self._name = name
         self._model = model
@@ -33,9 +36,15 @@ class ModelNode:
         self._with_all_tools = model.bind_tools(self._tools)
         self._system_prompt = system_prompt
         self._history_messages = history_messages
+        # Con la tool `lookup_first` disponible, la primera llamada de cada mensaje está obligada a averiguar algo:
+        # así no se responde sobre el catálogo con lo que quedó en la conversación.
+        self._forced = None
+        if lookup_first in {tool.name for tool in self._tools}:
+            lookups = [tool for tool in self._tools if tool.name not in INTERFACE_TOOLS]
+            self._forced = model.bind_tools(lookups, tool_choice="required")
 
     async def __call__(self, state: AgentState) -> dict:
-        messages = state["messages"]
+        messages = well_formed(state["messages"])
         start = max((i for i, message in enumerate(messages) if message.type == "human"), default=0)
         earlier, turn = messages[:start], messages[start:]
         # Las preferencias son datos del cliente: van aparte, nunca dentro del prompt del sistema.
@@ -59,6 +68,9 @@ class ModelNode:
     def _bound(self, turn: Sequence[BaseMessage]) -> Runnable[LanguageModelInput, AIMessage]:
         """El modelo con las tools que quedan; sin ninguna, no puede pedirlas y tiene que redactar."""
         usage = turn_usage(turn)
+        if self._forced is not None and usage.rounds == 0:
+            logger.info("%s: llama al modelo; primera ronda, obligado a consultar", self._name)
+            return self._forced
         offered = available_tools(self._tools, usage)
         logger.info(
             "%s: llama al modelo; rondas de datos %d/%d, totales %d/%d; ofrece: %s",

@@ -28,11 +28,11 @@ El estado SHALL conservar todos los mensajes. El modelo SHALL recibir siempre en
 - **THEN** el modelo recibe el turno completo, con el mensaje del cliente, y nada anterior
 
 ### Requirement: Preferencias del cliente en el estado
-Tras responder una consulta o una recomendación, un nodo `learn` SHALL extraer del mensaje del cliente las preferencias que declare sobre sí mismo y SHALL sumarlas a `preferences` en el estado, sin repetidos, con a lo sumo 10 y de hasta 80 caracteres cada una, sin saltos de línea. Si la extracción falla, el flujo SHALL terminar igual y la falla SHALL registrarse. Los caminos de contacto y fuera de tema, y los mensajes moderados, no ejecutan `learn`.
+Tras responder una consulta o una recomendación, un nodo `learn` SHALL extraer del mensaje del cliente las preferencias que declare sobre sí mismo y SHALL sumarlas a las preferencias del cliente (que se conservan según `memoria-largo-plazo`), sin repetidos, con a lo sumo 10 y de hasta 80 caracteres cada una, sin saltos de línea. Si la extracción falla, el flujo SHALL terminar igual y la falla SHALL registrarse. Los caminos de contacto y fuera de tema, y los mensajes moderados, no ejecutan `learn`.
 
 #### Scenario: El cliente declara una preferencia
 - **WHEN** el cliente dice «tengo gatos» al pedir una tela para sofá
-- **THEN** `preferences` incluye una preferencia sobre los gatos y el mensaje siguiente la recibe
+- **THEN** queda una preferencia sobre los gatos y el mensaje siguiente la recibe
 
 #### Scenario: Falla la extracción
 - **WHEN** el modelo de extracción lanza un error

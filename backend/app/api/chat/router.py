@@ -29,6 +29,7 @@ def get_chat_service(request: Request, behavior: Annotated[Behavior, Depends(get
         request.app.state.executions,
         behavior.policy.pricing,
         request.app.state.contact_fallback,
+        request.app.state.chat_turn,
     )
 
 

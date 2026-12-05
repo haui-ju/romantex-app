@@ -9,7 +9,8 @@ from ..behavior import PLACEHOLDER, ActionDefinition, ActionParam
 logger = logging.getLogger("app.tools")
 
 SHOW_ACTIONS = "show_actions"
-MAX_PARAM_CHARS = 80
+# Cabe «comparar» con cuatro nombres de tela, el máximo de la tabla.
+MAX_PARAM_CHARS = 160
 
 
 class ActionButton(BaseModel):

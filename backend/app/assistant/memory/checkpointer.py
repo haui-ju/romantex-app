@@ -3,12 +3,14 @@ from typing import Any, NamedTuple
 
 from langchain_core.embeddings import Embeddings
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.store.postgres.aio import AsyncPostgresStore
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from ...common.database import EMBEDDING_DIMENSIONS, MEMORY_SCHEMAS, url_with_schema
 from ...common.settings import ServerSettings
+from ..intent import Intent
 from ..llm import build_embeddings
 from .store import TEXT_FIELD, PreferenceStore
 
@@ -43,7 +45,10 @@ class Memory:
         )
         await pool.open(wait=True, timeout=OPEN_TIMEOUT_SECONDS)
         self._pool = pool
-        return OpenedMemory(AsyncPostgresSaver(pool), self._preferences(pool))  # type: ignore[arg-type]
+        # Los tipos propios que viajan en el estado se declaran: LangGraph dejará de leer los que no lo estén.
+        serde = JsonPlusSerializer(allowed_msgpack_modules=[(Intent.__module__, Intent.__name__)])
+        saver = AsyncPostgresSaver(pool, serde=serde)  # type: ignore[arg-type]
+        return OpenedMemory(saver, self._preferences(pool))
 
     def _preferences(self, pool: AsyncConnectionPool[Any]) -> PreferenceStore | None:
         if self._embeddings is None:
