@@ -1,6 +1,6 @@
 from langgraph.graph import MessagesState
 
-from ..classifier.models import Intent
+from ..intent import Intent
 
 
 class AgentState(MessagesState):

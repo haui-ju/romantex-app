@@ -3,10 +3,10 @@ import pytest
 from pgvector import Vector
 from pgvector.psycopg import register_vector
 
-from app.assistant.text_to_sql.dictionary import MAX_EXAMPLES, fetch_context
-from app.assistant.text_to_sql.errors import CatalogUnavailable
+from app.assistant.tools.catalog.dictionary import MAX_EXAMPLES, fetch_context
+from app.assistant.tools.catalog.errors import CatalogUnavailable
 
-from ...support import database_env
+from ....support import database_env
 
 pytestmark = pytest.mark.anyio
 

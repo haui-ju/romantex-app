@@ -3,8 +3,8 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from ....common.settings import BACKEND_DIR
-from ....common.validation import describe_errors
+from .....common.settings import BACKEND_DIR
+from .....common.validation import describe_errors
 from .errors import InvalidSqlCases
 from .models import SqlCases
 

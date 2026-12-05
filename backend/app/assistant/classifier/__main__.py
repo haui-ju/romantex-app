@@ -7,8 +7,7 @@ import sys
 from ...common.errors import InvalidSettings
 from ...common.settings import load_settings
 from ...common.tracing import configure_tracing
-from ..behavior.errors import InvalidBehavior
-from ..behavior.reader import load_behavior
+from ..behavior import InvalidBehavior, load_behavior
 from .service import NOT_CONFIGURED, Classifier, build_classifier
 
 

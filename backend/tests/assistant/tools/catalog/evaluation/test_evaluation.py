@@ -2,10 +2,10 @@ import pytest
 
 from app.assistant.sql.errors import SqlExecutionError
 from app.assistant.sql.models import QueryResult
-from app.assistant.text_to_sql.evaluation import __main__ as cli
-from app.assistant.text_to_sql.evaluation.errors import InvalidSqlCases
-from app.assistant.text_to_sql.evaluation.models import SqlCase, SqlCases
-from app.assistant.text_to_sql.evaluation.service import evaluate, matches
+from app.assistant.tools.catalog.evaluation import __main__ as cli
+from app.assistant.tools.catalog.evaluation.errors import InvalidSqlCases
+from app.assistant.tools.catalog.evaluation.models import SqlCase, SqlCases
+from app.assistant.tools.catalog.evaluation.service import evaluate, matches
 from app.common.settings import ServerSettings
 
 from ..fakes import ROWS, service

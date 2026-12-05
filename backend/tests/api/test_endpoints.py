@@ -3,7 +3,7 @@ import logging
 
 import pytest
 
-from app.assistant.agent.model import FAKE_REPLY
+from app.assistant.llm import FAKE_REPLY
 
 SECRET_TEXT = "texto-privado-del-cliente"
 

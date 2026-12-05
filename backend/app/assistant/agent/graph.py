@@ -1,19 +1,12 @@
-from typing import Protocol
-
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage
-from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
-from ..behavior.models import Behavior
-from ..behavior.prompt import build_system_prompt
-from ..classifier.models import Intent
-from ..text_to_sql.service import CatalogService
-from ..tools.registry import build_tools
-from .data_query import DataQueryNode
-from .progress import Progress
+from ..behavior import Behavior, build_system_prompt
+from ..intent import Intent
+from ..tools import CatalogService, build_tools
+from .nodes import ClassifyNode, DataQueryNode, IntentClassifier, PlaceholderNode
 from .state import AgentState
 
 CLASSIFY_NODE = "classify"
@@ -32,20 +25,6 @@ MAX_TOOL_ROUNDS = 3
 RECURSION_LIMIT = 3 + 2 * MAX_TOOL_ROUNDS
 
 
-class IntentClassifier(Protocol):
-    async def classify(self, message: str) -> Intent: ...
-
-
-class _FixedReply:
-    """Nodo de relleno: responde siempre lo mismo hasta que su camino tenga contenido propio."""
-
-    def __init__(self, text: str) -> None:
-        self._text = text
-
-    async def __call__(self, state: AgentState) -> dict:
-        return {"messages": [AIMessage(self._text)]}
-
-
 def build_graph(
     classifier: IntentClassifier, model: BaseChatModel, behavior: Behavior, catalog: CatalogService | None = None
 ) -> CompiledStateGraph:
@@ -56,13 +35,8 @@ def build_graph(
     """
     messages = behavior.policy.messages
 
-    async def classify(state: AgentState) -> dict:
-        # El aviso sale antes de llamar al modelo: el cliente ve avance mientras espera.
-        get_stream_writer()(Progress(label=messages.understanding_status))
-        return {"intent": await classifier.classify(state["messages"][-1].text)}
-
     builder = StateGraph(AgentState)
-    builder.add_node(CLASSIFY_NODE, classify)
+    builder.add_node(CLASSIFY_NODE, ClassifyNode(classifier, messages.understanding_status))
     builder.add_edge(START, CLASSIFY_NODE)
     builder.add_conditional_edges(CLASSIFY_NODE, lambda state: REPLY_NODES[state["intent"]], list(REPLY_NODES.values()))
 
@@ -75,7 +49,7 @@ def build_graph(
     builder.add_edge(TOOLS_NODE, data_query)
 
     for intent, text in messages.placeholder_replies.items():
-        builder.add_node(REPLY_NODES[intent], _FixedReply(text))
+        builder.add_node(REPLY_NODES[intent], PlaceholderNode(text))
         builder.add_edge(REPLY_NODES[intent], END)
 
     # La versión del perfil queda como metadato de las llamadas a los modelos, visible en LangSmith.

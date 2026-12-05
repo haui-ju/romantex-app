@@ -19,14 +19,17 @@ app/
 ├── common/                 # lo compartido: settings, logging, errores, trazas
 ├── core/                   # configuración de herramientas del servidor
 │   └── scalar/             # opciones de Scalar (config.py); su ruta /docs está en api/docs/
-├── assistant/              # el cerebro del asistente
-│   ├── agent/              # grafo y su estado, armado del agente y modelos (y nodos nuevos)
-│   ├── classifier/         # clasifica la intención del mensaje (models, service, línea de comandos)
-│   │   └── evaluation/     # mide su acierto a mano (reader, service, report, línea de comandos)
-│   ├── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
-│   ├── tools/              # funciones que el modelo puede pedir: un archivo por tool y registry.py
-│   ├── sql/                # SQL seguro: validator (qué se acepta), executor (sql_lector) y línea de comandos
-│   └── text_to_sql/        # pregunta → diccionario → SQL → filas (dictionary, generator, service, evaluation/)
+├── assistant/              # el cerebro del asistente: cajas con puerta (ver «Cajas del asistente»)
+│   ├── intent.py           # Intent, vocabulario compartido
+│   ├── llm.py              # crea los modelos y el modelo falso
+│   ├── progress.py         # aviso de avance
+│   ├── agent/              # el mapa: graph (solo conecta), state, factory, studio
+│   │   └── nodes/          # un archivo por nodo: classify, data_query, placeholder
+│   ├── classifier/         # decide la intención (service, models, línea de comandos, evaluation/)
+│   ├── tools/              # lo que el modelo puede pedir: registry, units, actions
+│   │   └── catalog/        # tool de consulta: texto a SQL (dictionary, generator, service) y evaluation/
+│   ├── sql/                # SQL seguro sin IA: validator, executor y línea de comandos
+│   └── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
 db/                         # SQL de la estructura (NN-*.sql) y semilla del diccionario (seed/)
 behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md, policy.yaml y actions.yaml (junto a app/)
@@ -58,6 +61,30 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | Modelos | Pydantic v2; sin dicts a mano |
 | Tamaño | Un módulo largo que mezcla responsabilidades se parte |
 
+## Cajas del asistente
+
+Cada paquete de `assistant/` es una caja: se usa sin saber cómo está hecha.
+
+1. **Se entra por la puerta.** Lo que otros pueden usar está en su `__init__.py`; fuera de la caja no se importan sus archivos. Dentro, los archivos se importan entre sí con normalidad. Las pruebas sí pueden entrar.
+2. **Las dependencias van en un solo sentido:**
+
+```
+agent → tools → classifier → sql · behavior → llm · progress · intent
+```
+
+3. **Una pieza es un archivo** y pasa a carpeta solo cuando crece.
+
+`tests/test_architecture.py` comprueba las dos primeras: si fallan, dice qué import sobra.
+
+| Caja | Puerta |
+| --- | --- |
+| `agent` | `build_agent`, `build_graph`, `REPLY_NODES`, `TOOLS_NODE` |
+| `classifier` | `Classifier`, `build_classifier` |
+| `tools` | `build_tools`, `build_catalog`, `CatalogService`, `SHOW_ACTIONS`, `ActionButton` |
+| `tools/catalog` | `build_catalog`, `CatalogService`, `build_query_catalog` |
+| `sql` | `validate`, `execute`, `ValidatedSql`, `QueryResult` y sus errores |
+| `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
+
 ## Dónde nace cada pieza
 
 | Pieza | Change |
@@ -69,14 +96,15 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | `assistant/classifier/evaluation/` y `evals/intent-cases.yaml` (acierto del clasificador) | B12 |
 | Nodos nuevos en `assistant/agent/`; módulos nuevos (clasificador, tools) en `assistant/` | B11 en adelante |
 | Router en `assistant/agent/` (`graph.py`, `state.py`, `progress.py`, `factory.py`) | B13 |
-| `assistant/tools/` y `assistant/agent/data_query.py` (ciclo modelo ⇄ tools) | B14 |
+| `assistant/tools/` y `agent/nodes/data_query.py` (ciclo modelo ⇄ tools) | B14 |
 | `behavior-agent/actions.yaml`, `behavior/actions.py` y `tools/actions.py` (botones) | B15 |
 | `assistant/sql/` (validador y ejecutor de solo lectura) | B16 |
-| `assistant/text_to_sql/`, `tools/catalog.py`, `behavior-agent/sql-prompt.md` y `evals/sql-cases.yaml` | B17 |
+| `assistant/tools/catalog/`, `behavior-agent/sql-prompt.md` y `evals/sql-cases.yaml` | B17 |
+| Cajas con puerta, `agent/nodes/`, `tools/catalog/`, `llm.py`, `progress.py`, `intent.py` | `reorganizar-en-cajas` |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |
 
 ## Estado actual
 
-`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/` (`model.py`, `graph.py`, `data_query.py`, `state.py`, `progress.py`, `factory.py`, `studio.py`): clasifica y sigue uno de cuatro caminos: el de consulta redacta con el modelo y usa las tools de `assistant/tools/`; los otros tres son de relleno. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.
+`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/`: clasifica y sigue uno de cuatro caminos; el de consulta redacta con el modelo y usa las tools de `assistant/tools/`, y los otros tres son de relleno. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.

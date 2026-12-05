@@ -3,8 +3,8 @@ import logging
 import pytest
 
 from app.assistant.sql.errors import DatabaseUnavailable, SqlExecutionError
-from app.assistant.text_to_sql.errors import CatalogUnavailable
-from app.assistant.text_to_sql.service import MAX_ATTEMPTS
+from app.assistant.tools.catalog.errors import CatalogUnavailable
+from app.assistant.tools.catalog.service import MAX_ATTEMPTS
 
 from .fakes import GOOD_SQL, ROWS, service
 

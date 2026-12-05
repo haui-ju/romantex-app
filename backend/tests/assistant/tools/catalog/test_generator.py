@@ -1,7 +1,7 @@
 import pytest
 
-from app.assistant.text_to_sql.generator import SqlGenerator
-from app.assistant.text_to_sql.models import Attempt
+from app.assistant.tools.catalog.generator import SqlGenerator
+from app.assistant.tools.catalog.models import Attempt
 
 from .fakes import CONTEXT, sql_model
 

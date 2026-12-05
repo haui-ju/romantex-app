@@ -1,7 +1,6 @@
 import asyncio
 
-from ...sql.models import QueryResult
-from ...sql.validator import validate
+from ....sql import QueryResult, validate
 from ..service import CatalogService, RunSql
 from .models import CaseResult, SqlCase
 

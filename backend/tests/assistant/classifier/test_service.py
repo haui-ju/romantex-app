@@ -3,8 +3,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from app.assistant.behavior.models import Behavior
-from app.assistant.classifier.models import Intent
 from app.assistant.classifier.service import Classifier, build_classifier
+from app.assistant.intent import Intent
 from app.common.settings import ServerSettings
 
 from ...support.behavior import actions, messages

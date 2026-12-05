@@ -2,7 +2,7 @@ import pytest
 
 from app.assistant.classifier.evaluation.errors import InvalidEvalSet
 from app.assistant.classifier.evaluation.reader import load_eval_set
-from app.assistant.classifier.models import Intent
+from app.assistant.intent import Intent
 
 VALID = """
 cases:

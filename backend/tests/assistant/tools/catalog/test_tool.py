@@ -5,16 +5,16 @@ import pytest
 from langchain_core.messages import HumanMessage, ToolMessage
 
 from app.assistant.agent.graph import build_graph
-from app.assistant.agent.progress import Progress
-from app.assistant.classifier.models import Intent
+from app.assistant.intent import Intent
+from app.assistant.progress import Progress
 from app.assistant.sql.errors import DatabaseUnavailable, SqlExecutionError
 from app.assistant.sql.models import QueryResult
-from app.assistant.tools.catalog import GAVE_UP, MAX_ROWS_FOR_MODEL, NO_ROWS, UNAVAILABLE
+from app.assistant.tools.catalog.tool import GAVE_UP, MAX_ROWS_FOR_MODEL, NO_ROWS, UNAVAILABLE
 from app.assistant.tools.registry import build_tools
 
-from ...support.behavior import behavior
-from ...support.tool_model import asks, model, says
-from ..text_to_sql.fakes import service
+from ....support.behavior import behavior
+from ....support.tool_model import asks, model, says
+from .fakes import service
 
 pytestmark = pytest.mark.anyio
 

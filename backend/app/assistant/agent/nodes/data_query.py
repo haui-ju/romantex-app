@@ -2,7 +2,7 @@ from langchain_core.language_models import LanguageModelInput
 from langchain_core.messages import AIMessage, SystemMessage
 from langchain_core.runnables import Runnable
 
-from .state import AgentState
+from ..state import AgentState
 
 
 class DataQueryNode:

@@ -1,7 +1,7 @@
 import pytest
 
 from app.assistant.sql.errors import SqlExecutionError
-from app.assistant.text_to_sql import __main__ as cli
+from app.assistant.tools.catalog import __main__ as cli
 from app.common.settings import ServerSettings
 
 from .fakes import ROWS, service

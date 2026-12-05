@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..sql.models import QueryResult
+from ...sql import QueryResult
 
 
 class _Model(BaseModel):

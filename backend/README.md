@@ -102,7 +102,7 @@ Una tool es una función que el modelo puede **pedir**; la ejecuta el grafo y el
 curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"mensaje":"¿Cuántas yardas son 20 metros?"}'
 ```
 
-Para agregar otra: un archivo en `app/assistant/tools/` con la función decorada con `@tool`, su schema Pydantic y un docstring que diga **cuándo usarla** (el modelo lo lee); luego súmala a `build_tools` en `registry.py`.
+Para agregar otra (ver el [mapa de carpetas](PATRON.md)): un archivo en `app/assistant/tools/` con la función decorada con `@tool`, su schema Pydantic y un docstring que diga **cuándo usarla** (el modelo lo lee); luego súmala a `build_tools` en `registry.py`.
 
 ### Botones (diccionario de acciones)
 
@@ -133,8 +133,8 @@ Dos candados: el **validador** (una sola consulta de lectura, tablas escritas co
 La tool `query_catalog`: busca en el diccionario de datos la vista y 3 ejemplos parecidos, `SQL_MODEL` escribe el SQL, el [SQL seguro](#sql-seguro) lo valida y ejecuta, y si falla lo corrige (máximo 2 reintentos). Necesita la base levantada y cargada (`uv run python -m app.loader todo`). Para mejorar sus respuestas, [edita el diccionario](#editar-el-diccionario).
 
 ```bash
-uv run python -m app.assistant.text_to_sql "¿Qué telas rojas tienen?"    # muestra cada intento y las filas
-uv run python -m app.assistant.text_to_sql.evaluation                    # acierto sobre evals/sql-cases.yaml
+uv run python -m app.assistant.tools.catalog "¿Qué telas rojas tienen?"    # muestra cada intento y las filas
+uv run python -m app.assistant.tools.catalog.evaluation                    # acierto sobre evals/sql-cases.yaml
 ```
 
 La evaluación **gasta saldo** y se lanza a mano. Un caso se acierta si alguna columna del resultado trae exactamente los valores de la primera columna del SQL de referencia.

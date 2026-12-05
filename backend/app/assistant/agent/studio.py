@@ -1,5 +1,5 @@
 from app.assistant.agent.factory import build_agent
-from app.assistant.behavior.reader import load_behavior
+from app.assistant.behavior import load_behavior
 from app.common.settings import load_settings
 
 # LangGraph Studio (`uv run langgraph dev`) importa este módulo y busca la variable `graph`.

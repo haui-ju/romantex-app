@@ -4,7 +4,7 @@ import pytest
 
 from app.assistant.classifier.evaluation.models import EvalCase
 from app.assistant.classifier.evaluation.service import MAX_CONCURRENT_CALLS, evaluate
-from app.assistant.classifier.models import Intent
+from app.assistant.intent import Intent
 
 from .fakes import CASES, ScriptedClassifier, answers
 

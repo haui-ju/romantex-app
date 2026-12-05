@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..models import Intent
+from ...intent import Intent
 
 
 class _Definition(BaseModel):

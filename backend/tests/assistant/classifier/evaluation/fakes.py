@@ -1,6 +1,6 @@
 from app.assistant.classifier.evaluation.models import EvalCase
-from app.assistant.classifier.models import Intent
 from app.assistant.classifier.service import Classifier
+from app.assistant.intent import Intent
 
 
 class ScriptedClassifier(Classifier):

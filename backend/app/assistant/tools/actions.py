@@ -4,7 +4,7 @@ import math
 from langchain_core.tools import BaseTool, StructuredTool
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..behavior.actions import PLACEHOLDER, ActionDefinition, ActionParam
+from ..behavior import PLACEHOLDER, ActionDefinition, ActionParam
 
 logger = logging.getLogger("app.tools")
 

@@ -1,12 +1,13 @@
 from langgraph.graph.state import CompiledStateGraph
 
 from ...common.settings import ServerSettings
-from ..behavior.models import Behavior
-from ..classifier.models import Intent
-from ..classifier.service import build_classifier
-from ..text_to_sql.factory import build_catalog
-from .graph import IntentClassifier, build_graph
-from .model import build_chat_model
+from ..behavior import Behavior
+from ..classifier import build_classifier
+from ..intent import Intent
+from ..llm import build_chat_model
+from ..tools import build_catalog
+from .graph import build_graph
+from .nodes import IntentClassifier
 
 
 class FakeClassifier:

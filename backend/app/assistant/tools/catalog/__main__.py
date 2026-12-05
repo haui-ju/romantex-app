@@ -1,20 +1,19 @@
-"""Prueba a mano del texto a SQL: `uv run python -m app.assistant.text_to_sql "¿Qué telas rojas tienen?"`."""
+"""Prueba a mano del texto a SQL: `uv run python -m app.assistant.tools.catalog "¿Qué telas rojas tienen?"`."""
 
 import argparse
 import asyncio
 import sys
 
-from ...common.errors import InvalidSettings
-from ...common.settings import load_settings
-from ...common.tracing import configure_tracing
-from ..behavior.errors import InvalidBehavior
-from ..behavior.reader import load_behavior
+from ....common.errors import InvalidSettings
+from ....common.settings import load_settings
+from ....common.tracing import configure_tracing
+from ...behavior import InvalidBehavior, load_behavior
 from .errors import CatalogUnavailable
 from .factory import NOT_CONFIGURED, build_catalog
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m app.assistant.text_to_sql", description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m app.assistant.tools.catalog", description=__doc__)
     parser.add_argument("pregunta", help="Pregunta de un cliente sobre el catálogo")
     args = parser.parse_args(argv)
 

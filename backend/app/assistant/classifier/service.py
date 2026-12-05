@@ -4,9 +4,10 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from ...common.settings import ServerSettings
-from ..agent.model import build_router_model
-from ..behavior.models import Behavior
-from .models import Classification, Intent
+from ..behavior import Behavior
+from ..intent import Intent
+from ..llm import build_router_model
+from .models import Classification
 
 logger = logging.getLogger("app.classifier")
 

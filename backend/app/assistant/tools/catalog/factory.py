@@ -3,9 +3,9 @@ from functools import partial
 
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
-from ...common.settings import ServerSettings
-from ..behavior.models import Behavior
-from ..sql.executor import execute
+from ....common.settings import ServerSettings
+from ...behavior import Behavior
+from ...sql import execute
 from .dictionary import fetch_context
 from .generator import SqlGenerator
 from .service import CatalogService

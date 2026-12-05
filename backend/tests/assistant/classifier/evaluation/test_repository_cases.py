@@ -4,7 +4,7 @@ from collections import Counter
 
 from app.assistant.behavior.reader import load_behavior
 from app.assistant.classifier.evaluation.reader import load_eval_set
-from app.assistant.classifier.models import Intent
+from app.assistant.intent import Intent
 
 
 def test_every_intent_has_at_least_ten_phrases():

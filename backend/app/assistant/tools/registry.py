@@ -1,9 +1,8 @@
 from langchain_core.tools import BaseTool
 
-from ..behavior.models import Behavior
-from ..text_to_sql.service import CatalogService
+from ..behavior import Behavior
 from .actions import build_show_actions
-from .catalog import build_query_catalog
+from .catalog import CatalogService, build_query_catalog
 from .units import meters_to_yards
 
 

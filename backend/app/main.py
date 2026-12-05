@@ -5,9 +5,8 @@ from .api.chat.router import router as chat_router
 from .api.conversations.router import router as conversations_router
 from .api.docs.router import router as docs_router
 from .api.health.router import router as health_router
-from .assistant.agent.factory import build_agent
-from .assistant.behavior.models import Behavior
-from .assistant.behavior.reader import load_behavior
+from .assistant.agent import build_agent
+from .assistant.behavior import Behavior, load_behavior
 from .common.logging import RequestLogMiddleware, configure_logging
 from .common.settings import ServerSettings, load_settings
 from .common.tracing import configure_tracing

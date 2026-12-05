@@ -3,7 +3,7 @@ import logging
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_openai import ChatOpenAI
 
-from app.assistant.agent.model import build_chat_model, build_router_model
+from app.assistant.llm import build_chat_model, build_router_model
 from app.common.settings import ServerSettings
 
 

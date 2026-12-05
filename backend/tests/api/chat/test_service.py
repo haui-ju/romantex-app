@@ -9,11 +9,11 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from app.api.chat.service import ChatService
 from app.api.contract.events import DONE
 from app.assistant.agent.graph import MAX_TOOL_ROUNDS, REPLY_NODES, build_graph
-from app.assistant.classifier.models import Intent
 from app.assistant.classifier.service import Classifier
+from app.assistant.intent import Intent
 
 from ...assistant.classifier.fakes import StructuredFakeModel
-from ...assistant.text_to_sql.fakes import service as catalog_service
+from ...assistant.tools.catalog.fakes import service as catalog_service
 from ...support.behavior import behavior, messages
 from ...support.tool_model import asks, model, says
 

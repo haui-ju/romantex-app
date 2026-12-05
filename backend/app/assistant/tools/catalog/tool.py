@@ -4,9 +4,9 @@ from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.config import get_stream_writer
 from pydantic import BaseModel, Field
 
-from ..agent.progress import Progress
-from ..text_to_sql.errors import CatalogUnavailable
-from ..text_to_sql.service import CatalogService
+from ...progress import Progress
+from .errors import CatalogUnavailable
+from .service import CatalogService
 
 logger = logging.getLogger("app.tools")
 

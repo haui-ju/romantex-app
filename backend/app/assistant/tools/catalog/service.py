@@ -1,9 +1,7 @@
 import logging
 from collections.abc import Awaitable, Callable
 
-from ..sql.errors import DatabaseUnavailable, RejectedSql, SqlExecutionError
-from ..sql.models import QueryResult, ValidatedSql
-from ..sql.validator import validate
+from ...sql import DatabaseUnavailable, QueryResult, RejectedSql, SqlExecutionError, ValidatedSql, validate
 from .errors import CatalogUnavailable
 from .generator import SqlGenerator
 from .models import Attempt, CatalogAnswer, DictionaryContext

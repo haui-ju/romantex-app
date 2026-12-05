@@ -4,9 +4,9 @@ import pytest
 from langchain_core.messages import HumanMessage
 
 from app.assistant.agent.factory import build_agent
-from app.assistant.agent.model import FAKE_REPLY
 from app.assistant.behavior.reader import load_behavior
-from app.assistant.text_to_sql.factory import build_catalog
+from app.assistant.llm import FAKE_REPLY
+from app.assistant.tools.catalog.factory import build_catalog
 from app.common.settings import ServerSettings
 
 

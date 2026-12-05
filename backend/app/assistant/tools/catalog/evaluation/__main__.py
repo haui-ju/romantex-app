@@ -1,16 +1,15 @@
-"""Mide el texto a SQL con modelos reales: `uv run python -m app.assistant.text_to_sql.evaluation`."""
+"""Mide el texto a SQL con modelos reales: `uv run python -m app.assistant.tools.catalog.evaluation`."""
 
 import argparse
 import asyncio
 import sys
 from functools import partial
 
-from ....common.errors import InvalidSettings
-from ....common.settings import load_settings
-from ....common.tracing import configure_tracing
-from ...behavior.errors import InvalidBehavior
-from ...behavior.reader import load_behavior
-from ...sql.executor import execute
+from .....common.errors import InvalidSettings
+from .....common.settings import load_settings
+from .....common.tracing import configure_tracing
+from ....behavior import InvalidBehavior, load_behavior
+from ....sql import execute
 from ..factory import NOT_CONFIGURED, build_catalog
 from .errors import InvalidSqlCases
 from .reader import load_cases
@@ -19,7 +18,9 @@ from .service import evaluate
 
 
 def main(argv: list[str] | None = None) -> int:
-    argparse.ArgumentParser(prog="python -m app.assistant.text_to_sql.evaluation", description=__doc__).parse_args(argv)
+    argparse.ArgumentParser(prog="python -m app.assistant.tools.catalog.evaluation", description=__doc__).parse_args(
+        argv
+    )
 
     try:
         settings = load_settings()

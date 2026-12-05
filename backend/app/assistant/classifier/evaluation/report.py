@@ -1,4 +1,4 @@
-from ..models import Intent
+from ...intent import Intent
 from .models import EvaluationResult
 
 

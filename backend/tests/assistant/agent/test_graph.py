@@ -6,8 +6,8 @@ from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langgraph.errors import GraphRecursionError
 
 from app.assistant.agent.graph import CLASSIFY_NODE, MAX_TOOL_ROUNDS, REPLY_NODES, TOOLS_NODE, build_graph
-from app.assistant.agent.progress import Progress
-from app.assistant.classifier.models import Intent
+from app.assistant.intent import Intent
+from app.assistant.progress import Progress
 
 from ...support.behavior import behavior
 from ...support.tool_model import asks, model, says

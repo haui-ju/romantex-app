@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from ...assistant.behavior.models import Behavior
+from ...assistant.behavior import Behavior
 from ..contract.events import STREAM_HEADER
 from .schemas import ChatRequest
 from .service import ChatService

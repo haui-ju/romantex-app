@@ -1,9 +1,9 @@
 from app.assistant.sql.models import QueryResult, ValidatedSql
-from app.assistant.text_to_sql.generator import SqlGenerator
-from app.assistant.text_to_sql.models import ColumnInfo, DictionaryContext, ExampleInfo, TableInfo
-from app.assistant.text_to_sql.service import CatalogService
+from app.assistant.tools.catalog.generator import SqlGenerator
+from app.assistant.tools.catalog.models import ColumnInfo, DictionaryContext, ExampleInfo, TableInfo
+from app.assistant.tools.catalog.service import CatalogService
 
-from ..classifier.fakes import StructuredFakeModel
+from ...classifier.fakes import StructuredFakeModel
 
 CONTEXT = DictionaryContext(
     tables=[

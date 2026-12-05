@@ -2,7 +2,7 @@ from typing import Annotated
 
 from pydantic import Field, field_validator
 
-from ..classifier.models import Intent
+from ..intent import Intent
 from .actions import ActionDefinition
 from .definition import Definition
 

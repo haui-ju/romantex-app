@@ -1,6 +1,6 @@
 from app.assistant.classifier.evaluation.models import CaseResult, EvalCase, EvaluationResult
 from app.assistant.classifier.evaluation.report import format_report
-from app.assistant.classifier.models import Intent
+from app.assistant.intent import Intent
 
 CASE = EvalCase(phrase="Cotización", expected=Intent.CONTACT)
 

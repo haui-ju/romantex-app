@@ -6,9 +6,9 @@ from uuid import uuid4
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph.state import CompiledStateGraph
 
-from ...assistant.agent.graph import REPLY_NODES, TOOLS_NODE
-from ...assistant.agent.progress import Progress
-from ...assistant.tools.actions import SHOW_ACTIONS, ActionButton
+from ...assistant.agent import REPLY_NODES, TOOLS_NODE
+from ...assistant.progress import Progress
+from ...assistant.tools import SHOW_ACTIONS, ActionButton
 from ..contract.events import (
     DONE,
     ErrorEvent,

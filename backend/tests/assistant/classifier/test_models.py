@@ -3,7 +3,8 @@ import re
 import pytest
 from pydantic import ValidationError
 
-from app.assistant.classifier.models import Classification, Intent
+from app.assistant.classifier.models import Classification
+from app.assistant.intent import Intent
 from app.common.settings import BACKEND_DIR
 
 

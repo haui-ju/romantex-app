@@ -1,0 +1,21 @@
+"""Lee y valida behavior-agent/: prompts, política y acciones permitidas."""
+
+from .actions import PLACEHOLDER, ActionDefinition, ActionParam
+from .errors import InvalidBehavior
+from .models import PLACEHOLDER_INTENTS, Behavior, Limits, Messages, Policy
+from .prompt import build_system_prompt
+from .reader import load_behavior
+
+__all__ = [
+    "PLACEHOLDER",
+    "PLACEHOLDER_INTENTS",
+    "ActionDefinition",
+    "ActionParam",
+    "Behavior",
+    "InvalidBehavior",
+    "Limits",
+    "Messages",
+    "Policy",
+    "build_system_prompt",
+    "load_behavior",
+]

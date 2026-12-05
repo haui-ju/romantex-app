@@ -4,10 +4,10 @@ import pytest
 
 from app.assistant.sql.executor import execute
 from app.assistant.sql.validator import validate
-from app.assistant.text_to_sql.evaluation.reader import load_cases
+from app.assistant.tools.catalog.evaluation.reader import load_cases
 from app.loader.seed.files import read_dictionary_seed
 
-from ....support import database_env
+from .....support import database_env
 
 
 def test_there_are_at_least_twenty_cases_and_their_sql_is_valid():
