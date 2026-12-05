@@ -25,6 +25,7 @@ LEVELS = {
     "progress": 0,
     "intent": 0,
     "telemetry": 0,
+    "cache": 0,
 }
 
 

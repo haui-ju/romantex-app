@@ -53,3 +53,10 @@ def test_without_query_or_usage_those_columns_stay_empty():
     assert (row.sql_generado, row.sql_ok, row.reintentos) == (None, None, 0)
     assert (row.tokens_entrada, row.tokens_salida, row.costo_usd, row.modelo_respuesta) == (None, None, None, None)
     assert row.intencion is Intent.OFF_TOPIC and row.ms_primer_evento is None
+
+
+def test_a_request_with_a_cache_hit_is_marked_as_from_the_cache():
+    recorder = RunRecorder()
+    assert build(recorder).desde_cache is False
+    recorder.add_cache_hit()
+    assert build(recorder).desde_cache is True

@@ -42,6 +42,8 @@ def build_execution(
         reintentos=query.retries if query else 0,
         telas_mostradas=list(dict.fromkeys(card_ids)),
         derivo_whatsapp=contacted,
+        # Alguna consulta de la petición salió de la caché (la respuesta la redacta el modelo igual).
+        desde_cache=recorder.cache_hits > 0,
         ms_primer_evento=first_text_ms,
         ms_total=total_ms,
         modelo_respuesta=recorder.model_by_node.get(reply_node) if reply_node else None,

@@ -1,5 +1,6 @@
 import logging
 
+import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_openai import ChatOpenAI
 
@@ -51,3 +52,28 @@ def test_router_model_needs_its_name_and_never_logs_the_key(caplog):
 def test_router_model_is_none_with_the_fake_llm():
     # El modelo falso no sabe producir salida estructurada: sin clasificador.
     assert build_router_model(settings(FAKE_LLM=True, OPENAI_API_KEY="sk-prueba", ROUTER_MODEL="modelo-r")) is None
+
+
+def test_every_openai_client_gets_the_retries_and_the_timeout_from_the_settings():
+    from app.assistant.llm import build_embeddings
+
+    configured = settings(
+        OPENAI_API_KEY="sk-prueba", ANSWER_MODEL="a", ROUTER_MODEL="r", EMBEDDING_MODEL="e",
+        OPENAI_MAX_RETRIES=4, OPENAI_TIMEOUT_SECONDS=12,
+    )  # fmt: skip
+    clients = [build_chat_model(configured), build_router_model(configured), build_embeddings(configured)]
+    for client in clients:
+        assert client is not None and (client.max_retries, client.request_timeout) == (4, 12)
+
+
+def test_the_defaults_are_two_retries_and_thirty_seconds():
+    model = build_chat_model(settings(OPENAI_API_KEY="sk-prueba", ANSWER_MODEL="a"))
+    assert model is not None and (model.max_retries, model.request_timeout) == (2, 30)
+
+
+@pytest.mark.parametrize(
+    "values", [{"OPENAI_MAX_RETRIES": 6}, {"OPENAI_MAX_RETRIES": -1}, {"OPENAI_TIMEOUT_SECONDS": 0}]
+)
+def test_out_of_range_values_are_rejected(values):
+    with pytest.raises(ValueError):
+        settings(**values)

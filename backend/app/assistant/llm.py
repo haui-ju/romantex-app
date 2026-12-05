@@ -21,6 +21,15 @@ class FakeAnswerModel(FakeListChatModel):
         return self
 
 
+def openai_options(settings: ServerSettings) -> dict[str, Any]:
+    """Clave, reintentos y tiempo de espera, iguales para todos los clientes de OpenAI del asistente."""
+    return {
+        "api_key": settings.openai_api_key,
+        "max_retries": settings.openai_max_retries,
+        "timeout": settings.openai_timeout_seconds,
+    }
+
+
 def _build_openai_model(settings: ServerSettings, variable: str, model_name: str, **options: Any) -> ChatOpenAI | None:
     """ChatOpenAI con el modelo indicado, o None (avisando qué falta, sin exponer la clave)."""
     missing = [
@@ -31,7 +40,7 @@ def _build_openai_model(settings: ServerSettings, variable: str, model_name: str
     if missing:
         logger.warning("El modelo no está configurado: falta %s", ", ".join(missing))
         return None
-    return ChatOpenAI(model=model_name, api_key=settings.openai_api_key, **options)
+    return ChatOpenAI(model=model_name, **openai_options(settings), **options)
 
 
 def build_chat_model(settings: ServerSettings) -> BaseChatModel | None:
@@ -58,5 +67,5 @@ def build_embeddings(settings: ServerSettings) -> OpenAIEmbeddings:
     """El mismo modelo de embeddings con el que `reembed` vectorizó el diccionario y las fichas."""
     # Sin check_embedding_ctx_length la librería no descarga un tokenizador para textos que son cortos.
     return OpenAIEmbeddings(
-        model=settings.embedding_model, api_key=settings.openai_api_key, check_embedding_ctx_length=False
+        model=settings.embedding_model, **openai_options(settings), check_embedding_ctx_length=False
     )

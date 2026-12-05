@@ -60,6 +60,18 @@ class TextFormatter(logging.Formatter):
         return f"{text} [{current}]" if current else text
 
 
+def log_sdk_retries(handler: logging.Handler) -> None:
+    """Muestra los reintentos del cliente de OpenAI con el mismo formato que el resto del log.
+
+    El SDK reintenta por debajo de LangChain y solo lo avisa en este logger («Retrying request in 0.4 seconds
+    (retry 1 of 2)»): el aviso trae la espera y el intento, nunca el texto del cliente. En INFO no escribe más.
+    """
+    sdk = logging.getLogger("openai._base_client")
+    sdk.setLevel(logging.INFO)
+    sdk.addHandler(handler)
+    sdk.propagate = False  # sin esto saldría dos veces si el servidor configura el logger raíz
+
+
 def configure_logging(level: str, log_format: Literal["json", "text"] = "json") -> None:
     """Deja el log de la aplicación en la terminal, al nivel pedido y en el formato pedido."""
     logger = logging.getLogger("app")
@@ -69,6 +81,7 @@ def configure_logging(level: str, log_format: Literal["json", "text"] = "json") 
         handler.addFilter(RequestIdFilter())
         handler.setFormatter(JsonFormatter() if log_format == "json" else TextFormatter())
         logger.addHandler(handler)
+        log_sdk_retries(handler)
 
 
 class RequestLogMiddleware:

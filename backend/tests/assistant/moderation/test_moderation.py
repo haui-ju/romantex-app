@@ -46,3 +46,18 @@ def test_without_a_key_there_is_no_service_and_the_log_names_it(caplog):
     with caplog.at_level(logging.WARNING, logger="app"):
         assert build_moderation(settings()) is None
     assert "OPENAI_API_KEY" in caplog.text
+
+
+def test_the_moderation_client_never_retries(monkeypatch):
+    # Falla abierto: esperar reintentos solo atrasaría al cliente.
+    from app.assistant.moderation import factory
+
+    captured: dict = {}
+
+    class Client:
+        def __init__(self, **options):
+            captured.update(options)
+
+    monkeypatch.setattr(factory, "AsyncOpenAI", Client)
+    build_moderation(settings(OPENAI_API_KEY="sk-prueba", OPENAI_TIMEOUT_SECONDS=9))
+    assert captured["max_retries"] == 0 and captured["timeout"] == 9

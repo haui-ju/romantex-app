@@ -5,6 +5,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from ...common.settings import ServerSettings
 from ..behavior import Behavior
+from ..cache import TtlCache
 from ..catalog import build_catalog
 from ..classifier import build_classifier
 from ..contact import build_contact
@@ -13,7 +14,7 @@ from ..llm import build_chat_model
 from ..memory import build_extractor
 from ..moderation import build_moderation
 from ..products import build_products
-from ..search import build_search
+from ..search import FabricMatch, build_search
 from .graph import build_graph
 from .nodes import IntentClassifier
 
@@ -40,12 +41,13 @@ def build_agent(
     if classifier is None or model is None:
         return None
     messages = behavior.policy.messages
+    cache = behavior.policy.cache
     return build_graph(
         classifier,
         model,
         behavior,
         build_catalog(settings, behavior),
-        build_search(settings),
+        build_search(settings, TtlCache[list[FabricMatch]](cache.ttl_seconds, cache.max_entries)),
         build_products(settings),
         build_contact(settings, model, behavior.contact_prompt, messages.contact_button),
         build_moderation(settings),

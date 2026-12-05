@@ -294,6 +294,7 @@ def test_the_real_files_are_valid():
     assert behavior.policy.limits.max_message_chars > 0
     assert behavior.policy.messages.model_error
     assert behavior.policy.version >= 1
+    assert behavior.policy.cache.ttl_seconds == 3600
     params = {action.id: [(p.name, p.type) for p in action.params] for action in behavior.actions}
     assert params == {
         "recommend_fabric": [],
@@ -317,5 +318,21 @@ def test_the_prices_are_optional_and_read_per_model(tmp_path):
 def test_a_negative_price_names_the_field(tmp_path, field):
     other = "output_per_million" if field == "input_per_million" else "input_per_million"
     policy = VALID_POLICY + f"pricing:\n  luna:\n    {field}: -1\n    {other}: 1\n"
+    with pytest.raises(InvalidBehavior, match=rf"policy\.yaml.*{field}"):
+        load_behavior(write(tmp_path, policy=policy))
+
+
+def test_the_cache_has_defaults_and_is_read_from_the_policy(tmp_path):
+    default = load_behavior(write(tmp_path)).policy.cache
+    assert (default.ttl_seconds, default.max_entries) == (3600, 256)
+    policy = VALID_POLICY + "cache:\n  ttl_seconds: 60\n  max_entries: 5\n"
+    custom = load_behavior(write(tmp_path, policy=policy)).policy.cache
+    assert (custom.ttl_seconds, custom.max_entries) == (60, 5)
+
+
+@pytest.mark.parametrize(("field", "value"), [("ttl_seconds", 0), ("ttl_seconds", 90000), ("max_entries", 0)])
+def test_an_invalid_cache_setting_names_the_field(tmp_path, field, value):
+    other = "max_entries: 5" if field == "ttl_seconds" else "ttl_seconds: 60"
+    policy = VALID_POLICY + f"cache:\n  {field}: {value}\n  {other}\n"
     with pytest.raises(InvalidBehavior, match=rf"policy\.yaml.*{field}"):
         load_behavior(write(tmp_path, policy=policy))

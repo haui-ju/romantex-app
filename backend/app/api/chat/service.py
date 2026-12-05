@@ -1,6 +1,6 @@
 import logging
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from decimal import Decimal
 from typing import Any, Literal, NamedTuple, Protocol, cast
 from uuid import uuid4
@@ -125,11 +125,14 @@ class ChatService:
         history: MessageStore | None = None,
         executions: SaveExecution | None = None,
         pricing: Mapping[str, ModelPrice] | None = None,
+        contact_fallback: Callable[[str], ContactLink] | None = None,
     ) -> None:
         self._agent = agent
         self._history = history
         self._executions = executions
         self._pricing = pricing or {}
+        # El botón de WhatsApp sin modelo: la salida del cliente cuando la respuesta falla.
+        self._contact_fallback = contact_fallback
         # Texto genérico de policy.yaml: el detalle del proveedor va al log, no al cliente.
         self._model_error_message = model_error_message
 
@@ -223,6 +226,10 @@ class ChatService:
             if text_open:
                 yield to_sse(TextEndEvent(id=text_id))
             yield to_sse(ErrorEvent(error_text=self._model_error_message))
+            if self._contact_fallback is not None:
+                # No se guarda en el historial: igual que el error, es solo de este flujo en vivo.
+                link = self._contact_fallback(message)
+                yield to_sse(ContactPart(data=ContactData(etiqueta=link.label, url=link.url, motivo=link.reason)))
             reason: Literal["stop", "error"] = "error"
             # Sin mensaje del asistente no hay fila a la que enlazar: el fallo se mide solo en las métricas.
             self._emit(

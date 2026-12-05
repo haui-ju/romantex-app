@@ -5,10 +5,12 @@ from langchain_openai import ChatOpenAI
 
 from ...common.settings import ServerSettings
 from ..behavior import Behavior
-from ..llm import build_embeddings
+from ..cache import TtlCache
+from ..llm import build_embeddings, openai_options
 from ..sql import execute
 from .dictionary import fetch_context
 from .generator import SqlGenerator
+from .models import CatalogAnswer
 from .service import CatalogService
 
 logger = logging.getLogger("app.catalog")
@@ -37,10 +39,11 @@ def build_catalog(settings: ServerSettings, behavior: Behavior) -> CatalogServic
         logger.warning("Sin consulta del catálogo: falta %s", ", ".join(missing))
         return None
     embeddings = build_embeddings(settings)
-    model = ChatOpenAI(model=settings.sql_model, api_key=settings.openai_api_key)
+    model = ChatOpenAI(model=settings.sql_model, **openai_options(settings))
     return CatalogService(
         embed=embeddings.aembed_query,
         load_context=partial(fetch_context, required["DATABASE_URL_APP"]),
         generator=SqlGenerator(model, behavior.sql_prompt),
         run=partial(execute, database_url=required["DATABASE_URL_SQL_LECTOR"]),
+        cache=TtlCache[CatalogAnswer](behavior.policy.cache.ttl_seconds, behavior.policy.cache.max_entries),
     )

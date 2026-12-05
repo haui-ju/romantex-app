@@ -174,3 +174,48 @@ async def test_without_an_executions_store_the_chat_works_and_still_writes_the_m
     with caplog.at_level(logging.INFO, logger="app.metrics"):
         events = [event async for event in chat.stream_events("hola")]
     assert events[-1] == "data: [DONE]\n\n" and len(emf_records(caplog)) == 1
+
+
+async def test_repeating_a_question_marks_the_second_row_as_from_the_cache():
+    from app.assistant.cache import TtlCache
+
+    cached = catalog_service(cache=TtlCache(ttl_seconds=3600, max_entries=10))[0]
+    ask = asks("query_catalog", question="¿Qué telas hay?")
+    executions = Executions()
+    graph = build_graph(
+        classifier("consulta"), model(ask, metered("Hay Lino."), ask, metered("Hay Lino.")), behavior(), cached
+    )
+    await run(graph, executions)
+    await run(graph, executions)
+    assert [row.desde_cache for _, row in executions.rows] == [False, True]
+
+
+def failing_graph():
+    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    return build_graph(classifier("consulta"), endless, behavior(), products=PRODUCTS)
+
+
+async def test_a_failed_response_offers_the_whatsapp_button_built_from_the_clients_message():
+    import json
+
+    from app.assistant.contact import ContactLink
+
+    def fallback(message: str) -> ContactLink:
+        return ContactLink(label="Hablar con un asesor", url=f"https://wa.me/519?text={message}", reason="Consulta")
+
+    executions, store = Executions(), Store()
+    chat = ChatService(failing_graph(), messages().model_error, store, executions, PRICING, fallback)
+    events = [json.loads(e.removeprefix("data: ")) for e in [e async for e in chat.stream_events("hola")][:-1]]
+    types = [event["type"] for event in events]
+    assert types[-4:] == ["error", "data-contact", "finish-step", "finish"] and events[-1]["finishReason"] == "error"
+    assert events[-3]["data"]["url"] == "https://wa.me/519?text=hola"
+    # Como el error, el botón es solo de este flujo: ni historial del asistente ni fila de ejecución.
+    assert [role for _, role in store.saved] == ["user"] and executions.rows == []
+
+
+async def test_without_a_fallback_a_failed_response_ends_with_only_the_error():
+    import json
+
+    chat = ChatService(failing_graph(), messages().model_error, Store(), Executions(), PRICING)
+    events = [json.loads(e.removeprefix("data: ")) for e in [e async for e in chat.stream_events("hola")][:-1]]
+    assert "data-contact" not in {event["type"] for event in events}

@@ -23,6 +23,13 @@ class ModelPrice(Definition):
     output_per_million: float = Field(ge=0)
 
 
+class CachePolicy(Definition):
+    """La caché de las consultas: cuánto vive un resultado y cuántos caben."""
+
+    ttl_seconds: int = Field(default=3600, ge=1, le=86_400)
+    max_entries: int = Field(default=256, ge=1, le=10_000)
+
+
 class Messages(Definition):
     model_error: str = Field(min_length=1)
     understanding_status: str = Field(min_length=1)
@@ -59,6 +66,7 @@ class Policy(Definition):
     messages: Messages
     # Precio por modelo para calcular el costo de cada respuesta; un modelo ausente deja el costo en NULL.
     pricing: dict[str, ModelPrice] = {}
+    cache: CachePolicy = Field(default_factory=CachePolicy)
 
 
 class Behavior(Definition):

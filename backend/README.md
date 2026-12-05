@@ -40,6 +40,10 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"me
 - `LOG_FORMAT=json` (por defecto) escribe una línea JSON por registro, para CloudWatch; `LOG_FORMAT=text` es legible en la terminal.
 - Al terminar cada respuesta se escribe una línea de métricas EMF (`Romantex/Asistente`: latencia, primer texto, tokens, costo y errores) y, con base, una fila en `chat.ejecuciones`. El costo usa los precios de `pricing` en `behavior-agent/policy.yaml`; sin precio queda en NULL.
 
+## Caché y reintentos
+- Los resultados de la consulta del catálogo y de la búsqueda de fichas se guardan en memoria 1 h (`cache` en `behavior-agent/policy.yaml`); repetir una pregunta salta el embedding, el SQL y la base (el modelo igual redacta). Con una caché hit, `chat.ejecuciones.desde_cache` queda en `true`.
+- Las llamadas a OpenAI reintentan ante errores pasajeros (`OPENAI_MAX_RETRIES`, `OPENAI_TIMEOUT_SECONDS` en `.env`) y los reintentos salen en el log. Si la respuesta falla igual, el cliente recibe el error y el botón de WhatsApp con su mensaje. Para ensayarlo sin gastar: `OPENAI_BASE_URL=http://127.0.0.1:1/v1 uv run fastapi dev`.
+
 ## Base de datos
 
 | Comando (`uv run python -m app.loader …`) | Para qué | OpenAI |

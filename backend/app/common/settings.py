@@ -28,6 +28,10 @@ class ServerSettings(BaseSettings):
 
     # Agente. Sin clave y sin modelo el servidor arranca igual, pero POST /chat responde 503.
     openai_api_key: SecretStr = Field(default=SecretStr(""), alias="OPENAI_API_KEY")
+    # Ante un error pasajero de OpenAI (límite de uso, 5xx, corte de red) se reintenta con espera creciente.
+    openai_max_retries: int = Field(default=2, ge=0, le=5, alias="OPENAI_MAX_RETRIES")
+    # Segundos que se espera cada intento antes de darlo por perdido.
+    openai_timeout_seconds: float = Field(default=30, ge=1, le=120, alias="OPENAI_TIMEOUT_SECONDS")
     answer_model: str = Field(default="", alias="ANSWER_MODEL")
     # Modelo pequeño y rápido que clasifica la intención; sin él no hay clasificador (el servidor arranca igual).
     router_model: str = Field(default="", alias="ROUTER_MODEL")

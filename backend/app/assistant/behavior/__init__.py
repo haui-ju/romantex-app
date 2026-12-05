@@ -2,7 +2,7 @@
 
 from .actions import PLACEHOLDER, ActionDefinition, ActionParam
 from .errors import InvalidBehavior
-from .models import FIXED_REPLY_INTENTS, Behavior, Limits, Messages, ModelPrice, Policy
+from .models import FIXED_REPLY_INTENTS, Behavior, CachePolicy, Limits, Messages, ModelPrice, Policy
 from .prompt import build_recommendation_prompt, build_system_prompt
 from .reader import load_behavior
 
@@ -12,6 +12,7 @@ __all__ = [
     "ActionDefinition",
     "ActionParam",
     "Behavior",
+    "CachePolicy",
     "InvalidBehavior",
     "Limits",
     "Messages",

@@ -40,7 +40,7 @@ def sql_model(*replies: str) -> SqlModel:
     return SqlModel(reply=None, replies=list(replies), seen=[])
 
 
-def service(*replies: str, outcomes: list | None = None, load_error: Exception | None = None):
+def service(*replies: str, outcomes: list | None = None, load_error: Exception | None = None, cache=None):
     """Un CatalogService sin red ni base; `outcomes` son los resultados o errores de cada ejecución."""
     model, ran = sql_model(*(replies or (GOOD_SQL,))), []
     pending = list(outcomes or [ROWS])
@@ -60,4 +60,4 @@ def service(*replies: str, outcomes: list | None = None, load_error: Exception |
             raise outcome
         return outcome
 
-    return CatalogService(embed, load, SqlGenerator(model, "Escribes SQL."), run), model, ran
+    return CatalogService(embed, load, SqlGenerator(model, "Escribes SQL."), run, cache), model, ran

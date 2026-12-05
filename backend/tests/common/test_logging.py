@@ -117,3 +117,31 @@ async def test_a_line_written_while_the_stream_is_sent_carries_the_request_id():
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get("/stream")
     assert seen[0] == response.headers["X-Request-Id"]
+
+
+async def test_the_openai_sdk_retries_show_up_in_the_log_with_the_request_id():
+    import io
+
+    import openai
+
+    from app.common.logging import log_sdk_retries
+
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.addFilter(RequestIdFilter())
+    handler.setFormatter(JsonFormatter())
+    log_sdk_retries(handler)
+    sdk = logging.getLogger("openai._base_client")
+    token = request_id.set("req-77")
+    # Un puerto cerrado: falla al conectar, así que reintenta una vez y se rinde, sin tocar a OpenAI.
+    client = openai.AsyncOpenAI(api_key="sk-prueba", base_url="http://127.0.0.1:1/v1", max_retries=1, timeout=2)
+    try:
+        with pytest.raises(openai.APIConnectionError):
+            await client.moderations.create(model="m", input="texto-privado")
+    finally:
+        request_id.reset(token)
+        sdk.removeHandler(handler)
+    lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+    retries = [line for line in lines if "Retrying request" in line["message"]]
+    assert len(retries) == 1 and retries[0]["request_id"] == "req-77"
+    assert "texto-privado" not in stream.getvalue()

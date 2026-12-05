@@ -29,11 +29,16 @@ class RunRecorder:
     # Qué modelo habló en cada nodo del grafo: así el servicio sabe cuál redactó la respuesta.
     model_by_node: dict[str, str] = field(default_factory=dict)
     queries: list[QueryRun] = field(default_factory=list)
+    # Cuántas consultas de la petición se respondieron desde la caché sin llamar a un modelo ni a la base.
+    cache_hits: int = 0
 
     def add_usage(self, model: str, input_tokens: int, output_tokens: int) -> None:
         total = self.usage.setdefault(model, TokenUsage())
         total.input += input_tokens
         total.output += output_tokens
+
+    def add_cache_hit(self) -> None:
+        self.cache_hits += 1
 
     def add_query(self, sql: str, ok: bool, retries: int) -> None:
         self.queries.append(QueryRun(sql, ok, retries))

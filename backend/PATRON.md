@@ -33,6 +33,7 @@ app/
 │   ├── products/           # variantes por sku para tarjetas y tabla: repository (SQL), service y factory
 │   ├── contact/            # derivar a un asesor: resumen de la consulta (summarizer), enlace de WhatsApp (link) y service
 │   ├── memory/             # memoria de corto plazo: checkpointer en PostgreSQL (checkpointer) y preferencias (extractor, models)
+│   ├── cache/              # caché en memoria con expiración (ttl) y la clave normalizada (keys); nivel 0
 │   ├── telemetry/          # lo que se mide de una petición: RunRecorder (tokens por modelo y SQL) y el callback que los suma
 │   ├── moderation/         # moderar la entrada con la API de OpenAI: service sobre una función `check` y factory
 │   └── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
@@ -75,7 +76,7 @@ Cada paquete de `assistant/` es una caja: se usa sin saber cómo está hecha.
 2. **Las dependencias van en un solo sentido:**
 
 ```
-agent → tools → classifier · catalog → sql · search · products · contact · moderation · memory · behavior → llm · progress · intent · telemetry
+agent → tools → classifier · catalog → sql · search · products · contact · moderation · memory · behavior → llm · progress · intent · telemetry · cache
 ```
 
 3. **Una pieza es un archivo** y pasa a carpeta solo cuando crece.
@@ -96,6 +97,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `products` | `build_products`, `ProductService`, `ProductCard`, `Comparison` |
 | `contact` | `build_contact`, `ContactService`, `ContactLink`, `ContactSummary` |
 | `moderation` | `build_moderation`, `ModerationService`, `ModerationUnavailable` |
+| `cache` | `TtlCache`, `normalize_key` |
 | `telemetry` | `RunRecorder`, `current_recorder`, `UsageCallback`, `QueryRun`, `TokenUsage` |
 | `memory` | `build_memory`, `Memory`, `build_extractor`, `PreferenceExtractor`, `describe_preferences`, `merge_preferences` |
 | `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
@@ -122,6 +124,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | Una tool por archivo, `tools/base.py`, `catalog/` fuera de `tools/` y `agent/nodes/cycle.py` | `ordenar-tools-nodos` |
 | `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
 | `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
+| `assistant/cache/`, `CachePolicy` en `policy.yaml`, `OPENAI_MAX_RETRIES` y `OPENAI_TIMEOUT_SECONDS`, `build_contact_fallback` y el botón de WhatsApp al fallar | B26 |
 | `assistant/telemetry/`, `api/executions/`, `common/request_context.py`, los logs JSON de `common/logging.py`, `LOG_FORMAT` y `pricing` de `policy.yaml` | B25 |
 | `assistant/memory/`, `agent/nodes/learn.py`, `behavior-agent/preferences-prompt.md`, el recorte en `agent/nodes/model.py` y el `lifespan` de `main.py` | B23 |
 | `api/conversations/` (`repository.py`, `service.py`, `factory.py`) y el guardado en `api/chat/service.py` | B24 |

@@ -13,6 +13,7 @@ from .api.executions import build_executions
 from .api.health.router import router as health_router
 from .assistant.agent import build_agent
 from .assistant.behavior import Behavior, load_behavior
+from .assistant.contact import build_contact_fallback
 from .assistant.memory import build_memory
 from .common.logging import RequestLogMiddleware, configure_logging
 from .common.settings import ServerSettings, load_settings
@@ -71,6 +72,9 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
 
     # None sin base o con FAKE_LLM: no se guarda la fila de ejecución (las métricas en el log salen igual).
     app.state.executions = build_executions(settings)
+
+    # None sin número de WhatsApp: si la respuesta falla, el cliente solo recibe el error.
+    app.state.contact_fallback = build_contact_fallback(settings, behavior.policy.messages.contact_button)
 
     app.include_router(health_router)
     app.include_router(chat_router)

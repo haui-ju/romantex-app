@@ -2,7 +2,9 @@ import logging
 from functools import partial
 
 from ...common.settings import ServerSettings
+from ..cache import TtlCache
 from ..llm import build_embeddings
+from .models import FabricMatch
 from .repository import find_fabrics
 from .service import SearchService
 
@@ -15,8 +17,8 @@ NOT_CONFIGURED = (
 )
 
 
-def build_search(settings: ServerSettings) -> SearchService | None:
-    """La búsqueda híbrida, o None si falta configuración."""
+def build_search(settings: ServerSettings, cache: TtlCache[list[FabricMatch]] | None = None) -> SearchService | None:
+    """La búsqueda híbrida, o None si falta configuración. Con `cache` guarda los resultados."""
     if settings.fake_llm:
         return None
     database_url = settings.app_database_url.get_secret_value()
@@ -29,4 +31,4 @@ def build_search(settings: ServerSettings) -> SearchService | None:
     if missing:
         logger.warning("Sin búsqueda en las fichas: falta %s", ", ".join(missing))
         return None
-    return SearchService(build_embeddings(settings).aembed_query, partial(find_fabrics, database_url))
+    return SearchService(build_embeddings(settings).aembed_query, partial(find_fabrics, database_url), cache)

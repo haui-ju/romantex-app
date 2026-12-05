@@ -16,7 +16,8 @@ def build_moderation(settings: ServerSettings) -> ModerationService | None:
     if not api_key:
         logger.warning("Sin moderación de la entrada: falta OPENAI_API_KEY")
         return None
-    client = AsyncOpenAI(api_key=api_key)
+    # Sin reintentos: si falla el mensaje pasa de todos modos, y esperar solo atrasaría al cliente.
+    client = AsyncOpenAI(api_key=api_key, max_retries=0, timeout=settings.openai_timeout_seconds)
     model = settings.moderation_model
 
     async def check(text: str) -> bool:
