@@ -1,0 +1,10 @@
+# Hallazgos aceptados a propósito en este prototipo. Cada uno lleva su motivo.
+
+# Sin WAF delante de CloudFront: cobra por mes y el sitio es estático.
+AWS-0011
+# TLS mínimo de CloudFront: con el certificado propio de CloudFront (sin dominio) no se puede configurar.
+AWS-0013
+# S3 cifrado con las claves de S3: una clave propia en KMS cobra por mes.
+AWS-0132
+# Subredes públicas con IP pública: solucion.md pide no usar NAT Gateway; las tareas solo aceptan tráfico del balanceador.
+AWS-0164

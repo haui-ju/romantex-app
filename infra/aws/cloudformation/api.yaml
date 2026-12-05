@@ -1,0 +1,113 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "ROMANTEX, temporal: la API en ECS Express Mode (balanceador, HTTPS y auto scaling) y su panel"
+
+Parameters:
+  ApiImage:
+    Type: String
+  CpuArchitecture:
+    Type: String
+    Default: ARM64
+    AllowedValues: [ARM64, X86_64]
+  Cpu:
+    Type: String
+    Default: "512"
+  Memory:
+    Type: String
+    Default: "1024"
+  MinTasks:
+    Type: Number
+    Default: 1
+  MaxTasks:
+    Type: Number
+    Default: 3
+  CpuTargetPercent:
+    Type: Number
+    Default: 70
+  ContainerPort:
+    Type: Number
+    Default: 8000
+
+Resources:
+  ApiTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: romantex-api
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: !Ref Cpu
+      Memory: !Ref Memory
+      RuntimePlatform: { CpuArchitecture: !Ref CpuArchitecture, OperatingSystemFamily: LINUX }
+      ExecutionRoleArn: !ImportValue romantex-api-execution-role
+      ContainerDefinitions:
+        # Express Mode exige un contenedor llamado Main con un puerto TCP con nombre.
+        - Name: Main
+          Image: !Ref ApiImage
+          PortMappings: [{ Name: http, ContainerPort: !Ref ContainerPort, Protocol: tcp }]
+          Environment:
+            - { Name: CORS_ORIGIN, Value: !ImportValue romantex-site-url }
+          Secrets:
+            - { Name: DATABASE_URL_APP, ValueFrom: /romantex/url/app }
+            - { Name: DATABASE_URL_SQL_LECTOR, ValueFrom: /romantex/url/sql_lector }
+            - { Name: OPENAI_API_KEY, ValueFrom: /romantex/openai_api_key }
+            - { Name: ROUTER_MODEL, ValueFrom: /romantex/config/ROUTER_MODEL }
+            - { Name: SQL_MODEL, ValueFrom: /romantex/config/SQL_MODEL }
+            - { Name: ANSWER_MODEL, ValueFrom: /romantex/config/ANSWER_MODEL }
+            - { Name: EMBEDDING_MODEL, ValueFrom: /romantex/config/EMBEDDING_MODEL }
+            - { Name: MODERATION_MODEL, ValueFrom: /romantex/config/MODERATION_MODEL }
+            - { Name: WHATSAPP_NUMBER, ValueFrom: /romantex/config/WHATSAPP_NUMBER }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !ImportValue romantex-api-logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: api
+
+  Service:
+    Type: AWS::ECS::ExpressGatewayService
+    Properties:
+      ServiceName: romantex-api
+      Cluster: !ImportValue romantex-cluster
+      TaskDefinitionArn: !Ref ApiTask
+      InfrastructureRoleArn: !ImportValue romantex-express-role
+      HealthCheckPath: /health
+      NetworkConfiguration:
+        Subnets: [!ImportValue romantex-public-subnet-a, !ImportValue romantex-public-subnet-b]
+        SecurityGroups: [!ImportValue romantex-task-sg]
+      ScalingTarget:
+        MinTaskCount: !Ref MinTasks
+        MaxTaskCount: !Ref MaxTasks
+        AutoScalingMetric: AVERAGE_CPU
+        AutoScalingTargetValue: !Ref CpuTargetPercent
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: romantex
+      DashboardBody: !Sub
+        - |
+          {"widgets":[
+           {"type":"metric","x":0,"y":0,"width":12,"height":6,"properties":{"title":"CPU y memoria de la API (%)","region":"${AWS::Region}","stat":"Average","metrics":[
+             ["AWS/ECS","CPUUtilization","ClusterName","${ClusterName}","ServiceName","romantex-api"],
+             [".","MemoryUtilization",".",".",".","."]]}},
+           {"type":"metric","x":12,"y":0,"width":12,"height":6,"properties":{"title":"Errores y peticiones del balanceador","region":"${AWS::Region}","stat":"Sum","metrics":[
+             ["AWS/ApplicationELB","RequestCount","LoadBalancer","${LoadBalancer}"],
+             [".","HTTPCode_Target_5XX_Count",".","."],[".","HTTPCode_ELB_5XX_Count",".","."]]}},
+           {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"Conexiones a la base","region":"${AWS::Region}","stat":"Average","metrics":[
+             ["AWS/RDS","DatabaseConnections","DBInstanceIdentifier","romantex"]]}},
+           {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"title":"Latencia de las respuestas (ms)","region":"${AWS::Region}","metrics":[
+             [{"expression":"SEARCH('{Romantex/Asistente,Intent} MetricName=\"LatencyMs\"', 'Average', 60)","id":"latencia"}],
+             [{"expression":"SEARCH('{Romantex/Asistente,Intent} MetricName=\"FirstTextMs\"', 'Average', 60)","id":"primertexto"}]]}},
+           {"type":"metric","x":0,"y":12,"width":12,"height":6,"properties":{"title":"Tokens y costo de OpenAI","region":"${AWS::Region}","metrics":[
+             [{"expression":"SEARCH('{Romantex/Asistente,Intent} MetricName=\"InputTokens\"', 'Sum', 300)","id":"entrada"}],
+             [{"expression":"SEARCH('{Romantex/Asistente,Intent} MetricName=\"OutputTokens\"', 'Sum', 300)","id":"salida"}],
+             [{"expression":"SEARCH('{Romantex/Asistente,Intent} MetricName=\"CostUsd\"', 'Sum', 300)","id":"costo","yAxis":"right"}]]}},
+           {"type":"metric","x":12,"y":12,"width":12,"height":6,"properties":{"title":"Respuestas fallidas","region":"${AWS::Region}","metrics":[
+             [{"expression":"SEARCH('{Romantex/Asistente,Intent} MetricName=\"Errors\"', 'Sum', 300)","id":"errores"}]]}}
+          ]}
+        - ClusterName: !ImportValue romantex-cluster
+          LoadBalancer: !Select [1, !Split ["loadbalancer/", !GetAtt Service.ECSManagedResourceArns.IngressPath.LoadBalancerArn]]
+
+Outputs:
+  # Dirección HTTPS que Express Mode asigna al servicio.
+  ApiEndpoint: { Value: !GetAtt Service.Endpoint }
+  ServiceArn: { Value: !GetAtt Service.ServiceArn }

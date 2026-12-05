@@ -12,3 +12,28 @@ Por eso el README y los archivos de Docker están dentro de `local/` y no en est
 Cada parte tiene su propio `.env` con lo que necesita para trabajar. El `.env` de `local/` guarda solo las claves y los puertos con los que Docker crea la base; el backend tiene el suyo con las URL de conexión (ver `../backend/README.md`).
 
 `openspec/` contiene los cambios y especificaciones de esta parte.
+
+## AWS (`aws/`)
+
+```bash
+cd aws && cp .env.example .env   # una vez; indica el perfil y el correo
+./validate.sh                    # revisa sin tocar AWS
+./up.sh                          # enciende y muestra la URL
+./down.sh                        # respalda y apaga lo que cobra por hora
+```
+
+| Script | Qué hace |
+| --- | --- |
+| `up.sh` | Base permanente, imágenes ARM64, RDS (restaura el último respaldo o carga la semilla), fotos, API y `config.json` |
+| `down.sh` | Respalda y, solo si salió bien, elimina la API y RDS |
+| `backup.sh` · `restore.sh` | Respaldo a S3 con copia en `aws/backups/` · reemplaza los datos por el último respaldo |
+| `check.sh` | Lista lo etiquetado `project=romantex` y avisa si queda algo que cobra por hora |
+| `secrets.sh` | Sube secretos y configuración a SSM (lo llama `up.sh`) |
+
+| Pila | Contiene | Se elimina |
+| --- | --- | :-: |
+| `romantex-base` | Red, ECR, S3 + CloudFront, respaldos, clúster, roles, logs, presupuesto | No |
+| `romantex-datos` | RDS y tareas temporales | Sí |
+| `romantex-api` | ECS Express Mode (ARM64, 1 a 3 tareas) y panel | Sí |
+
+Al publicar el frontend en el bucket del sitio no se deben borrar `imagenes/` ni `config.json`.

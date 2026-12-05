@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "ROMANTEX, temporal: RDS PostgreSQL y las tareas que la inicializan, cargan, respaldan y restauran"
+
+Parameters:
+  TasksImage:
+    Type: String
+  PostgresVersion:
+    Type: String
+    Default: "17.10" # Versión fija: el cliente de la imagen de tareas es de la misma versión mayor.
+  InstanceClass:
+    Type: String
+    Default: db.t4g.micro
+  AllocatedStorageGb:
+    Type: Number
+    Default: 20
+  DbName: { Type: String }
+  DbAdminUser: { Type: String }
+  DbCargaUser: { Type: String }
+  DbAppUser: { Type: String }
+  DbSqlReaderUser: { Type: String }
+  CpuArchitecture:
+    Type: String
+    Default: ARM64
+    AllowedValues: [ARM64, X86_64]
+
+Resources:
+  SubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Subredes privadas de ROMANTEX
+      SubnetIds: [!ImportValue romantex-private-subnet-a, !ImportValue romantex-private-subnet-b]
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    # Sin instantánea de RDS: `down.sh` solo borra después de un respaldo comprobado en S3.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: romantex
+      Engine: postgres
+      EngineVersion: !Ref PostgresVersion
+      AutoMinorVersionUpgrade: false
+      DBInstanceClass: !Ref InstanceClass
+      AllocatedStorage: !Ref AllocatedStorageGb
+      StorageType: gp3
+      StorageEncrypted: true
+      MultiAZ: false
+      PubliclyAccessible: false
+      DBSubnetGroupName: !Ref SubnetGroup
+      VPCSecurityGroups: [!ImportValue romantex-db-sg]
+      MasterUsername: !Ref DbAdminUser
+      MasterUserPassword: "{{resolve:ssm-secure:/romantex/db/admin}}"
+      BackupRetentionPeriod: 0
+
+  InitTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: romantex-init
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "512"
+      Memory: "1024"
+      RuntimePlatform: { CpuArchitecture: !Ref CpuArchitecture, OperatingSystemFamily: LINUX }
+      ExecutionRoleArn: !ImportValue romantex-init-execution-role
+      ContainerDefinitions:
+        - Name: Main
+          Image: !Ref TasksImage
+          Command: [init]
+          Environment:
+            - { Name: PGHOST, Value: !GetAtt Database.Endpoint.Address }
+            - { Name: DB_NAME, Value: !Ref DbName }
+            - { Name: DB_ADMIN_USER, Value: !Ref DbAdminUser }
+            - { Name: DB_CARGA_USER, Value: !Ref DbCargaUser }
+            - { Name: DB_APP_USER, Value: !Ref DbAppUser }
+            - { Name: DB_SQL_LECTOR_USER, Value: !Ref DbSqlReaderUser }
+          Secrets:
+            - { Name: DB_ADMIN_PASSWORD, ValueFrom: /romantex/db/admin }
+            - { Name: DB_CARGA_PASSWORD, ValueFrom: /romantex/db/carga }
+            - { Name: DB_APP_PASSWORD, ValueFrom: /romantex/db/app }
+            - { Name: DB_SQL_LECTOR_PASSWORD, ValueFrom: /romantex/db/sql_lector }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !ImportValue romantex-tasks-logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: init
+
+  OpsTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: romantex-ops
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "512"
+      Memory: "1024"
+      RuntimePlatform: { CpuArchitecture: !Ref CpuArchitecture, OperatingSystemFamily: LINUX }
+      ExecutionRoleArn: !ImportValue romantex-ops-execution-role
+      TaskRoleArn: !ImportValue romantex-ops-task-role
+      ContainerDefinitions:
+        - Name: Main
+          Image: !Ref TasksImage
+          Command: [prepare]
+          Environment:
+            - { Name: PGHOST, Value: !GetAtt Database.Endpoint.Address }
+            - { Name: DB_NAME, Value: !Ref DbName }
+            - { Name: DB_CARGA_USER, Value: !Ref DbCargaUser }
+            - { Name: DB_APP_USER, Value: !Ref DbAppUser }
+            - { Name: DB_SQL_LECTOR_USER, Value: !Ref DbSqlReaderUser }
+            - { Name: BACKUP_BUCKET, Value: !ImportValue romantex-backup-bucket }
+            - { Name: CDN_BASE_URL, Value: !ImportValue romantex-site-url }
+          Secrets:
+            - { Name: DB_CARGA_PASSWORD, ValueFrom: /romantex/db/carga }
+            - { Name: DB_SQL_LECTOR_PASSWORD, ValueFrom: /romantex/db/sql_lector }
+            - { Name: OPENAI_API_KEY, ValueFrom: /romantex/openai_api_key }
+            - { Name: EMBEDDING_MODEL, ValueFrom: /romantex/config/EMBEDDING_MODEL }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !ImportValue romantex-tasks-logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ops
+
+Outputs:
+  DatabaseHost: { Value: !GetAtt Database.Endpoint.Address }
+  InitTaskArn: { Value: !Ref InitTask }
+  OpsTaskArn: { Value: !Ref OpsTask }

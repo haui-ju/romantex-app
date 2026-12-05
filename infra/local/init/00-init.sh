@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Corre dentro del contenedor db como administrador. Es repetible.
-# Nombre de la base, usuarios y claves vienen de infra/local/.env; nada está escrito a mano.
+# Corre como administrador: en el contenedor db (local) o en la tarea de inicialización (AWS). Es repetible.
+# Nombre de la base, usuarios y claves vienen del entorno; nada está escrito a mano.
 set -euo pipefail
 
 export PGOPTIONS="-c client_min_messages=warning"
@@ -39,6 +39,9 @@ done
 
 psql_admin -d "$DB_NAME" <<'SQL'
 CREATE EXTENSION IF NOT EXISTS vector;
+
+-- En RDS el administrador no es superusuario: para crear esquemas de `carga` y restaurar necesita ser su miembro.
+GRANT :"carga_user" TO CURRENT_USER;
 
 SELECT format('CREATE SCHEMA IF NOT EXISTS %I AUTHORIZATION %I', esquema, :'carga_user')
 FROM unnest(ARRAY['negocio', 'rag', 'diccionario_datos', 'chat']) AS esquema \gexec

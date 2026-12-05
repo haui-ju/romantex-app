@@ -26,9 +26,10 @@ BEGIN
 END;
 $$;
 
+-- El vector se compara como texto: pg_restore recrea los triggers sin `public` en la ruta y no hallaría su operador.
 DROP TRIGGER IF EXISTS fragmentos_invalidar_embedding ON rag.fragmentos;
 CREATE TRIGGER fragmentos_invalidar_embedding
     BEFORE UPDATE OF contenido ON rag.fragmentos
     FOR EACH ROW
-    WHEN (OLD.contenido IS DISTINCT FROM NEW.contenido AND NEW.embedding IS NOT DISTINCT FROM OLD.embedding)
+    WHEN (OLD.contenido IS DISTINCT FROM NEW.contenido AND NEW.embedding::text IS NOT DISTINCT FROM OLD.embedding::text)
     EXECUTE FUNCTION rag.invalidar_embedding();

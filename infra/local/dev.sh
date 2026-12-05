@@ -4,6 +4,8 @@ set -euo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND="$AQUI/../../backend"
 SQL_BACKEND="$BACKEND/db"
+# shellcheck source=../shared/backend-sql.sh
+source "$AQUI/../shared/backend-sql.sh"
 
 dc() { docker compose -f "$AQUI/docker-compose.yml" --profile api "$@"; }
 fallar() { echo "error: $*" >&2; exit 1; }
@@ -15,7 +17,7 @@ cargar_env() {
   set +a
 }
 
-puerto_ocupado() { ss -ltn "sport = :$1" | grep -q LISTEN; }
+puerto_ocupado() { grep -q LISTEN <<<"$(ss -ltn "sport = :$1")"; }
 
 verificar_puerto() {
   local puerto="$1" variable="$2"
@@ -29,17 +31,6 @@ esperar_db() {
     sleep 2
   done
   fallar "la base no quedó sana a tiempo; revisa ./dev.sh logs db"
-}
-
-# Convierte la clave lógica de un rol en su nombre real, tomado del .env.
-nombre_de_usuario() {
-  case "$1" in
-    admin) echo "$DB_ADMIN_USER" ;;
-    carga) echo "$DB_CARGA_USER" ;;
-    app) echo "$DB_APP_USER" ;;
-    sql_lector) echo "$DB_SQL_LECTOR_USER" ;;
-    *) fallar "rol desconocido en un SQL del backend: $1" ;;
-  esac
 }
 
 corriendo() { [[ -n "$(dc ps --status running --format '{{.Service}}' "$1")" ]]; }
@@ -61,25 +52,10 @@ cmd_up() {
 
 cmd_down() { dc down; }
 
-ejecutar_sql_backend() {
-  local archivos=()
-  [[ -d "$SQL_BACKEND" ]] && mapfile -t archivos < <(find "$SQL_BACKEND" -maxdepth 1 -name '[0-9][0-9]-*.sql' | sort)
-  if (( ${#archivos[@]} == 0 )); then
-    echo "aviso: no hay SQL en backend/db/; se crearon solo la base, los esquemas y los usuarios"
-    return 0
-  fi
-  for archivo in "${archivos[@]}"; do
-    local clave rol
-    # La línea `-- usuario: <clave>` nombra el rol de forma lógica (carga, app, sql_lector); el nombre real sale del .env.
-    clave="$(sed -nE '1,5s/^-- usuario: *([a-z_]+).*/\1/p' "$archivo" | head -1)"
-    rol="$(nombre_de_usuario "${clave:-carga}")"
-    echo "ejecutando $(basename "$archivo") como $rol"
-    # Los nombres de los demás usuarios se pasan como variables de psql (:"app_user", :"sql_lector_user"...).
-    dc exec -T db psql -v ON_ERROR_STOP=1 -q -U "$rol" -d "$DB_NAME" \
-      -v admin_user="$DB_ADMIN_USER" -v carga_user="$DB_CARGA_USER" \
-      -v app_user="$DB_APP_USER" -v sql_lector_user="$DB_SQL_LECTOR_USER" < "$archivo" \
-      || fallar "falló $(basename "$archivo")"
-  done
+psql_en_db() {
+  local variables=()
+  mapfile -t variables < <(role_variables)
+  dc exec -T db psql -v ON_ERROR_STOP=1 -q -U "$1" -d "$DB_NAME" "${variables[@]}"
 }
 
 cmd_init() {
@@ -91,7 +67,7 @@ cmd_init() {
     -e DB_APP_USER="$DB_APP_USER" -e DB_APP_PASSWORD="$DB_APP_PASSWORD" \
     -e DB_SQL_LECTOR_USER="$DB_SQL_LECTOR_USER" -e DB_SQL_LECTOR_PASSWORD="$DB_SQL_LECTOR_PASSWORD" \
     db bash -s < "$AQUI/init/00-init.sh"
-  ejecutar_sql_backend
+  run_backend_sql "$SQL_BACKEND" psql_en_db || exit 1
 }
 
 cmd_reset() {

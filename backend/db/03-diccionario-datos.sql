@@ -53,12 +53,13 @@ BEGIN
 END;
 $$;
 
+-- El vector se compara como texto: pg_restore recrea los triggers sin `public` en la ruta y no hallaría su operador.
 DROP TRIGGER IF EXISTS tablas_invalidar_embedding ON diccionario_datos.tablas;
 CREATE TRIGGER tablas_invalidar_embedding
     BEFORE UPDATE OF esquema, nombre, descripcion ON diccionario_datos.tablas
     FOR EACH ROW
     WHEN ((OLD.esquema, OLD.nombre, OLD.descripcion) IS DISTINCT FROM (NEW.esquema, NEW.nombre, NEW.descripcion)
-          AND NEW.embedding IS NOT DISTINCT FROM OLD.embedding)
+          AND NEW.embedding::text IS NOT DISTINCT FROM OLD.embedding::text)
     EXECUTE FUNCTION diccionario_datos.invalidar_embedding();
 
 DROP TRIGGER IF EXISTS columnas_invalidar_embedding ON diccionario_datos.columnas;
@@ -67,7 +68,7 @@ CREATE TRIGGER columnas_invalidar_embedding
     FOR EACH ROW
     WHEN ((OLD.nombre, OLD.tipo, OLD.descripcion, OLD.valores_ejemplo, OLD.sinonimos)
               IS DISTINCT FROM (NEW.nombre, NEW.tipo, NEW.descripcion, NEW.valores_ejemplo, NEW.sinonimos)
-          AND NEW.embedding IS NOT DISTINCT FROM OLD.embedding)
+          AND NEW.embedding::text IS NOT DISTINCT FROM OLD.embedding::text)
     EXECUTE FUNCTION diccionario_datos.invalidar_embedding();
 
 -- El vector de un ejemplo sale solo de la pregunta: corregir su SQL no obliga a recalcularlo.
@@ -75,5 +76,5 @@ DROP TRIGGER IF EXISTS ejemplos_invalidar_embedding ON diccionario_datos.ejemplo
 CREATE TRIGGER ejemplos_invalidar_embedding
     BEFORE UPDATE OF pregunta ON diccionario_datos.ejemplos
     FOR EACH ROW
-    WHEN (OLD.pregunta IS DISTINCT FROM NEW.pregunta AND NEW.embedding IS NOT DISTINCT FROM OLD.embedding)
+    WHEN (OLD.pregunta IS DISTINCT FROM NEW.pregunta AND NEW.embedding::text IS NOT DISTINCT FROM OLD.embedding::text)
     EXECUTE FUNCTION diccionario_datos.invalidar_embedding();

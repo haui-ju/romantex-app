@@ -1,0 +1,12 @@
+# Lista de permitidos (contexto project/app): nada entra sin que alguien lo decida aquí.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app/
+!backend/db/
+!data/salida/sql/
+!infra/local/init/00-init.sh
+!infra/shared/backend-sql.sh
+!infra/aws/tasks/entrypoint.sh
+**/__pycache__
+**/*.pyc
