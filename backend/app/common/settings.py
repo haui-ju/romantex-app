@@ -32,6 +32,9 @@ class ServerSettings(BaseSettings):
     # Modelo falso solo para pruebas automáticas y ensayos de carga: nunca encendido en el uso normal.
     fake_llm: bool = Field(default=False, alias="FAKE_LLM")
 
+    # Conexión de solo lectura con la que se ejecuta el SQL del asistente; lleva contraseña.
+    sql_reader_database_url: SecretStr = Field(default=SecretStr(""), alias="DATABASE_URL_SQL_LECTOR")
+
     # LangSmith (solo desarrollo): trazas de cada ejecución del grafo, apagadas por defecto.
     langsmith_tracing: bool = Field(default=False, alias="LANGSMITH_TRACING")
     langsmith_api_key: SecretStr = Field(default=SecretStr(""), alias="LANGSMITH_API_KEY")

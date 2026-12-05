@@ -112,6 +112,20 @@ data: {"type":"data-actions","data":{"botones":[{"etiqueta":"Recomiéndame una t
 
 Para agregar uno: una entrada en `actions.yaml` (la cabecera explica cada campo), sube `version` en `policy.yaml` y reinicia.
 
+### SQL seguro (todavía sin el modelo)
+
+La pieza que ejecutará el SQL que escriba el modelo (B17). Necesita `DATABASE_URL_SQL_LECTOR` en `.env` y la base levantada y cargada.
+
+```bash
+uv run python -m app.assistant.sql "SELECT tela, color, precio_metro FROM negocio.v_catalogo ORDER BY precio_metro LIMIT 5"
+# ataques: todos se rechazan
+uv run python -m app.assistant.sql "DROP TABLE negocio.telas"
+uv run python -m app.assistant.sql "SELECT * FROM chat.mensajes"
+uv run python -m app.assistant.sql "SELECT pg_sleep(60)"
+```
+
+Dos candados: el **validador** (una sola consulta de lectura, tablas escritas como `negocio.<nombre>`, solo funciones conocidas, `LIMIT` de como máximo 200) y el usuario **`sql_lector`** (sin permiso de escritura ni sobre otros esquemas, y 3 s de tiempo máximo).
+
 ### Ver el agente por dentro
 
 | Herramienta | Cómo |

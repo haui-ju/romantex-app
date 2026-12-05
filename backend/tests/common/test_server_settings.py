@@ -67,3 +67,10 @@ def test_keys_do_not_appear_in_repr(monkeypatch):
     text = repr(ServerSettings(_env_file=None))  # type: ignore[call-arg]
     assert "sk-secreto" not in text
     assert "ls-secreto" not in text
+
+
+def test_the_sql_reader_url_is_optional_and_hidden(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL_SQL_LECTOR", raising=False)
+    assert ServerSettings(_env_file=None).sql_reader_database_url.get_secret_value() == ""  # type: ignore[call-arg]
+    monkeypatch.setenv("DATABASE_URL_SQL_LECTOR", "postgresql://sql_lector:clave-secreta@host/base")
+    assert "clave-secreta" not in repr(ServerSettings(_env_file=None))  # type: ignore[call-arg]
