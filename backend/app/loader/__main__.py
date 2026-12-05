@@ -10,7 +10,7 @@ from .steps import Step, run_step
 HELP = {
     Step.SEED: "Carga el catálogo y el diccionario (sin vectores) desde las semillas SQL, solo donde estén vacíos",
     Step.REEMBED: "Tras editar la base: actualiza valores y comentarios y calcula vectores pendientes (--force: todos)",
-    Step.CHECKPOINTER: "Crea las tablas del checkpointer de LangGraph en el esquema chat",
+    Step.CHECKPOINTER: "Crea las tablas de memoria de LangGraph (checkpointer y Store) en el esquema chat",
     Step.VERIFY: "Comprueba invariantes del catálogo, vectores, permisos, comentarios y ejemplos del diccionario",
     Step.ALL: "Ejecuta todos los pasos en orden",
 }

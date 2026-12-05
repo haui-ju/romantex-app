@@ -112,7 +112,7 @@ async def test_a_preference_with_an_order_never_changes_the_system_prompt():
 async def test_a_failed_extraction_keeps_the_answer_and_the_old_preferences_and_is_logged(caplog):
     answer_model = model(says("Listo"))
     compiled = graph(answer_model, preferences=Learning(ValueError("salida inválida")))
-    with caplog.at_level(logging.ERROR, logger="app.agent"):
+    with caplog.at_level(logging.WARNING, logger="app.agent"):
         result = await say(compiled, "hola")
     assert result["messages"][-1].content == "Listo" and "preferencias" in caplog.text
 

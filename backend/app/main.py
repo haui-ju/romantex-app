@@ -38,14 +38,14 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
             yield
             return
         try:
-            saver = await memory.open()
+            opened = await memory.open()
         except Exception:
             # Sin base el servidor sigue respondiendo con el agente sin memoria (el log no lleva la contraseña).
             logger.warning("Sin memoria de la conversación: la base no respondió")
             yield
             return
         # El pool necesita el lazo de eventos del servidor: el agente con memoria se arma recién ahora.
-        app.state.agent = build_agent(settings, behavior, saver)
+        app.state.agent = build_agent(settings, behavior, opened.checkpointer, opened.preferences)
         try:
             yield
         finally:

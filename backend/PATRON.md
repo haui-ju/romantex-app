@@ -24,7 +24,7 @@ app/
 │   ├── llm.py              # crea los modelos y el modelo falso
 │   ├── progress.py         # aviso de avance
 │   ├── agent/              # el mapa: graph (solo conecta), state, factory, studio
-│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), budget, fixed_reply, moderate, learn, cycle
+│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), budget, fixed_reply, moderate, recall, learn, cycle
 │   ├── classifier/         # decide la intención (service, models, línea de comandos, evaluation/)
 │   ├── catalog/            # texto a SQL (dictionary, generator, service), línea de comandos y evaluation/
 │   ├── tools/              # lo que el modelo puede pedir: una tool por archivo, registry.py las conecta
@@ -32,7 +32,7 @@ app/
 │   ├── search/             # búsqueda híbrida en las fichas: repository (SQL), service y línea de comandos
 │   ├── products/           # variantes por sku para tarjetas y tabla: repository (SQL), service y factory
 │   ├── contact/            # derivar a un asesor: resumen de la consulta (summarizer), enlace de WhatsApp (link) y service
-│   ├── memory/             # memoria de corto plazo: checkpointer en PostgreSQL (checkpointer) y preferencias (extractor, models)
+│   ├── memory/             # memoria: checkpointer y Store en PostgreSQL (checkpointer), preferencias entre conversaciones (store) y su extracción (extractor, models)
 │   ├── cache/              # caché en memoria con expiración (ttl) y la clave normalizada (keys); nivel 0
 │   ├── telemetry/          # lo que se mide de una petición: RunRecorder (tokens por modelo y SQL) y el callback que los suma
 │   ├── moderation/         # moderar la entrada con la API de OpenAI: service sobre una función `check` y factory
@@ -99,7 +99,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `moderation` | `build_moderation`, `ModerationService`, `ModerationUnavailable` |
 | `cache` | `TtlCache`, `normalize_key` |
 | `telemetry` | `RunRecorder`, `current_recorder`, `UsageCallback`, `QueryRun`, `TokenUsage` |
-| `memory` | `build_memory`, `Memory`, `build_extractor`, `PreferenceExtractor`, `describe_preferences`, `merge_preferences` |
+| `memory` | `build_memory`, `Memory`, `OpenedMemory`, `PreferenceStore`, `build_extractor`, `PreferenceExtractor`, `describe_preferences`, `merge_preferences` |
 | `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
 
 ## Dónde nace cada pieza
@@ -125,6 +125,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
 | `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
 | `agent/nodes/budget.py` (cupo de tools), `api/chat/trace.py` (traza por paso) y el guardado de respuestas fallidas | `limite-rondas-tools` |
+| `assistant/memory/store.py`, `agent/nodes/recall.py` y las tablas del Store en el paso `checkpointer` | B28 |
 | `Dockerfile`, `.dockerignore` y `tests/test_container_files.py` (la imagen: dos etapas, sin root, `HEALTHCHECK`) | B27 |
 | `assistant/cache/`, `CachePolicy` en `policy.yaml`, `OPENAI_MAX_RETRIES` y `OPENAI_TIMEOUT_SECONDS`, `build_contact_fallback` y el botón de WhatsApp al fallar | B26 |
 | `assistant/telemetry/`, `api/executions/`, `common/request_context.py`, los logs JSON de `common/logging.py`, `LOG_FORMAT` y `pricing` de `policy.yaml` | B25 |

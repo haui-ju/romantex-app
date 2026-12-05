@@ -8,6 +8,7 @@ from .fixed_reply import FixedReplyNode
 from .learn import LearnNode, PreferenceUpdater
 from .model import ModelNode
 from .moderate import ModerateNode
+from .recall import RecallNode
 
 __all__ = [
     "MAX_DATA_ROUNDS",
@@ -20,5 +21,6 @@ __all__ = [
     "ModelNode",
     "ModerateNode",
     "PreferenceUpdater",
+    "RecallNode",
     "node_tool_cycle",
 ]

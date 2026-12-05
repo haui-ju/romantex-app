@@ -1,7 +1,7 @@
 import psycopg
 
+from ....common.database import EMBEDDING_DIMENSIONS
 from ...database.queries import dynamic_sql, scalar
-from ..embeddings.client import DIMENSIONS
 
 FRAGMENTS = "rag.fragmentos"
 TABLES_WITH_EMBEDDING = (
@@ -18,10 +18,12 @@ def verify_embeddings(conn: psycopg.Connection) -> list[str]:
             rows = "fragmentos" if table == FRAGMENTS else "filas"
             problems.append(f"{table}: {missing} {rows} sin vector; ejecuta `reembed`")
         bad = scalar(
-            conn, dynamic_sql(f"SELECT count(*) FROM {table} WHERE vector_dims(embedding) <> %s"), [DIMENSIONS]
+            conn,
+            dynamic_sql(f"SELECT count(*) FROM {table} WHERE vector_dims(embedding) <> %s"),
+            [EMBEDDING_DIMENSIONS],
         )
         if bad:
-            problems.append(f"{table}: {bad} filas sin embedding de {DIMENSIONS} dimensiones")
+            problems.append(f"{table}: {bad} filas sin embedding de {EMBEDDING_DIMENSIONS} dimensiones")
         if scalar(conn, dynamic_sql(f"SELECT count(*) FROM {table}")) == 0:
             problems.append(f"{table}: está vacía")
     return problems

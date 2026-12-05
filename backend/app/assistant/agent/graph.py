@@ -7,6 +7,7 @@ from ..behavior import Behavior, build_recommendation_prompt, build_system_promp
 from ..catalog import CatalogService
 from ..contact import ContactService
 from ..intent import Intent
+from ..memory import PreferenceStore
 from ..moderation import ModerationService
 from ..products import ProductService
 from ..search import SearchService
@@ -20,6 +21,7 @@ from .nodes import (
     LearnNode,
     ModerateNode,
     PreferenceUpdater,
+    RecallNode,
     node_tool_cycle,
 )
 from .state import AgentInput, AgentState
@@ -30,6 +32,8 @@ MODERATED_NODE = "moderated"
 CLASSIFY_NODE = "classify"
 # Último paso de consulta y recomendación: guarda lo que el cliente declaró de sí mismo.
 LEARN_NODE = "learn"
+# Antes de consultar o recomendar: lee las preferencias de la memoria de largo plazo.
+RECALL_NODE = "recall"
 # Un camino por intención; estos nombres son los que se ven en LangSmith y en Studio.
 REPLY_NODES = {
     Intent.DATA_QUERY: "data_query",
@@ -37,6 +41,8 @@ REPLY_NODES = {
     Intent.CONTACT: "contact",
     Intent.OFF_TOPIC: "off_topic",
 }
+# Los caminos que redactan con un modelo: solo ellos leen y aprenden preferencias.
+REMEMBERING_INTENTS = (Intent.DATA_QUERY, Intent.RECOMMENDATION)
 # tools_condition manda a estos nodos cuando el modelo pide una tool; cada camino con modelo tiene el suyo.
 TOOLS_NODE = "tools"
 RECOMMENDATION_TOOLS_NODE = "recommendation_tools"
@@ -59,6 +65,7 @@ def build_graph(
     moderation: ModerationService | None = None,
     preferences: PreferenceUpdater | None = None,
     checkpointer: BaseCheckpointSaver | None = None,
+    store: PreferenceStore | None = None,
 ) -> CompiledStateGraph:
     """START → [moderate →] classify → un camino según la intención → END, con memoria si hay checkpointer.
 
@@ -68,7 +75,8 @@ def build_graph(
     Los caminos de consulta y recomendación redactan con `model` y pueden dar vueltas por sus tools (cada uno las
     suyas); contacto arma el botón de WhatsApp y fuera de tema responde un texto fijo.
     Consulta y recomendación terminan en `learn` si hay extractor de preferencias. Con `checkpointer` el estado se
-    guarda por hilo (la conversación se recuerda); sin él cada ejecución parte vacía.
+    guarda por hilo (la conversación se recuerda); sin él cada ejecución parte vacía. Con `store` las preferencias
+    se leen en `recall` antes de esos dos caminos y sobreviven entre conversaciones.
     Los textos y el prompt llegan desde behavior-agent/ (ver app/assistant/behavior); el grafo no tiene texto propio.
     """
     messages = behavior.policy.messages
@@ -89,12 +97,27 @@ def build_graph(
             [MODERATED_NODE, CLASSIFY_NODE],
         )
         builder.add_edge(MODERATED_NODE, END)
-    builder.add_conditional_edges(CLASSIFY_NODE, lambda state: REPLY_NODES[state["intent"]], list(REPLY_NODES.values()))
+
+    def reply_node(state: AgentState) -> str:
+        return REPLY_NODES[state["intent"]]
+
+    if store is None:
+        builder.add_conditional_edges(CLASSIFY_NODE, reply_node, list(REPLY_NODES.values()))
+    else:
+        remembering = [REPLY_NODES[intent] for intent in REMEMBERING_INTENTS]
+        others = [node for node in REPLY_NODES.values() if node not in remembering]
+        builder.add_node(RECALL_NODE, RecallNode(store))
+        builder.add_conditional_edges(
+            CLASSIFY_NODE,
+            lambda state: RECALL_NODE if state["intent"] in REMEMBERING_INTENTS else reply_node(state),
+            [RECALL_NODE, *others],
+        )
+        builder.add_conditional_edges(RECALL_NODE, reply_node, remembering)
 
     # Tras responder, consulta y recomendación aprenden las preferencias; sin extractor terminan.
     after_reply = END
     if preferences is not None:
-        builder.add_node(LEARN_NODE, LearnNode(preferences))
+        builder.add_node(LEARN_NODE, LearnNode(preferences, store))
         builder.add_edge(LEARN_NODE, END)
         after_reply = LEARN_NODE
     history_messages = behavior.policy.limits.history_messages
@@ -134,7 +157,7 @@ def build_graph(
         builder.add_node(REPLY_NODES[intent], FixedReplyNode(text, forget_input=True))
         builder.add_edge(REPLY_NODES[intent], END)
 
-    recursion_limit = BASE_RECURSION_LIMIT + (moderation is not None) + (preferences is not None)
+    recursion_limit = BASE_RECURSION_LIMIT + sum(step is not None for step in (moderation, preferences, store))
     # La versión del perfil queda como metadato de las llamadas a los modelos, visible en LangSmith.
     return builder.compile(checkpointer=checkpointer).with_config(
         metadata={"profile_version": behavior.policy.version}, recursion_limit=recursion_limit

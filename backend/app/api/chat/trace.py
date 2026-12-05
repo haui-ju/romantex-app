@@ -44,7 +44,7 @@ def _describe(changes: Mapping[str, Any]) -> str:
     if "intent" in changes:
         facts.append(f"intención {changes['intent'].value}")
     if "preferences" in changes:
-        facts.append(f"preferencias guardadas: {len(changes['preferences'])}")
+        facts.append(f"preferencias: {len(changes['preferences'])}")
     facts.extend(filter(None, (_message(message) for message in changes.get("messages", []))))
     return "; ".join(facts) or "sin cambios"
 

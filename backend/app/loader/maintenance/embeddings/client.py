@@ -2,10 +2,6 @@ from collections.abc import Callable
 
 from openai import OpenAI
 
-# Dimensiones del vector: van atadas a `vector(1536)` de db/02-rag.sql y db/03-diccionario-datos.sql.
-# Un modelo con otras dimensiones exige cambiar esas columnas. El nombre del modelo viene de EMBEDDING_MODEL.
-DIMENSIONS = 1536
-
 Embedder = Callable[[list[str]], list[list[float]]]
 
 

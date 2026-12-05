@@ -11,7 +11,7 @@ from ..classifier import build_classifier
 from ..contact import build_contact
 from ..intent import Intent
 from ..llm import build_chat_model
-from ..memory import build_extractor
+from ..memory import PreferenceStore, build_extractor
 from ..moderation import build_moderation
 from ..products import build_products
 from ..search import FabricMatch, build_search
@@ -27,11 +27,15 @@ class FakeClassifier:
 
 
 def build_agent(
-    settings: ServerSettings, behavior: Behavior, checkpointer: BaseCheckpointSaver | None = None
+    settings: ServerSettings,
+    behavior: Behavior,
+    checkpointer: BaseCheckpointSaver | None = None,
+    store: PreferenceStore | None = None,
 ) -> CompiledStateGraph | None:
     """El grafo del asistente, o None si falta configuración (el servidor arranca igual).
 
-    Con `checkpointer` recuerda la conversación; sin él cada mensaje parte vacío.
+    Con `checkpointer` recuerda la conversación; sin él cada mensaje parte vacío. Con `store` recuerda las
+    preferencias del cliente entre conversaciones.
     """
     # Se construyen los dos antes de decidir, para que el log nombre todo lo que falta.
     classifier: IntentClassifier | None = (
@@ -53,4 +57,5 @@ def build_agent(
         build_moderation(settings),
         build_extractor(settings, model, behavior.preferences_prompt),
         checkpointer,
+        store,
     )

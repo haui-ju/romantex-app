@@ -1,7 +1,8 @@
 import pytest
 
+from app.common.database import EMBEDDING_DIMENSIONS
 from app.loader.errors import InvalidEmbedding
-from app.loader.maintenance.embeddings import batching, client
+from app.loader.maintenance.embeddings import batching
 
 from ...support.fakes import FakeEmbedder
 
@@ -22,4 +23,4 @@ def test_a_different_dimension_is_rejected():
 
 
 def test_the_dimensions_match_the_vector_columns():
-    assert client.DIMENSIONS == 1536
+    assert EMBEDDING_DIMENSIONS == 1536

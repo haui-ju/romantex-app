@@ -44,6 +44,8 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"me
 - Los resultados de la consulta del catálogo y de la búsqueda de fichas se guardan en memoria 1 h (`cache` en `behavior-agent/policy.yaml`); repetir una pregunta salta el embedding, el SQL y la base (el modelo igual redacta). Con una caché hit, `chat.ejecuciones.desde_cache` queda en `true`.
 - Las llamadas a OpenAI reintentan ante errores pasajeros (`OPENAI_MAX_RETRIES`, `OPENAI_TIMEOUT_SECONDS` en `.env`) y los reintentos salen en el log. Si la respuesta falla igual, el cliente recibe el error y el botón de WhatsApp con su mensaje. Para ensayarlo sin gastar: `OPENAI_BASE_URL=http://127.0.0.1:1/v1 uv run fastapi dev`.
 
+- Las preferencias del cliente se guardan entre conversaciones (`chat.store`). Necesitan `EMBEDDING_MODEL` y las tablas (`checkpointer`).
+
 ## Imagen Docker
 - `cd ../infra/local && ./dev.sh up` construye la imagen (`backend/Dockerfile`) y levanta la base y la API en `:8000`. La imagen corre sin root, con `HEALTHCHECK` sobre `/health` y logs JSON.
 - `./dev.sh scan` revisa la imagen y el Dockerfile con Trivy (falla con vulnerabilidades altas o críticas que tengan arreglo); `./dev.sh build-arm64` la construye para ARM64 (necesita emulación: el comando sale impreso si falta).
@@ -56,7 +58,7 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"me
 | `reembed` | **Después de editar la base** (`--force`: recalcula todo) | Sí |
 | `verificar` | Comprobar que la base esté sana | No |
 | `semilla` | Cargar datos iniciales donde esté vacío | No |
-| `checkpointer` | Crear tablas de memoria | No |
+| `checkpointer` | Crear tablas de memoria (conversación y preferencias) | No |
 | `todo` | Los cuatro | Sí |
 
 | Quiero | Edito en la base |

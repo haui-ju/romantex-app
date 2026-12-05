@@ -6,7 +6,7 @@ from ...support.helpers import connect
 
 pytestmark = pytest.mark.integration
 
-TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes", "checkpoint_migrations")
+TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes", "checkpoint_migrations", "store", "store_vectors")
 
 
 def test_url_carries_the_chat_schema():
@@ -14,7 +14,7 @@ def test_url_carries_the_chat_schema():
     assert url.endswith("options=-c%20search_path%3Dchat")
 
 
-def test_creates_the_four_tables_in_chat_and_app_uses_them(loader_settings, server):
+def test_creates_the_memory_tables_in_chat_and_app_uses_them(loader_settings, server):
     setup.create_tables(loader_settings)
     with connect(server) as conn:
         created = {

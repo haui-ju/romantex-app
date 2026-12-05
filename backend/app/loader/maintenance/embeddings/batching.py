@@ -1,5 +1,6 @@
+from ....common.database import EMBEDDING_DIMENSIONS
 from ...errors import InvalidEmbedding
-from .client import DIMENSIONS, Embedder
+from .client import Embedder
 
 BATCH_SIZE = 100
 
@@ -9,6 +10,6 @@ def compute_embeddings(texts: list[str], embed: Embedder) -> list[list[float]]:
     vectors: list[list[float]] = []
     for start in range(0, len(texts), BATCH_SIZE):
         vectors += embed(texts[start : start + BATCH_SIZE])
-    if len(vectors) != len(texts) or any(len(vector) != DIMENSIONS for vector in vectors):
-        raise InvalidEmbedding(f"se esperaban {len(texts)} vectores de {DIMENSIONS} dimensiones")
+    if len(vectors) != len(texts) or any(len(vector) != EMBEDDING_DIMENSIONS for vector in vectors):
+        raise InvalidEmbedding(f"se esperaban {len(texts)} vectores de {EMBEDDING_DIMENSIONS} dimensiones")
     return vectors
