@@ -1,0 +1,4 @@
+# Se genera desde .env antes de `dev` y `build`; en AWS lo reemplaza up.sh
+public/config.json
+next-env.d.ts
+*.tsbuildinfo

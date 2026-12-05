@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../styles/design-system/tokens.css";
+@import "../styles/design-system/tema-tailwind.css";
+@import "../styles/effects.css";
+
+/* Streamdown trae sus clases dentro del paquete: sin esto Tailwind no las genera. */
+@source "../../node_modules/streamdown/dist/*.js";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Nombres que piden los componentes de shadcn y el export del sistema de diseño no trae.
+   En shadcn `accent` es la superficie al pasar el cursor, no el color de marca (ese es `primary`). */
+@theme inline {
+  --color-accent: var(--c-superficie-elevada);
+  --color-accent-foreground: var(--c-texto);
+  --color-secondary: var(--c-superficie-elevada);
+  --color-secondary-foreground: var(--c-texto);
+}
+
+:root {
+  color-scheme: dark;
+  --fuente: var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --fuente-titulos: var(--fuente);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -1,0 +1,70 @@
+# Verificación del frontend: lint, tipos, pruebas, compilación y escaneo de secretos.
+# No usa secretos de GitHub ni llama a OpenAI. Las acciones van fijadas por commit completo (Dependabot las actualiza).
+name: frontend
+
+on:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - "frontend/**"
+      - ".pre-commit-config.yaml"
+      - ".github/workflows/frontend.yml"
+  push:
+    branches: [dev, main]
+    paths:
+      - "frontend/**"
+      - ".pre-commit-config.yaml"
+      - ".github/workflows/frontend.yml"
+
+# Un push nuevo a la misma rama cancela la ejecución anterior.
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Misma versión que en .pre-commit-config.yaml (hook de gitleaks).
+  GITLEAKS_VERSION: "v8.30.1"
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # La compilación exige una URL; en AWS up.sh reemplaza el config.json resultante.
+      API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historial completo: un secreto borrado después sigue en los commits viejos
+      - name: Escanear el historial con gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo --entrypoint sh \
+            "ghcr.io/gitleaks/gitleaks:${GITLEAKS_VERSION}" \
+            -c 'git config --global --add safe.directory /repo && gitleaks git --redact --verbose'

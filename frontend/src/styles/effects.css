@@ -1,0 +1,18 @@
+/* Profundidad del sistema de diseño (tokens --efecto-*). Máximo dos halos por pantalla. */
+@utility surface-card {
+  background-image: var(--efecto-degradado-superficie);
+  box-shadow: var(--efecto-luz-borde), var(--efecto-brillo-suave);
+}
+
+@utility glow-accent {
+  box-shadow: var(--efecto-brillo-acento);
+}
+
+@utility fabric-backdrop {
+  --thread: color-mix(in srgb, var(--c-texto) calc(var(--efecto-trama-opacidad) * 100%), transparent);
+  background-image:
+    var(--efecto-vineta),
+    repeating-linear-gradient(45deg, var(--thread) 0 1px, transparent 1px var(--efecto-trama-paso)),
+    repeating-linear-gradient(-45deg, var(--thread) 0 1px, transparent 1px var(--efecto-trama-paso));
+  background-attachment: fixed;
+}

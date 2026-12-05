@@ -17,3 +17,24 @@ updates:
     groups:
       actions-minor-patch:
         update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+        # El AI SDK está fijado: sus actualizaciones se revisan por separado.
+        exclude-patterns: ["ai", "@ai-sdk/*"]
+    ignore:
+      - dependency-name: ai
+        update-types: [version-update:semver-major]
+      - dependency-name: "@ai-sdk/*"
+        update-types: [version-update:semver-major]
+      # El lint todavía no admite TypeScript 6.1 o superior ni ESLint 10.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
