@@ -105,7 +105,7 @@ async def test_the_model_gets_the_assistant_prompt_and_only_the_registered_tools
     system, human = answer_model.seen[0]
     assert isinstance(system, SystemMessage) and system.content == "Eres un asistente."
     assert human.content == "¿10 metros en yardas?"
-    assert answer_model.offered == ["meters_to_yards"]
+    assert answer_model.offered == ["meters_to_yards", "show_actions"]
 
 
 async def test_a_requested_tool_runs_and_its_result_goes_back_to_the_model():

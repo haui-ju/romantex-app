@@ -1,7 +1,7 @@
 from app.assistant.behavior.models import Behavior
 from app.assistant.behavior.prompt import build_system_prompt
 
-from ...support.behavior import messages
+from ...support.behavior import actions, messages
 
 
 def behavior(rules: list[str]) -> Behavior:
@@ -15,6 +15,7 @@ def behavior(rules: list[str]) -> Behavior:
                 "rules": rules,
                 "messages": messages(),
             },
+            "actions": actions(),
         }
     )
 

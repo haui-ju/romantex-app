@@ -2,10 +2,11 @@ import re
 from pathlib import Path
 
 import yaml
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from ...common.settings import BACKEND_DIR
 from ...common.validation import describe_errors
+from .actions import ActionCatalog
 from .errors import InvalidBehavior
 from .models import Behavior, Policy
 
@@ -14,6 +15,7 @@ PROMPT_FILE = "system-prompt.md"
 CLASSIFIER_PROMPT_FILE = "classifier-prompt.md"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 POLICY_FILE = "policy.yaml"
+ACTIONS_FILE = "actions.yaml"
 
 
 def _read_text(directory: Path, name: str) -> str:
@@ -32,15 +34,15 @@ def _read_prompt(directory: Path, name: str) -> str:
     return text
 
 
-def _read_policy(directory: Path) -> Policy:
+def _read_yaml[Model: BaseModel](directory: Path, name: str, model: type[Model]) -> Model:
     try:
-        data = yaml.safe_load(_read_text(directory, POLICY_FILE))
+        data = yaml.safe_load(_read_text(directory, name))
     except yaml.YAMLError as error:
-        raise InvalidBehavior(f"{POLICY_FILE} no es un YAML válido: {error}") from error
+        raise InvalidBehavior(f"{name} no es un YAML válido: {error}") from error
     try:
-        return Policy.model_validate(data)
+        return model.model_validate(data)
     except ValidationError as error:
-        raise InvalidBehavior(f"{POLICY_FILE} es inválido: {describe_errors(error)}.") from error
+        raise InvalidBehavior(f"{name} es inválido: {describe_errors(error)}.") from error
 
 
 def load_behavior(directory: Path = DEFAULT_BEHAVIOR_DIR) -> Behavior:
@@ -48,5 +50,6 @@ def load_behavior(directory: Path = DEFAULT_BEHAVIOR_DIR) -> Behavior:
     return Behavior(
         system_prompt=_read_prompt(directory, PROMPT_FILE),
         classifier_prompt=_read_prompt(directory, CLASSIFIER_PROMPT_FILE),
-        policy=_read_policy(directory),
+        policy=_read_yaml(directory, POLICY_FILE, Policy),
+        actions=_read_yaml(directory, ACTIONS_FILE, ActionCatalog).actions,
     )

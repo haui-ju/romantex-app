@@ -118,3 +118,36 @@ async def test_too_many_tool_rounds_report_the_policy_error():
     decoded = await _decode(_service({"intent": "consulta"}, endless))
     assert [event["type"] for event in decoded][-3:] == ["error", "finish-step", "finish"]
     assert decoded[-1]["finishReason"] == "error"
+
+
+def button_request(*ids: str):
+    return asks("show_actions", actions=[{"id": action_id} for action_id in ids])
+
+
+async def test_the_buttons_go_after_the_text_without_repeats():
+    answer_model = model(button_request("hello", "hello"), button_request("hello"), says("Aquí tienes."))
+    decoded = await _decode(_service({"intent": "consulta"}, answer_model))
+    types = [event["type"] for event in decoded]
+    assert types[-5:] == ["text-delta", "text-end", "data-actions", "finish-step", "finish"]
+    assert decoded[-3]["data"] == {"botones": [{"etiqueta": "Saludar", "prompt": "Hola"}]}
+    assert "Botones mostrados" not in json.dumps(decoded)
+
+
+async def test_at_most_three_buttons():
+    requests = [{"id": "buy", "params": {"meters": n, "fabric": "lino"}} for n in range(1, 6)]
+    decoded = await _decode(_service({"intent": "consulta"}, model(asks("show_actions", actions=requests), says("x"))))
+    (part,) = [event for event in decoded if event["type"] == "data-actions"]
+    assert [b["etiqueta"] for b in part["data"]["botones"]] == [f"Comprar {n} m de lino" for n in (1, 2, 3)]
+
+
+async def test_when_everything_is_discarded_only_the_text_arrives():
+    decoded = await _decode(_service({"intent": "consulta"}, model(button_request("inventado"), says("Hola"))))
+    types = [event["type"] for event in decoded]
+    assert "data-actions" not in types and "text-delta" in types
+
+
+async def test_a_failed_reply_sends_no_buttons():
+    endless = model(*[button_request("hello") for _ in range(MAX_TOOL_ROUNDS + 1)])
+    decoded = await _decode(_service({"intent": "consulta"}, endless))
+    types = [event["type"] for event in decoded]
+    assert "error" in types and "data-actions" not in types

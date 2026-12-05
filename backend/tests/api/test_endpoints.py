@@ -34,6 +34,7 @@ def test_chat_streams_the_answer_and_logs_without_the_text(client, caplog):
     ]
     text = "".join(event["delta"] for event in decoded if event["type"] == "text-delta")
     assert text == FAKE_REPLY  # con FAKE_LLM todo es consulta y redacta el modelo falso
+    assert "data-actions" not in [event["type"] for event in decoded]
     assert any("mensaje recibido" in record.getMessage() for record in caplog.records)
     assert SECRET_TEXT not in caplog.text
 

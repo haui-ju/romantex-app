@@ -10,7 +10,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from ..behavior.models import Behavior
 from ..behavior.prompt import build_system_prompt
 from ..classifier.models import Intent
-from ..tools.registry import TOOLS
+from ..tools.registry import build_tools
 from .data_query import DataQueryNode
 from .progress import Progress
 from .state import AgentState
@@ -65,8 +65,9 @@ def build_graph(classifier: IntentClassifier, model: BaseChatModel, behavior: Be
 
     # Ciclo modelo ⇄ tools: termina cuando el modelo responde sin pedir ninguna.
     data_query = REPLY_NODES[Intent.DATA_QUERY]
-    builder.add_node(data_query, DataQueryNode(model.bind_tools(TOOLS), build_system_prompt(behavior)))
-    builder.add_node(TOOLS_NODE, ToolNode(TOOLS))
+    tools = build_tools(behavior)
+    builder.add_node(data_query, DataQueryNode(model.bind_tools(tools), build_system_prompt(behavior)))
+    builder.add_node(TOOLS_NODE, ToolNode(tools))
     builder.add_conditional_edges(data_query, tools_condition)
     builder.add_edge(TOOLS_NODE, data_query)
 

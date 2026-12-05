@@ -1,8 +1,10 @@
 import pytest
 from pydantic import ValidationError
 
-from app.assistant.tools.registry import TOOLS
+from app.assistant.tools.registry import build_tools
 from app.assistant.tools.units import meters_to_yards
+
+from ...support.behavior import behavior
 
 
 def test_converts_meters_to_yards():
@@ -16,6 +18,6 @@ def test_rejects_amounts_out_of_range(meters):
 
 
 def test_every_registered_tool_has_a_unique_name_and_a_description():
-    names = [tool.name for tool in TOOLS]
-    assert len(set(names)) == len(names)
-    assert all(tool.description for tool in TOOLS)
+    tools = build_tools(behavior())
+    assert [tool.name for tool in tools] == ["meters_to_yards", "show_actions"]
+    assert all(tool.description for tool in tools)

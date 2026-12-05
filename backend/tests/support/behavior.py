@@ -1,3 +1,4 @@
+from app.assistant.behavior.actions import ActionDefinition, ActionParam
 from app.assistant.behavior.models import PLACEHOLDER_INTENTS, Behavior, Limits, Messages, Policy
 
 
@@ -10,9 +11,26 @@ def messages() -> Messages:
     )
 
 
+def actions() -> list[ActionDefinition]:
+    return [
+        ActionDefinition(id="hello", label="Saludar", prompt="Hola", when="Para saludar."),
+        ActionDefinition(
+            id="buy",
+            label="Comprar {meters} m de {fabric}",
+            prompt="Quiero {meters} metros de {fabric}",
+            when="Para comprar.",
+            params=[
+                ActionParam(name="meters", type="number", description="Metros"),
+                ActionParam(name="fabric", type="text", description="Tela"),
+            ],
+        ),
+    ]
+
+
 def behavior(version: int = 1) -> Behavior:
     return Behavior(
         system_prompt="Eres un asistente.",
         classifier_prompt="Clasificas mensajes.",
+        actions=actions(),
         policy=Policy(version=version, limits=Limits(max_message_chars=10), messages=messages()),
     )

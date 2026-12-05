@@ -22,12 +22,28 @@ messages:
 """
 
 
+VALID_ACTIONS = """
+actions:
+  - id: convert
+    label: "Convertir {meters}"
+    prompt: "Cuánto son {meters}"
+    when: Siempre.
+    params:
+      - name: meters
+        type: number
+        description: Metros
+"""
+
+
 def write(
     directory: Path,
     prompt: str | None = "Eres un asistente.",
     policy: str | None = VALID_POLICY,
     classifier: str | None = "Clasificas mensajes.",
+    actions: str | None = VALID_ACTIONS,
 ) -> Path:
+    if actions is not None:
+        (directory / "actions.yaml").write_text(actions, encoding="utf-8")
     if prompt is not None:
         (directory / "system-prompt.md").write_text(prompt, encoding="utf-8")
     if classifier is not None:
@@ -153,6 +169,31 @@ def test_a_fixed_reply_for_a_path_that_already_writes_is_rejected(tmp_path):
         load_behavior(write(tmp_path, policy=policy))
 
 
+def test_reads_the_actions(tmp_path):
+    (action,) = load_behavior(write(tmp_path)).actions
+    assert action.id == "convert" and [param.name for param in action.params] == ["meters"]
+
+
+def test_a_missing_actions_file_is_named(tmp_path):
+    with pytest.raises(InvalidBehavior, match="Falta actions.yaml"):
+        load_behavior(write(tmp_path, actions=None))
+
+
+@pytest.mark.parametrize(
+    ("actions", "problem"),
+    [
+        ("actions: [", "no es un YAML válido"),
+        ("actions: []", "actions: no puede estar vacío"),
+        (VALID_ACTIONS + "    color: x\n", r"color: clave no permitida"),
+        (VALID_ACTIONS.replace('{meters}"', '{metros}"'), "acción convert: label y prompt usan"),
+        (VALID_ACTIONS + VALID_ACTIONS.split("actions:\n")[1], "ids repetidos: convert"),
+    ],
+)
+def test_an_invalid_actions_file_stops_the_start(tmp_path, actions, problem):
+    with pytest.raises(InvalidBehavior, match=rf"actions\.yaml.*{problem}"):
+        load_behavior(write(tmp_path, actions=actions))
+
+
 def test_empty_policy_file_is_invalid(tmp_path):
     with pytest.raises(InvalidBehavior, match="policy.yaml es inválido"):
         load_behavior(write(tmp_path, policy=""))
@@ -166,3 +207,5 @@ def test_the_real_files_are_valid():
     assert behavior.policy.limits.max_message_chars > 0
     assert behavior.policy.messages.model_error
     assert behavior.policy.version >= 1
+    params = {action.id: [(p.name, p.type) for p in action.params] for action in behavior.actions}
+    assert params == {"recommend_fabric": [], "convert_to_yards": [("meters", "number")]}

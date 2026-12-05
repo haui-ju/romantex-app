@@ -23,10 +23,10 @@ app/
 │   ├── agent/              # grafo y su estado, armado del agente y modelos (y nodos nuevos)
 │   ├── classifier/         # clasifica la intención del mensaje (models, service, línea de comandos)
 │   │   └── evaluation/     # mide su acierto a mano (reader, service, report, línea de comandos)
-│   ├── behavior/           # lee y valida behavior-agent/ (models, reader, prompt)
+│   ├── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 │   └── tools/              # funciones que el modelo puede pedir: un archivo por tool y registry.py
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
-behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md y policy.yaml (junto a app/)
+behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md, policy.yaml y actions.yaml (junto a app/)
 evals/                      # datos de evaluación: intent-cases.yaml (frases con su intención esperada)
 ```
 
@@ -67,6 +67,7 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | Nodos nuevos en `assistant/agent/`; módulos nuevos (clasificador, tools) en `assistant/` | B11 en adelante |
 | Router en `assistant/agent/` (`graph.py`, `state.py`, `progress.py`, `factory.py`) | B13 |
 | `assistant/tools/` y `assistant/agent/data_query.py` (ciclo modelo ⇄ tools) | B14 |
+| `behavior-agent/actions.yaml`, `behavior/actions.py` y `tools/actions.py` (botones) | B15 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |

@@ -1,0 +1,22 @@
+# Diccionario de acciones: los únicos botones que el agente puede ofrecer. Se valida al arrancar el servidor.
+# Para agregar uno, súmalo aquí, sube `version` en policy.yaml y reinicia.
+#   id      nombre con el que el modelo lo pide
+#   label   texto del botón
+#   prompt  mensaje que se envía al pulsarlo (vuelve a pasar por el router)
+#   when    cuándo ofrecerlo: es lo que el modelo lee para decidir
+#   params  datos que el modelo debe dar; cada uno aparece como {nombre} en label o prompt
+
+actions:
+  - id: recommend_fabric
+    label: Recomiéndame una tela
+    prompt: Quiero que me recomiendes una tela
+    when: Cuando el cliente no sabe qué tela elegir o no se le puede dar el dato que pide.
+
+  - id: convert_to_yards
+    label: "Convertir {meters} m a yardas"
+    prompt: "¿Cuántas yardas son {meters} metros?"
+    when: Cuando el cliente menciona una cantidad de tela en metros y todavía no pidió convertirla.
+    params:
+      - name: meters
+        type: number
+        description: Cantidad de metros

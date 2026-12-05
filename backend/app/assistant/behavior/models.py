@@ -1,23 +1,20 @@
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import Field, field_validator
 
 from ..classifier.models import Intent
+from .actions import ActionDefinition
+from .definition import Definition
 
 # Los caminos que todavía no tienen contenido propio; cada change posterior saca el suyo.
 PLACEHOLDER_INTENTS = (Intent.RECOMMENDATION, Intent.CONTACT, Intent.OFF_TOPIC)
 
 
-class _Definition(BaseModel):
-    # `forbid` hace que una clave mal escrita en el YAML falle en lugar de ignorarse.
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, frozen=True)
-
-
-class Limits(_Definition):
+class Limits(Definition):
     max_message_chars: int = Field(gt=0, le=10_000)
 
 
-class Messages(_Definition):
+class Messages(Definition):
     model_error: str = Field(min_length=1)
     understanding_status: str = Field(min_length=1)
     # Lo que responden los caminos de PLACEHOLDER_INTENTS.
@@ -36,16 +33,17 @@ class Messages(_Definition):
         return replies
 
 
-class Policy(_Definition):
+class Policy(Definition):
     version: int = Field(ge=1)
     limits: Limits
     rules: list[str] = []
     messages: Messages
 
 
-class Behavior(_Definition):
-    """Todo lo que define cómo se comporta el asistente: los prompts (de respuesta y de clasificación) y la política."""
+class Behavior(Definition):
+    """Todo lo que define cómo se comporta el asistente: los prompts, la política y las acciones permitidas."""
 
     system_prompt: str = Field(min_length=1)
     classifier_prompt: str = Field(min_length=1)
     policy: Policy
+    actions: list[ActionDefinition]

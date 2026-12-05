@@ -46,7 +46,7 @@ data: [DONE]
 
 El agente clasifica la intención y sigue uno de cuatro caminos. El de **consulta** redacta con `ANSWER_MODEL` y puede usar [tools](#tools-del-agente) (todavía no consulta la base); recomendación, contacto y fuera de tema **responden por ahora un texto provisional** de `policy.yaml`.
 
-Si la clasificación falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra con `finish` (`"finishReason":"error"`). De las partes `data-*` definidas en `app/api/contract/` solo se emite `data-status`; tarjetas, tabla, botones y contacto llegan después. Cada petición queda en el log de la terminal.
+Si la clasificación falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra con `finish` (`"finishReason":"error"`). De las partes `data-*` definidas en `app/api/contract/` se emiten `data-status` y `data-actions`; tarjetas, tabla y contacto llegan después. Cada petición queda en el log de la terminal.
 
 | Variable (`.env`) | Por defecto | Uso |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ El comportamiento vive en `behavior-agent/`, no en el código:
 | --- | --- |
 | `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo. La usa el camino de consulta |
 | `classifier-prompt.md` | Prompt del clasificador de intención: define `consulta`, `recomendacion`, `contacto` y `fuera_de_tema` con ejemplos |
+| `actions.yaml` | Diccionario de acciones: los únicos botones que el agente puede ofrecer |
 | `policy.yaml` | Solo lo que es política: `version` (del perfil), `limits.max_message_chars` (largo máximo), `rules` (prohibiciones firmes, se agregan al prompt) y `messages` (`model_error`, el avance `understanding_status` y `placeholder_replies`, la respuesta de cada intención) |
 
 Edita, **reinicia el servidor** (`fastapi dev` no recarga con `.md` ni `.yaml`) y mira el cambio. Si un archivo está mal (falta, está vacío, tiene una clave desconocida o un valor inválido), el servidor no arranca y el error nombra el archivo y el campo. Las reglas orientan al modelo, no lo obligan: la defensa real llega con la moderación (B22).
@@ -93,13 +94,23 @@ Imprime el modelo, la versión del perfil, el acierto global y por intención y 
 
 ### Tools del agente
 
-Una tool es una función que el modelo puede **pedir**; la ejecuta el grafo y el resultado vuelve al modelo (máximo 3 rondas por mensaje). Hoy hay una de ejemplo, `meters_to_yards`.
+Una tool es una función que el modelo puede **pedir**; la ejecuta el grafo y el resultado vuelve al modelo (máximo 3 rondas por mensaje). Hay una de ejemplo, `meters_to_yards`, y la de botones.
 
 ```bash
 curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"mensaje":"¿Cuántas yardas son 20 metros?"}'
 ```
 
-Para agregar otra: un archivo en `app/assistant/tools/` con la función decorada con `@tool`, su schema Pydantic y un docstring que diga **cuándo usarla** (el modelo lo lee); luego súmala a `TOOLS` en `registry.py`.
+Para agregar otra: un archivo en `app/assistant/tools/` con la función decorada con `@tool`, su schema Pydantic y un docstring que diga **cuándo usarla** (el modelo lo lee); luego súmala a `build_tools` en `registry.py`.
+
+### Botones (diccionario de acciones)
+
+El modelo solo puede ofrecer los botones de `behavior-agent/actions.yaml`, con la tool `show_actions`: elige el `id` y los parámetros, y el texto sale del archivo. Un id inventado o un parámetro inválido se descarta y queda en el log. Los botones llegan después del texto (máximo 3):
+
+```
+data: {"type":"data-actions","data":{"botones":[{"etiqueta":"Recomiéndame una tela","prompt":"Quiero que me recomiendes una tela"}]}}
+```
+
+Para agregar uno: una entrada en `actions.yaml` (la cabecera explica cada campo), sube `version` en `policy.yaml` y reinicia.
 
 ### Ver el agente por dentro
 
