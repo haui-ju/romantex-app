@@ -3,7 +3,7 @@
 # El tono y lo que puede o no hacer el asistente van en system-prompt.md; aquí solo lo que es política.
 
 # Versión del perfil: súbela en 1 con cada cambio del prompt o de la política. Queda en la traza de LangSmith.
-version: 10
+version: 12
 
 limits:
   # Longitud máxima del mensaje del cliente, en caracteres.
@@ -39,3 +39,11 @@ messages:
   # Respuestas fijas de los caminos que no redactan con un modelo.
   fixed_replies:
     fuera_de_tema: Solo puedo ayudarte con las telas de ROMANTEX.
+
+# Dólares por millón de tokens de cada modelo, para calcular el costo de cada respuesta (chat.ejecuciones).
+# Con un modelo que no está aquí, el costo queda en NULL (los tokens sí se guardan). Tarifa Standard de contexto
+# corto, tomada de la página de precios de OpenAI; si usas contexto largo o Batch, el costo real cambia.
+pricing:
+  gpt-6-luna:
+    input_per_million: 0.10
+    output_per_million: 0.50

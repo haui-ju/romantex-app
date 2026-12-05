@@ -4,6 +4,7 @@ from langchain_core.tools import BaseTool, StructuredTool
 from pydantic import BaseModel, Field
 
 from ..catalog import CatalogService, CatalogUnavailable
+from ..telemetry import current_recorder
 from .base import announce, guarded
 
 logger = logging.getLogger("app.tools")
@@ -29,6 +30,9 @@ def tool_query_catalog(service: CatalogService, status_label: str) -> BaseTool:
     async def query_catalog(question: str) -> str:
         announce(status_label)
         answer = await service.ask(question)
+        # Para la fila de ejecución: el último SQL, si funcionó y cuántos reintentos hizo.
+        if (recorder := current_recorder.get()) is not None and answer.attempts:
+            recorder.add_query(answer.attempts[-1].sql, ok=answer.result is not None, retries=len(answer.attempts) - 1)
         if answer.result is None:
             return GAVE_UP
         return answer.result.to_text(MAX_ROWS_FOR_MODEL) if answer.result.rows else NO_ROWS

@@ -13,8 +13,9 @@ class Rows:
     def __init__(self) -> None:
         self.rows: list[tuple[int, str, list]] = []
 
-    async def insert(self, conversation_id: int, role: str, parts: list) -> None:
+    async def insert(self, conversation_id: int, role: str, parts: list) -> int:
         self.rows.append((len(self.rows) + 1, role, parts))
+        return len(self.rows)
 
     async def latest(self, conversation_id: int) -> list:
         return self.rows
@@ -32,6 +33,11 @@ async def test_roles_are_translated_between_the_sdk_and_the_database():
     assert [role for _, role, _ in rows.rows] == ["usuario", "asistente"]
     messages = (await conversation.messages()).model_dump()["mensajes"]
     assert [(m["id"], m["role"]) for m in messages] == [("1", "user"), ("2", "assistant")]
+
+
+async def test_saving_returns_the_id_of_the_new_message():
+    conversation = service(Rows())
+    assert [await conversation.save("user", TEXT), await conversation.save("assistant", TEXT)] == [1, 2]
 
 
 async def test_the_parts_come_back_validated_against_the_contract():

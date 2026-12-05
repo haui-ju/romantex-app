@@ -75,6 +75,13 @@ def test_each_request_is_logged_with_method_path_status_and_duration(client, cap
     assert line.endswith(" ms")
 
 
+def test_the_response_and_the_log_line_share_the_request_id(client, caplog):
+    with caplog.at_level(logging.INFO, logger="app"):
+        response = client.get("/health")
+    record = next(record for record in caplog.records if record.name == "app.access")
+    assert response.headers["X-Request-Id"] == record.request_id  # type: ignore[attr-defined]
+
+
 def _max_chars(client) -> int:
     return client.app.state.behavior.policy.limits.max_message_chars
 

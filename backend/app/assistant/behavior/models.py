@@ -16,6 +16,13 @@ class Limits(Definition):
     history_messages: int = Field(default=10, ge=2, le=50)
 
 
+class ModelPrice(Definition):
+    """Dólares por millón de tokens de un modelo."""
+
+    input_per_million: float = Field(ge=0)
+    output_per_million: float = Field(ge=0)
+
+
 class Messages(Definition):
     model_error: str = Field(min_length=1)
     understanding_status: str = Field(min_length=1)
@@ -50,6 +57,8 @@ class Policy(Definition):
     limits: Limits
     rules: list[str] = []
     messages: Messages
+    # Precio por modelo para calcular el costo de cada respuesta; un modelo ausente deja el costo en NULL.
+    pricing: dict[str, ModelPrice] = {}
 
 
 class Behavior(Definition):

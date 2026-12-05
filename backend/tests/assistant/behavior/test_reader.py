@@ -304,3 +304,18 @@ def test_the_real_files_are_valid():
     }
     detail = next(action for action in behavior.actions if action.id == "show_detail")
     assert detail.frontend_action == "ver_detalle" and detail.prompt is None
+
+
+def test_the_prices_are_optional_and_read_per_model(tmp_path):
+    assert load_behavior(write(tmp_path)).policy.pricing == {}
+    policy = VALID_POLICY + "pricing:\n  luna:\n    input_per_million: 2\n    output_per_million: 8.5\n"
+    price = load_behavior(write(tmp_path, policy=policy)).policy.pricing["luna"]
+    assert (price.input_per_million, price.output_per_million) == (2, 8.5)
+
+
+@pytest.mark.parametrize("field", ["input_per_million", "output_per_million"])
+def test_a_negative_price_names_the_field(tmp_path, field):
+    other = "output_per_million" if field == "input_per_million" else "input_per_million"
+    policy = VALID_POLICY + f"pricing:\n  luna:\n    {field}: -1\n    {other}: 1\n"
+    with pytest.raises(InvalidBehavior, match=rf"policy\.yaml.*{field}"):
+        load_behavior(write(tmp_path, policy=policy))

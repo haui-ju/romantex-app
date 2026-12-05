@@ -1,0 +1,176 @@
+"""La fila de chat.ejecuciones y las métricas EMF de cada respuesta, con modelos y almacenes falsos."""
+
+import logging
+
+import pytest
+from langchain_core.messages import AIMessage
+
+from app.api.chat.service import ChatService
+from app.api.executions import Execution
+from app.assistant.agent.graph import MAX_TOOL_ROUNDS, build_graph
+from app.assistant.behavior import ModelPrice
+from app.assistant.classifier.service import Classifier
+from app.assistant.contact import ContactLink
+from app.assistant.intent import Intent
+from app.assistant.moderation import ModerationService
+from app.assistant.sql.errors import SqlExecutionError
+from app.assistant.sql.models import QueryResult
+
+from ...assistant.catalog.fakes import GOOD_SQL
+from ...assistant.catalog.fakes import service as catalog_service
+from ...assistant.classifier.fakes import StructuredFakeModel
+from ...support.behavior import behavior, messages
+from ...support.products import service as products_service
+from ...support.products import variant
+from ...support.tool_model import asks, model, says
+
+pytestmark = pytest.mark.anyio
+
+PRICING = {"luna": ModelPrice(input_per_million=2, output_per_million=8)}
+
+
+def with_id(item, card_id: int):
+    """`variant` deja siempre id=1; las tarjetas reales tienen un id distinto por variante."""
+    return item.model_copy(update={"card": item.card.model_copy(update={"id": card_id})})
+
+
+PRODUCTS = products_service(with_id(variant("A", "Lino", "Rojo"), 11), with_id(variant("B", "Drill", "Azul"), 22))
+
+
+def metered(text: str, input_tokens: int = 1000, output_tokens: int = 500, name: str = "luna") -> AIMessage:
+    """Una respuesta que reporta tokens y modelo, como la de un proveedor real."""
+    return AIMessage(
+        text,
+        response_metadata={"model_name": name},
+        usage_metadata={
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "total_tokens": input_tokens + output_tokens,
+        },
+    )
+
+
+class Store:
+    """Historial en memoria que devuelve ids crecientes, como la base."""
+
+    def __init__(self) -> None:
+        self.saved: list[tuple[int, str]] = []
+
+    async def save(self, role: str, parts: list[dict]) -> int:
+        self.saved.append((len(self.saved) + 1, role))
+        return len(self.saved)
+
+
+class Executions:
+    """Guarda en memoria las filas de ejecución, o falla si se le indica."""
+
+    def __init__(self, fail: Exception | None = None) -> None:
+        self.rows: list[tuple[int, Execution]] = []
+        self.fail = fail
+
+    async def __call__(self, message_id: int, execution: Execution) -> None:
+        if self.fail:
+            raise self.fail
+        self.rows.append((message_id, execution))
+
+
+class FixedContact:
+    async def link_for(self, message: str) -> ContactLink:
+        return ContactLink(label="Hablar con un asesor", url="https://wa.me/519?text=hola", reason="Cotización")
+
+
+def classifier(intent: str) -> Classifier:
+    return Classifier(StructuredFakeModel(reply={"intent": intent}), "prompt")
+
+
+async def run(graph, executions: Executions, store: Store | None = None) -> list[str]:
+    chat = ChatService(graph, messages().model_error, store or Store(), executions, PRICING)
+    return [event async for event in chat.stream_events("hola")]
+
+
+def emf_records(caplog) -> list[dict]:
+    return [record.emf for record in caplog.records if hasattr(record, "emf")]  # type: ignore[attr-defined]
+
+
+async def test_a_query_with_cards_saves_one_row_linked_to_the_assistant_message(caplog):
+    executions, store = Executions(), Store()
+    graph = build_graph(
+        classifier("consulta"),
+        model(asks("show_product_cards", skus=["A", "B", "A"]), metered("Mira estas.")),
+        behavior(),
+        products=PRODUCTS,
+    )
+    with caplog.at_level(logging.INFO, logger="app.metrics"):
+        await run(graph, executions, store)
+    ((message_id, row),) = executions.rows
+    assert message_id == 2  # el id del mensaje del asistente, no el del cliente
+    assert (row.intencion, row.telas_mostradas, row.derivo_whatsapp, row.desde_cache) == (
+        Intent.DATA_QUERY,
+        [11, 22],
+        False,
+        False,
+    )
+    assert (row.modelo_respuesta, row.tokens_entrada, row.tokens_salida) == ("luna", 1000, 500)
+    assert str(row.costo_usd) == "0.006000"
+    assert row.ms_primer_evento is not None and row.ms_primer_evento <= row.ms_total
+    (emf,) = emf_records(caplog)
+    assert emf["Intent"] == "consulta" and emf["Errors"] == 0 and emf["InputTokens"] == 1000
+
+
+async def test_the_contact_button_is_a_whatsapp_referral():
+    executions = Executions()
+    graph = build_graph(classifier("contacto"), model(says("x")), behavior(), contact=FixedContact())  # type: ignore[arg-type]
+    await run(graph, executions)
+    ((_, row),) = executions.rows
+    assert row.intencion is Intent.CONTACT and row.derivo_whatsapp is True and row.telas_mostradas == []
+
+
+async def test_a_message_rejected_by_moderation_counts_as_off_topic_without_sql_or_cards():
+    async def flagged(text: str) -> bool:
+        return True
+
+    executions = Executions()
+    graph = build_graph(classifier("consulta"), model(says("x")), behavior(), moderation=ModerationService(flagged))
+    await run(graph, executions)
+    ((_, row),) = executions.rows
+    assert row.intencion is Intent.OFF_TOPIC and row.sql_generado is None and row.telas_mostradas == []
+    assert row.tokens_entrada is None and row.costo_usd is None and row.ms_total >= 0
+
+
+async def test_the_sql_corrected_on_the_second_attempt_is_saved_with_one_retry():
+    catalog = catalog_service(
+        GOOD_SQL, GOOD_SQL, outcomes=[SqlExecutionError("mal"), QueryResult(columns=["tela"], rows=[["Lino"]])]
+    )[0]
+    executions = Executions()
+    answer = model(asks("query_catalog", question="¿Qué telas hay?"), metered("Hay Lino."))
+    await run(build_graph(classifier("consulta"), answer, behavior(), catalog), executions)
+    ((_, row),) = executions.rows
+    assert (row.sql_generado, row.sql_ok, row.reintentos) == (GOOD_SQL, True, 1)
+
+
+async def test_a_failing_executions_store_never_breaks_the_chat_nor_logs_secrets(caplog):
+    executions = Executions(fail=ConnectionError("postgresql://app:clave-secreta@host/base"))
+    graph = build_graph(classifier("consulta"), model(says("Hola")), behavior())
+    with caplog.at_level(logging.WARNING, logger="app.chat"):
+        events = await run(graph, executions)
+    assert '"finishReason":"stop"' in events[-2].replace(" ", "")
+    assert "ConnectionError" in caplog.text and "clave-secreta" not in caplog.text
+
+
+async def test_a_failed_response_saves_no_row_but_counts_the_error_in_the_metrics(caplog):
+    executions = Executions()
+    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    graph = build_graph(classifier("consulta"), endless, behavior(), products=PRODUCTS)
+    with caplog.at_level(logging.INFO, logger="app.metrics"):
+        await run(graph, executions)
+    assert executions.rows == []
+    (emf,) = emf_records(caplog)
+    assert emf["Errors"] == 1 and emf["Intent"] == "sin_clasificar" and "CostUsd" not in emf
+
+
+async def test_without_an_executions_store_the_chat_works_and_still_writes_the_metrics(caplog):
+    graph = build_graph(classifier("consulta"), model(says("Hola")), behavior())
+    chat = ChatService(graph, messages().model_error, Store())
+    with caplog.at_level(logging.INFO, logger="app.metrics"):
+        events = [event async for event in chat.stream_events("hola")]
+    assert events[-1] == "data: [DONE]\n\n" and len(emf_records(caplog)) == 1

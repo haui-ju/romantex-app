@@ -10,12 +10,13 @@ from app.assistant.intent import Intent
 from app.assistant.progress import Progress
 from app.assistant.sql.errors import DatabaseUnavailable, SqlExecutionError
 from app.assistant.sql.models import QueryResult
+from app.assistant.telemetry import RunRecorder, current_recorder
 from app.assistant.tools.query_catalog import GAVE_UP, MAX_ROWS_FOR_MODEL, NO_ROWS, UNAVAILABLE
 from app.assistant.tools.registry import build_query_tools
 
 from ...support.behavior import behavior
 from ...support.tool_model import asks, model, says
-from ..catalog.fakes import service
+from ..catalog.fakes import GOOD_SQL, service
 
 pytestmark = pytest.mark.anyio
 
@@ -73,3 +74,36 @@ async def test_an_unavailable_database_is_told_and_logged(caplog):
 def test_the_tool_is_offered_only_when_the_catalog_is_configured():
     assert "query_catalog" not in [tool.name for tool in build_query_tools(behavior())]
     assert "query_catalog" in [tool.name for tool in build_query_tools(behavior(), service()[0])]
+
+
+async def record(catalog) -> RunRecorder:
+    recorder = RunRecorder()
+    token = current_recorder.set(recorder)
+    try:
+        await use_tool(catalog)
+    finally:
+        current_recorder.reset(token)
+    return recorder
+
+
+async def test_the_recorder_gets_the_sql_that_worked():
+    query = (await record(service()[0])).last_query
+    assert query is not None and (query.sql, query.ok, query.retries) == (GOOD_SQL, True, 0)
+
+
+async def test_the_recorder_gets_the_retry_that_fixed_the_sql():
+    catalog = service(
+        GOOD_SQL, GOOD_SQL, outcomes=[SqlExecutionError("mal"), QueryResult(columns=["tela"], rows=[["x"]])]
+    )[0]
+    query = (await record(catalog)).last_query
+    assert query is not None and (query.ok, query.retries) == (True, 1)
+
+
+async def test_the_recorder_gets_the_last_sql_when_every_attempt_fails():
+    catalog = service(GOOD_SQL, GOOD_SQL, GOOD_SQL, outcomes=[SqlExecutionError("mal")])[0]
+    query = (await record(catalog)).last_query
+    assert query is not None and (query.ok, query.retries) == (False, 2)
+
+
+async def test_without_a_recorder_the_tool_works_the_same():
+    assert (await use_tool(service()[0]))[0] == "tela\nLino\nDrill\n(2 filas)"

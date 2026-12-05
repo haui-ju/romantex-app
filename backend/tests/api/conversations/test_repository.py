@@ -18,9 +18,10 @@ def url(database_with_schema):
 
 @pytest.mark.integration
 async def test_a_message_is_saved_and_read_back_with_its_parts_in_order(url):
-    await insert_message(url, 1, "usuario", [{"type": "text", "text": "Pregunta"}])
-    await insert_message(url, 1, "asistente", PARTS)
+    first = await insert_message(url, 1, "usuario", [{"type": "text", "text": "Pregunta"}])
+    second = await insert_message(url, 1, "asistente", PARTS)
     rows = await latest_messages(url, 1)
+    assert [row[0] for row in rows] == [first, second]  # el id devuelto es el de la fila guardada
     assert [(role, parts) for _, role, parts in rows] == [
         ("usuario", [{"type": "text", "text": "Pregunta"}]),
         ("asistente", PARTS),

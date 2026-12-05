@@ -23,6 +23,8 @@ class ServerSettings(BaseSettings):
 
     cors_origin: str = Field(default="http://localhost:3000", alias="CORS_ORIGIN")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(default="INFO", alias="LOG_LEVEL")
+    # json para CloudWatch (una línea JSON por registro); text para leer en la terminal.
+    log_format: Literal["json", "text"] = Field(default="json", alias="LOG_FORMAT")
 
     # Agente. Sin clave y sin modelo el servidor arranca igual, pero POST /chat responde 503.
     openai_api_key: SecretStr = Field(default=SecretStr(""), alias="OPENAI_API_KEY")

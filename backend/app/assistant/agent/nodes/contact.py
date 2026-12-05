@@ -20,6 +20,6 @@ class ContactNode:
     async def __call__(self, state: AgentState) -> dict:
         writer = get_stream_writer()
         writer(Progress(label=self._status_label))
-        # Cada ejecución parte vacía (hasta B23): el único mensaje es lo que el cliente pidió.
+        # Con memoria (B23) hay mensajes anteriores; el resumen usa solo el último, lo que el cliente acaba de pedir.
         writer(await self._contact.link_for(str(state["messages"][-1].content)))
         return {"messages": [AIMessage(self._reply)]}

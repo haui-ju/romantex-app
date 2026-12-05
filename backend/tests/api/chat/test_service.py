@@ -289,7 +289,7 @@ async def test_every_run_uses_the_single_conversation_thread():
             yield
 
     events = [event async for event in ChatService(Spy(), POLICY_ERROR).stream_events("hola")]  # type: ignore[arg-type]
-    assert seen == [{"configurable": {"thread_id": "1"}}] and events[-1] == DONE
+    assert [config["configurable"] for config in seen] == [{"thread_id": "1"}] and events[-1] == DONE
 
 
 async def test_the_recommendation_path_also_sends_its_cards_and_table():

@@ -9,6 +9,7 @@ from .api.chat.router import router as chat_router
 from .api.conversations.factory import build_conversations
 from .api.conversations.router import router as conversations_router
 from .api.docs.router import router as docs_router
+from .api.executions import build_executions
 from .api.health.router import router as health_router
 from .assistant.agent import build_agent
 from .assistant.behavior import Behavior, load_behavior
@@ -24,7 +25,7 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
     settings = settings or load_settings()
     # Se valida siempre al arrancar: un archivo roto de behavior-agent/ impide arrancar (InvalidBehavior).
     behavior = behavior or load_behavior()
-    configure_logging(settings.log_level)
+    configure_logging(settings.log_level, settings.log_format)
     configure_tracing(settings)
 
     # None sin base o con FAKE_LLM: el agente no recuerda entre mensajes.
@@ -67,6 +68,9 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
 
     # None sin base o con FAKE_LLM: nada se guarda y el historial responde vacío.
     app.state.conversations = build_conversations(settings)
+
+    # None sin base o con FAKE_LLM: no se guarda la fila de ejecución (las métricas en el log salen igual).
+    app.state.executions = build_executions(settings)
 
     app.include_router(health_router)
     app.include_router(chat_router)

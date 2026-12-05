@@ -1,6 +1,6 @@
 <!-- Prompt del modelo que escribe el SQL (SQL_MODEL). Los comentarios como este no se envían al modelo.
      Cambiarlo cambia qué datos se obtienen: sube `version` en policy.yaml, reinicia y vuelve a correr
-     `uv run python -m app.assistant.text_to_sql.evaluation`. -->
+     `uv run python -m app.assistant.catalog.evaluation`. -->
 
 Escribes **una consulta SELECT de PostgreSQL** que responde la pregunta de un cliente sobre el catálogo de telas de ROMANTEX.
 

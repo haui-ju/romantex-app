@@ -35,6 +35,11 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"me
 | `app.assistant.catalog.evaluation` | Acierto del texto a SQL | Sí |
 | `app.assistant.search "sofá con gatos"` | Buscar en las fichas. Filtros: `--mascotas --exterior --antimanchas --repele-agua --uso cortinas --familia rojo --precio-max 60 --limite 3` | Sí |
 
+## Logs y métricas
+- Cada petición recibe un `request_id` que sale en todas sus líneas de log y en la cabecera `X-Request-Id`.
+- `LOG_FORMAT=json` (por defecto) escribe una línea JSON por registro, para CloudWatch; `LOG_FORMAT=text` es legible en la terminal.
+- Al terminar cada respuesta se escribe una línea de métricas EMF (`Romantex/Asistente`: latencia, primer texto, tokens, costo y errores) y, con base, una fila en `chat.ejecuciones`. El costo usa los precios de `pricing` en `behavior-agent/policy.yaml`; sin precio queda en NULL.
+
 ## Base de datos
 
 | Comando (`uv run python -m app.loader …`) | Para qué | OpenAI |

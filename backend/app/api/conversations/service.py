@@ -7,7 +7,7 @@ from .schemas import Message, MessagesResponse
 ROLE_TO_DB = {"user": "usuario", "assistant": "asistente"}
 ROLE_FROM_DB = {db: sdk for sdk, db in ROLE_TO_DB.items()}
 
-Insert = Callable[[int, str, list[dict[str, Any]]], Awaitable[None]]
+Insert = Callable[[int, str, list[dict[str, Any]]], Awaitable[int]]
 Latest = Callable[[int], Awaitable[list[tuple[int, str, list[dict[str, Any]]]]]]
 
 
@@ -19,9 +19,9 @@ class ConversationService:
         self._insert = insert
         self._latest = latest
 
-    async def save(self, role: str, parts: list[dict[str, Any]]) -> None:
-        """Guarda un mensaje con el rol del AI SDK (`user` o `assistant`)."""
-        await self._insert(self._conversation_id, ROLE_TO_DB[role], parts)
+    async def save(self, role: str, parts: list[dict[str, Any]]) -> int:
+        """Guarda un mensaje con el rol del AI SDK (`user` o `assistant`) y devuelve su id."""
+        return await self._insert(self._conversation_id, ROLE_TO_DB[role], parts)
 
     async def messages(self) -> MessagesResponse:
         rows = await self._latest(self._conversation_id)

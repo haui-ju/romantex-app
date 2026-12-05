@@ -33,6 +33,7 @@ app/
 │   ├── products/           # variantes por sku para tarjetas y tabla: repository (SQL), service y factory
 │   ├── contact/            # derivar a un asesor: resumen de la consulta (summarizer), enlace de WhatsApp (link) y service
 │   ├── memory/             # memoria de corto plazo: checkpointer en PostgreSQL (checkpointer) y preferencias (extractor, models)
+│   ├── telemetry/          # lo que se mide de una petición: RunRecorder (tokens por modelo y SQL) y el callback que los suma
 │   ├── moderation/         # moderar la entrada con la API de OpenAI: service sobre una función `check` y factory
 │   └── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
@@ -74,7 +75,7 @@ Cada paquete de `assistant/` es una caja: se usa sin saber cómo está hecha.
 2. **Las dependencias van en un solo sentido:**
 
 ```
-agent → tools → classifier · catalog → sql · search · products · contact · moderation · memory · behavior → llm · progress · intent
+agent → tools → classifier · catalog → sql · search · products · contact · moderation · memory · behavior → llm · progress · intent · telemetry
 ```
 
 3. **Una pieza es un archivo** y pasa a carpeta solo cuando crece.
@@ -95,6 +96,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `products` | `build_products`, `ProductService`, `ProductCard`, `Comparison` |
 | `contact` | `build_contact`, `ContactService`, `ContactLink`, `ContactSummary` |
 | `moderation` | `build_moderation`, `ModerationService`, `ModerationUnavailable` |
+| `telemetry` | `RunRecorder`, `current_recorder`, `UsageCallback`, `QueryRun`, `TokenUsage` |
 | `memory` | `build_memory`, `Memory`, `build_extractor`, `PreferenceExtractor`, `describe_preferences`, `merge_preferences` |
 | `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
 
@@ -120,6 +122,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | Una tool por archivo, `tools/base.py`, `catalog/` fuera de `tools/` y `agent/nodes/cycle.py` | `ordenar-tools-nodos` |
 | `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
 | `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
+| `assistant/telemetry/`, `api/executions/`, `common/request_context.py`, los logs JSON de `common/logging.py`, `LOG_FORMAT` y `pricing` de `policy.yaml` | B25 |
 | `assistant/memory/`, `agent/nodes/learn.py`, `behavior-agent/preferences-prompt.md`, el recorte en `agent/nodes/model.py` y el `lifespan` de `main.py` | B23 |
 | `api/conversations/` (`repository.py`, `service.py`, `factory.py`) y el guardado en `api/chat/service.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
@@ -127,4 +130,4 @@ agent → tools → classifier · catalog → sql · search · products · conta
 
 ## Estado actual
 
-`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py` (y guarda lo hablado por un protocolo `MessageStore`); `api/conversations/` suma `repository.py`, `service.py` y `factory.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/`: clasifica y sigue uno de cuatro caminos; el de consulta redacta con el modelo y usa las tools de `assistant/tools/`, y contacto y fuera de tema no redactan con un modelo (botón de WhatsApp y texto fijo). Antes de clasificar, un nodo de moderación puede desviar el mensaje a un texto fijo. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. Las carpetas de `tests/` imitan a las de `app/`.
+`api/executions/` mide cada respuesta (fila de `chat.ejecuciones`, costo con `pricing` y métricas EMF) sin router: lo usa `api/chat/`. `api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py` (y guarda lo hablado por un protocolo `MessageStore`); `api/conversations/` suma `repository.py`, `service.py` y `factory.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/`: clasifica y sigue uno de cuatro caminos; el de consulta redacta con el modelo y usa las tools de `assistant/tools/`, y contacto y fuera de tema no redactan con un modelo (botón de WhatsApp y texto fijo). Antes de clasificar, un nodo de moderación puede desviar el mensaje a un texto fijo. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs (JSON con `request_id`), errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. Las carpetas de `tests/` imitan a las de `app/`.

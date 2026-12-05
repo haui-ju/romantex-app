@@ -10,7 +10,7 @@ from .errors import HistoryUnavailable
 CONNECT_TIMEOUT_SECONDS = 5
 MAX_MESSAGES = 100
 
-_INSERT = "INSERT INTO chat.mensajes (conversacion_id, rol, partes) VALUES (%s, %s, %s)"
+_INSERT = "INSERT INTO chat.mensajes (conversacion_id, rol, partes) VALUES (%s, %s, %s) RETURNING id"
 # Los más recientes primero para recortar, y se vuelven a ordenar del más viejo al más nuevo.
 _LATEST = """
 SELECT id, rol, partes FROM (
@@ -21,15 +21,19 @@ ORDER BY creado_en, id
 """
 
 
-async def insert_message(database_url: str, conversation_id: int, role: str, parts: list[dict[str, Any]]) -> None:
+async def insert_message(database_url: str, conversation_id: int, role: str, parts: list[dict[str, Any]]) -> int:
+    """Guarda un mensaje y devuelve su id (la ejecución de una respuesta se enlaza con él)."""
     try:
         async with await psycopg.AsyncConnection.connect(
             database_url, connect_timeout=CONNECT_TIMEOUT_SECONDS, autocommit=True
         ) as conn:
-            await conn.execute(_INSERT, (conversation_id, role, Jsonb(parts)))
+            row = await (await conn.execute(_INSERT, (conversation_id, role, Jsonb(parts)))).fetchone()
     except psycopg.Error as error:
         # Sin el mensaje de la librería: puede traer el servidor y el usuario.
         raise HistoryUnavailable("No se pudo guardar el mensaje.") from error
+    if row is None:  # un INSERT ... RETURNING siempre devuelve su fila; si no, algo está muy mal
+        raise HistoryUnavailable("No se pudo guardar el mensaje.")
+    return row[0]
 
 
 async def latest_messages(database_url: str, conversation_id: int) -> list[tuple[int, str, list[dict[str, Any]]]]:
