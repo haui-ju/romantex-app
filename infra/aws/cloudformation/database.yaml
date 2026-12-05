@@ -18,6 +18,9 @@ Parameters:
   DbCargaUser: { Type: String }
   DbAppUser: { Type: String }
   DbSqlReaderUser: { Type: String }
+  BridgeSeconds:
+    Type: Number
+    Default: 14400 # La tarea puente se apaga sola a las 4 horas, por si queda olvidada.
   CpuArchitecture:
     Type: String
     Default: ARM64
@@ -120,7 +123,51 @@ Resources:
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: ops
 
+  # Puente para mirar la base desde una PC (tunnel.sh): una tarea que solo espera, a la que se entra por Systems Manager.
+  BridgeTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: sesiones
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: "*" # Estas acciones no admiten limitar el recurso.
+  BridgeTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: romantex-puente
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "256"
+      Memory: "512"
+      RuntimePlatform: { CpuArchitecture: !Ref CpuArchitecture, OperatingSystemFamily: LINUX }
+      ExecutionRoleArn: !ImportValue romantex-ops-execution-role
+      TaskRoleArn: !GetAtt BridgeTaskRole.Arn
+      ContainerDefinitions:
+        - Name: Main
+          Image: !Ref TasksImage
+          EntryPoint: [sleep]
+          Command: [!Sub "${BridgeSeconds}"]
+          LinuxParameters: { InitProcessEnabled: true }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !ImportValue romantex-tasks-logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: puente
+
 Outputs:
+  BridgeTaskArn: { Value: !Ref BridgeTask }
   DatabaseHost: { Value: !GetAtt Database.Endpoint.Address }
   InitTaskArn: { Value: !Ref InitTask }
   OpsTaskArn: { Value: !Ref OpsTask }

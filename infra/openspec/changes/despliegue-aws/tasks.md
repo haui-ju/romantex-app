@@ -16,6 +16,8 @@
 
 - [x] 3.3 Borrado en paralelo e imágenes reutilizadas por huella. Verificación: `validate.sh` y AWS simulado; los tiempos reales se miden en 4.2.
 
+- [x] 3.4 `publish-site.sh` y `tunnel.sh` con la tarea puente. Verificación: sitio 200; consulta a RDS por el túnel y tarea apagada al cerrar.
+
 ## 4. Despliegue real (con tu autorización)
 
 - [x] 4.1 `up.sh` sobre base vacía; chat, catálogo, fotos, panel y logs. Verificación: evidencia de cada uno.

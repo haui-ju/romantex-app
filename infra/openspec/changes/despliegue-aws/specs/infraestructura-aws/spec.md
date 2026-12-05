@@ -32,3 +32,10 @@ Las contraseñas, URL de conexión y la clave de OpenAI SHALL guardarse como `Se
 #### Scenario: Revisión
 - **WHEN** se ejecuta sin cuenta de AWS
 - **THEN** termina con código 0 si no hay hallazgos
+
+### Requirement: Consulta de la base sin hacerla pública
+`tunnel.sh` SHALL abrir un puerto local hacia RDS a través de una tarea dentro de la VPC y SHALL apagarla al cerrar. RDS SHALL seguir sin acceso público.
+
+#### Scenario: Cierre
+- **WHEN** se cierra el túnel
+- **THEN** la tarea puente queda detenida

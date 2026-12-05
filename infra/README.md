@@ -28,6 +28,8 @@ FORCE_BUILD=si ./up.sh           # reconstruye las imágenes aunque el código n
 | `up.sh` | Base permanente, imágenes ARM64, RDS (restaura el último respaldo o carga la semilla), fotos, API y `config.json` |
 | `down.sh` | Respalda y, solo si salió bien, elimina la API y RDS |
 | `backup.sh` · `restore.sh` | Respaldo a S3 con copia en `aws/backups/` · reemplaza los datos por el último respaldo |
+| `publish-site.sh` | Publica `frontend/out` en el sitio, sin tocar `imagenes/` ni `config.json` |
+| `tunnel.sh` | Abre `localhost:15432` hacia RDS para DBeaver (necesita `session-manager-plugin`); la base sigue privada |
 | `check.sh` | Lista lo etiquetado `project=romantex` y avisa si queda algo que cobra por hora |
 | `secrets.sh` | Sube secretos y configuración a SSM (lo llama `up.sh`) |
 
@@ -37,4 +39,4 @@ FORCE_BUILD=si ./up.sh           # reconstruye las imágenes aunque el código n
 | `romantex-datos` | RDS y tareas temporales | Sí |
 | `romantex-api` | ECS Express Mode (ARM64, 1 a 3 tareas) y panel | Sí |
 
-Al publicar el frontend en el bucket del sitio no se deben borrar `imagenes/` ni `config.json`.
+El sitio público queda en la pila permanente: sigue accesible aunque la API esté apagada.

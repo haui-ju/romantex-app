@@ -38,6 +38,8 @@ Existen la imagen del backend (probada en ARM64 emulado), `infra/local/init/00-i
 
 **12. Menos espera** (tras medir el primer ciclo: servicio 5,6 min al crear y 8,1 al borrar; RDS 5,1 al crear): `down.sh` borra API y RDS a la vez después del respaldo, y las imágenes se etiquetan con la huella de su contenido para no reconstruir lo que no cambió (`FORCE_BUILD=si` fuerza). *Descartado:* crear RDS y API a la vez, porque la API necesita la dirección de la base.
 
+**13. Túnel para mirar la base** (`tunnel.sh`): una tarea puente en la VPC y una sesión de Systems Manager con reenvío de puerto; se apaga al cerrar o a las 4 horas. *Descartado:* hacer RDS pública, contra `solucion.md` §8. **14. `publish-site.sh`** publica `frontend/out` sin borrar `imagenes/` ni subir el `config.json` local.
+
 ## Risks / Trade-offs
 
 - [Mientras esté encendida, ALB, Fargate, RDS e IP públicas consumen créditos] → `down.sh`, `check.sh` y presupuesto.
