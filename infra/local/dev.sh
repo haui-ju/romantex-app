@@ -111,14 +111,32 @@ cmd_estado() {
   dc ps -a --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
 }
 
+# Construye la imagen y la revisa con Trivy: falla si hay vulnerabilidades graves con arreglo disponible.
+cmd_scan() {
+  command -v trivy >/dev/null || fallar "falta trivy: instálalo (https://trivy.dev) y vuelve a ejecutar ./dev.sh scan"
+  docker build -t romantex-api:local "$BACKEND"
+  trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 romantex-api:local
+  trivy config --severity HIGH,CRITICAL --exit-code 1 "$BACKEND/Dockerfile"
+}
+
+# Construye la imagen para ARM64 (el destino de AWS); en un equipo x86 necesita emulación (binfmt) instalada.
+cmd_build-arm64() {
+  if [[ ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]]; then
+    echo "falta la emulación ARM64; instálala una vez (pide privilegios):" >&2
+    echo "  docker run --privileged --rm tonistiigi/binfmt --install arm64" >&2
+    exit 1
+  fi
+  docker buildx build --platform linux/arm64 --load -t romantex-api:arm64 "$BACKEND"
+}
+
 uso() {
-  echo "uso: ./dev.sh {up|down|init|reset|psql [usuario]|logs [servicio]|estado}"
+  echo "uso: ./dev.sh {up|down|init|reset|psql [usuario]|logs [servicio]|estado|scan|build-arm64}"
   exit 1
 }
 
 comando="${1:-}"
 [[ -n "$comando" ]] && shift
 case "$comando" in
-  up|down|init|reset|psql|logs|estado) "cmd_$comando" "$@" ;;
+  up|down|init|reset|psql|logs|estado|scan|build-arm64) "cmd_$comando" "$@" ;;
   *) uso ;;
 esac

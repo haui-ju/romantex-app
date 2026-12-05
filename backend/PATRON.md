@@ -124,6 +124,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | Una tool por archivo, `tools/base.py`, `catalog/` fuera de `tools/` y `agent/nodes/cycle.py` | `ordenar-tools-nodos` |
 | `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
 | `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
+| `Dockerfile`, `.dockerignore` y `tests/test_container_files.py` (la imagen: dos etapas, sin root, `HEALTHCHECK`) | B27 |
 | `assistant/cache/`, `CachePolicy` en `policy.yaml`, `OPENAI_MAX_RETRIES` y `OPENAI_TIMEOUT_SECONDS`, `build_contact_fallback` y el botón de WhatsApp al fallar | B26 |
 | `assistant/telemetry/`, `api/executions/`, `common/request_context.py`, los logs JSON de `common/logging.py`, `LOG_FORMAT` y `pricing` de `policy.yaml` | B25 |
 | `assistant/memory/`, `agent/nodes/learn.py`, `behavior-agent/preferences-prompt.md`, el recorte en `agent/nodes/model.py` y el `lifespan` de `main.py` | B23 |

@@ -21,5 +21,7 @@ Después carga los datos desde `../../backend` (ver su README).
 | `./dev.sh estado`          | Para ver si está corriendo                                             |
 | `./dev.sh psql [usuario]`  | Consola SQL (por defecto `admin`)                                      |
 | `./dev.sh logs [servicio]` | Para ver los registros                                                 |
+| `./dev.sh scan`            | Construye la imagen y la revisa con Trivy (requiere `trivy` instalado)  |
+| `./dev.sh build-arm64`     | Construye la imagen ARM64 (de AWS); imprime el comando de emulación si falta |
 | `./dev.sh down`            | Para apagar. **Conserva** los datos                                    |
 | `./dev.sh reset`           | Para empezar de cero. **Borra** los datos. Pide escribir «borrar»      |

@@ -1,0 +1,11 @@
+# Lista de permitidos: todo queda fuera salvo lo que el servidor necesita para correr.
+# Un archivo nuevo (un .env.local, una captura) no entra a la imagen sin que alguien lo decida aquí.
+*
+!pyproject.toml
+!uv.lock
+!app/
+!behavior-agent/
+
+# Dentro de lo permitido, lo que no hace falta
+**/__pycache__
+**/*.pyc
