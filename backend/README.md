@@ -29,7 +29,7 @@ curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"me
 | Comando (`uv run python -m …`) | Para qué | OpenAI |
 | --- | --- | :-: |
 | `app.assistant.classifier "Quiero cotizar"` | Ver la intención de una frase | Sí |
-| `app.assistant.classifier.evaluation` | Acierto del clasificador | Sí |
+| `app.assistant.classifier.evaluation` | Acierto del clasificador; con `--casos evals/injection-cases.yaml`, los intentos de inyección de prompt | Sí |
 | `app.assistant.sql "SELECT nombre FROM negocio.telas"` | Probar el SQL seguro | No |
 | `app.assistant.catalog "¿Qué telas rojas tienen?"` | Pregunta → SQL → filas | Sí |
 | `app.assistant.catalog.evaluation` | Acierto del texto a SQL | Sí |

@@ -1,9 +1,9 @@
 from app.assistant.behavior.actions import ActionDefinition, ActionParam
-from app.assistant.behavior.models import PLACEHOLDER_INTENTS, Behavior, Limits, Messages, Policy
+from app.assistant.behavior.models import FIXED_REPLY_INTENTS, Behavior, Limits, Messages, Policy
 
 
 def messages() -> Messages:
-    """Textos mínimos de la política, con una respuesta distinta por camino de relleno."""
+    """Textos mínimos de la política, con una respuesta distinta por camino fijo."""
     return Messages(
         model_error="Texto-de-error-de-la-politica",
         understanding_status="Pensando…",
@@ -13,7 +13,8 @@ def messages() -> Messages:
         contact_reply="Te paso con un asesor.",
         contact_button="Hablar con un asesor",
         contact_unavailable="No puedo derivar ahora.",
-        placeholder_replies={intent: f"Respuesta de {intent.value}" for intent in PLACEHOLDER_INTENTS},
+        moderated_reply="Texto-de-moderacion",
+        fixed_replies={intent: f"Respuesta de {intent.value}" for intent in FIXED_REPLY_INTENTS},
     )
 
 

@@ -17,6 +17,7 @@ LEVELS = {
     "search": 1,
     "products": 1,
     "contact": 1,
+    "moderation": 1,
     "sql": 1,
     "behavior": 1,
     "llm": 0,

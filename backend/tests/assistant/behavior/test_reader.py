@@ -21,7 +21,8 @@ messages:
   contact_reply: Te paso con un asesor.
   contact_button: Hablar con un asesor
   contact_unavailable: No puedo derivar ahora.
-  placeholder_replies:
+  moderated_reply: Mensaje rechazado.
+  fixed_replies:
     fuera_de_tema: Fuera.
 """
 
@@ -162,21 +163,21 @@ def test_version_is_required(tmp_path):
     [
         ("  understanding_status: Pensando…\n", "", r"messages\.understanding_status: falta este campo"),
         (
-            "  placeholder_replies:\n    fuera_de_tema: Fuera.\n",
-            "  placeholder_replies: {}\n",
-            r"messages\.placeholder_replies: falta la respuesta de: fuera_de_tema",
+            "  fixed_replies:\n    fuera_de_tema: Fuera.\n",
+            "  fixed_replies: {}\n",
+            r"messages\.fixed_replies: falta la respuesta de: fuera_de_tema",
         ),
         (
             "fuera_de_tema: Fuera.",
             "fuera_de_tema: ''",
-            r"messages\.placeholder_replies\.fuera_de_tema: no puede estar vacío",
+            r"messages\.fixed_replies\.fuera_de_tema: no puede estar vacío",
         ),
         ("  contact_button: Hablar con un asesor\n", "", r"messages\.contact_button: falta este campo"),
         ("  contact_unavailable: No puedo derivar ahora.\n", "", r"messages\.contact_unavailable: falta este campo"),
         (
             "    fuera_de_tema: Fuera.\n",
             "    fuera_de_tema: Fuera.\n    venta: x\n",
-            r"placeholder_replies\.venta.*no permitido",
+            r"fixed_replies\.venta.*no permitido",
         ),
     ],
 )
@@ -188,7 +189,7 @@ def test_the_router_texts_are_required(tmp_path, old, new, problem):
 
 def test_a_fixed_reply_for_a_path_that_already_writes_is_rejected(tmp_path):
     policy = VALID_POLICY.replace("    fuera_de_tema: Fuera.\n", "    fuera_de_tema: Fuera.\n    consulta: x\n")
-    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*placeholder_replies: no admite respuesta fija: consulta"):
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*fixed_replies: no admite respuesta fija: consulta"):
         load_behavior(write(tmp_path, policy=policy))
 
 

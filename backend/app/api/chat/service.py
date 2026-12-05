@@ -6,7 +6,7 @@ from uuid import uuid4
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.graph.state import CompiledStateGraph
 
-from ...assistant.agent import REPLY_NODES, TOOLS_NODE
+from ...assistant.agent import MODERATED_NODE, REPLY_NODES, TOOLS_NODE
 from ...assistant.contact import ContactLink
 from ...assistant.products import Comparison, ProductCard
 from ...assistant.progress import Progress
@@ -46,6 +46,8 @@ MAX_BUTTONS = 3
 # Lo que una tool deja para el cliente además del texto: botones, tarjetas o una tabla.
 Artifact = list[ActionButton] | list[ProductCard] | Comparison
 INTERFACE_TOOLS = {SHOW_ACTIONS, SHOW_PRODUCT_CARDS, SHOW_COMPARISON_TABLE}
+# Los nodos cuyo texto ve el cliente: los caminos de respuesta y el rechazo por moderación.
+STREAMED_NODES = {*REPLY_NODES.values(), MODERATED_NODE}
 
 
 def _cards_part(cards: list[ProductCard]) -> ProductCardsPart:
@@ -107,7 +109,7 @@ class ChatService:
                     yield chunk.artifact
                 continue
             # Solo lo que responde un camino: la llamada del clasificador no se mezcla con la respuesta.
-            if metadata["langgraph_node"] in REPLY_NODES.values() and isinstance(chunk, AIMessage) and chunk.text:
+            if metadata["langgraph_node"] in STREAMED_NODES and isinstance(chunk, AIMessage) and chunk.text:
                 yield chunk.text
 
     async def stream_events(self, message: str) -> AsyncIterator[str]:

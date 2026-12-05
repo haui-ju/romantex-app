@@ -24,7 +24,7 @@ app/
 │   ├── llm.py              # crea los modelos y el modelo falso
 │   ├── progress.py         # aviso de avance
 │   ├── agent/              # el mapa: graph (solo conecta), state, factory, studio
-│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), placeholder, cycle
+│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), fixed_reply, moderate, cycle
 │   ├── classifier/         # decide la intención (service, models, línea de comandos, evaluation/)
 │   ├── catalog/            # texto a SQL (dictionary, generator, service), línea de comandos y evaluation/
 │   ├── tools/              # lo que el modelo puede pedir: una tool por archivo, registry.py las conecta
@@ -32,11 +32,12 @@ app/
 │   ├── search/             # búsqueda híbrida en las fichas: repository (SQL), service y línea de comandos
 │   ├── products/           # variantes por sku para tarjetas y tabla: repository (SQL), service y factory
 │   ├── contact/            # derivar a un asesor: resumen de la consulta (summarizer), enlace de WhatsApp (link) y service
+│   ├── moderation/         # moderar la entrada con la API de OpenAI: service sobre una función `check` y factory
 │   └── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
 db/                         # SQL de la estructura (NN-*.sql) y semilla del diccionario (seed/)
 behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md, policy.yaml y actions.yaml (junto a app/)
-evals/                      # datos de evaluación: intent-cases.yaml y sql-cases.yaml
+evals/                      # datos de evaluación: intent-cases.yaml, injection-cases.yaml y sql-cases.yaml
 ```
 
 Dónde va cada cosa: si el cliente lo llama, va en `api/`; si lo usan todos, en `common/`; si es del asistente (agente, comportamiento, clasificador, tools), en `assistant/`. `common/` no es un cajón: un módulo con lógica propia no entra.
@@ -72,7 +73,7 @@ Cada paquete de `assistant/` es una caja: se usa sin saber cómo está hecha.
 2. **Las dependencias van en un solo sentido:**
 
 ```
-agent → tools → classifier · catalog → sql · search · products · contact · behavior → llm · progress · intent
+agent → tools → classifier · catalog → sql · search · products · contact · moderation · behavior → llm · progress · intent
 ```
 
 3. **Una pieza es un archivo** y pasa a carpeta solo cuando crece.
@@ -92,6 +93,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `search` | `build_search`, `SearchService`, `SearchFilters`, `FabricMatch` |
 | `products` | `build_products`, `ProductService`, `ProductCard`, `Comparison` |
 | `contact` | `build_contact`, `ContactService`, `ContactLink`, `ContactSummary` |
+| `moderation` | `build_moderation`, `ModerationService`, `ModerationUnavailable` |
 | `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
 
 ## Dónde nace cada pieza
@@ -115,10 +117,11 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `assistant/products/`, `tools/show_product_cards.py`, `tools/show_comparison_table.py` y el botón con `accion` | B20 |
 | Una tool por archivo, `tools/base.py`, `catalog/` fuera de `tools/` y `agent/nodes/cycle.py` | `ordenar-tools-nodos` |
 | `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
+| `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |
 
 ## Estado actual
 
-`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/`: clasifica y sigue uno de cuatro caminos; el de consulta redacta con el modelo y usa las tools de `assistant/tools/`, y los otros tres son de relleno. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.
+`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/`: clasifica y sigue uno de cuatro caminos; el de consulta redacta con el modelo y usa las tools de `assistant/tools/`, y contacto y fuera de tema no redactan con un modelo (botón de WhatsApp y texto fijo). Antes de clasificar, un nodo de moderación puede desviar el mensaje a un texto fijo. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.

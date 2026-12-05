@@ -3,8 +3,8 @@ from langchain_core.messages import AIMessage
 from ..state import AgentState
 
 
-class PlaceholderNode:
-    """Nodo de relleno: responde siempre lo mismo hasta que su camino tenga contenido propio."""
+class FixedReplyNode:
+    """Responde siempre el mismo texto, sin modelo: no hay entrada del cliente que lo cambie."""
 
     def __init__(self, text: str) -> None:
         self._text = text

@@ -7,6 +7,7 @@ from ..classifier import build_classifier
 from ..contact import build_contact
 from ..intent import Intent
 from ..llm import build_chat_model
+from ..moderation import build_moderation
 from ..products import build_products
 from ..search import build_search
 from .graph import build_graph
@@ -38,4 +39,5 @@ def build_agent(settings: ServerSettings, behavior: Behavior) -> CompiledStateGr
         build_search(settings),
         build_products(settings),
         build_contact(settings, model, behavior.contact_prompt, messages.contact_button),
+        build_moderation(settings),
     )

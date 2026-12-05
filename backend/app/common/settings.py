@@ -29,6 +29,8 @@ class ServerSettings(BaseSettings):
     answer_model: str = Field(default="", alias="ANSWER_MODEL")
     # Modelo pequeño y rápido que clasifica la intención; sin él no hay clasificador (el servidor arranca igual).
     router_model: str = Field(default="", alias="ROUTER_MODEL")
+    # Moderación de la entrada con la API de OpenAI (gratuita); vacío la apaga.
+    moderation_model: str = Field(default="omni-moderation-latest", alias="MODERATION_MODEL")
     # Consulta del catálogo (texto a SQL); sin estas variables el agente funciona, pero no consulta.
     sql_model: str = Field(default="", alias="SQL_MODEL")
     embedding_model: str = Field(default="", alias="EMBEDDING_MODEL")

@@ -13,6 +13,7 @@ from app.assistant.behavior.actions import ActionDefinition, ActionParam
 from app.assistant.classifier.service import Classifier
 from app.assistant.contact import ContactLink
 from app.assistant.intent import Intent
+from app.assistant.moderation import ModerationService
 
 from ...assistant.catalog.fakes import service as catalog_service
 from ...assistant.classifier.fakes import StructuredFakeModel
@@ -264,3 +265,15 @@ async def test_without_a_contact_service_the_path_answers_it_cannot_refer_and_se
     types = {event["type"] for event in decoded}
     assert "data-contact" not in types
     assert [e["delta"] for e in decoded if e["type"] == "text-delta"] == ["No puedo derivar ahora."]
+
+
+async def test_a_message_flagged_by_moderation_streams_only_the_fixed_text():
+    async def check(text: str) -> bool:
+        return True
+
+    classifier = Classifier(StructuredFakeModel(reply={"intent": "consulta"}), "prompt")
+    graph = build_graph(classifier, model(says("x")), behavior(), moderation=ModerationService(check))
+    decoded = await _decode(ChatService(graph, POLICY_ERROR))
+    types = [event["type"] for event in decoded]
+    assert types == ["start", "start-step", "text-start", "text-delta", "text-end", "finish-step", "finish"]
+    assert decoded[3]["delta"] == "Texto-de-moderacion"

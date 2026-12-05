@@ -6,8 +6,8 @@ from ..intent import Intent
 from .actions import ActionDefinition
 from .definition import Definition
 
-# Los caminos que todavía no tienen contenido propio; cada change posterior saca el suyo.
-PLACEHOLDER_INTENTS = (Intent.OFF_TOPIC,)
+# Los caminos que responden un texto fijo, sin modelo: su texto no se puede manipular.
+FIXED_REPLY_INTENTS = (Intent.OFF_TOPIC,)
 
 
 class Limits(Definition):
@@ -25,17 +25,19 @@ class Messages(Definition):
     contact_reply: str = Field(min_length=1)
     contact_button: str = Field(min_length=1)
     contact_unavailable: str = Field(min_length=1)
-    # Lo que responden los caminos de PLACEHOLDER_INTENTS.
-    placeholder_replies: dict[Intent, Annotated[str, Field(min_length=1)]]
+    # Respuesta cuando la moderación marca el mensaje.
+    moderated_reply: str = Field(min_length=1)
+    # Lo que responden los caminos de FIXED_REPLY_INTENTS.
+    fixed_replies: dict[Intent, Annotated[str, Field(min_length=1)]]
 
-    @field_validator("placeholder_replies")
+    @field_validator("fixed_replies")
     @classmethod
-    def _exactly_the_placeholder_intents(cls, replies: dict[Intent, str]) -> dict[Intent, str]:
-        missing = [intent.value for intent in PLACEHOLDER_INTENTS if intent not in replies]
+    def _exactly_the_fixed_reply_intents(cls, replies: dict[Intent, str]) -> dict[Intent, str]:
+        missing = [intent.value for intent in FIXED_REPLY_INTENTS if intent not in replies]
         if missing:
             raise ValueError(f"falta la respuesta de: {', '.join(missing)}")
         # Una respuesta fija para un camino que ya redacta sería un texto que nadie ve.
-        extra = [intent.value for intent in replies if intent not in PLACEHOLDER_INTENTS]
+        extra = [intent.value for intent in replies if intent not in FIXED_REPLY_INTENTS]
         if extra:
             raise ValueError(f"no admite respuesta fija: {', '.join(extra)}")
         return replies
