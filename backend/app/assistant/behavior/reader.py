@@ -14,6 +14,7 @@ DEFAULT_BEHAVIOR_DIR = BACKEND_DIR / "behavior-agent"
 PROMPT_FILE = "system-prompt.md"
 CLASSIFIER_PROMPT_FILE = "classifier-prompt.md"
 SQL_PROMPT_FILE = "sql-prompt.md"
+RECOMMENDATION_PROMPT_FILE = "recommendation-prompt.md"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 POLICY_FILE = "policy.yaml"
 ACTIONS_FILE = "actions.yaml"
@@ -52,6 +53,7 @@ def load_behavior(directory: Path = DEFAULT_BEHAVIOR_DIR) -> Behavior:
         system_prompt=_read_prompt(directory, PROMPT_FILE),
         classifier_prompt=_read_prompt(directory, CLASSIFIER_PROMPT_FILE),
         sql_prompt=_read_prompt(directory, SQL_PROMPT_FILE),
+        recommendation_prompt=_read_prompt(directory, RECOMMENDATION_PROMPT_FILE),
         policy=_read_yaml(directory, POLICY_FILE, Policy),
         actions=_read_yaml(directory, ACTIONS_FILE, ActionCatalog).actions,
     )

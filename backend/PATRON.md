@@ -24,7 +24,7 @@ app/
 │   ├── llm.py              # crea los modelos y el modelo falso
 │   ├── progress.py         # aviso de avance
 │   ├── agent/              # el mapa: graph (solo conecta), state, factory, studio
-│   │   └── nodes/          # un archivo por nodo: classify, data_query, placeholder
+│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), placeholder
 │   ├── classifier/         # decide la intención (service, models, línea de comandos, evaluation/)
 │   ├── tools/              # lo que el modelo puede pedir: registry, units, actions
 │   │   └── catalog/        # tool de consulta: texto a SQL (dictionary, generator, service) y evaluation/
@@ -81,7 +81,7 @@ agent → tools → classifier → sql · search · behavior → llm · progress
 | --- | --- |
 | `agent` | `build_agent`, `build_graph`, `REPLY_NODES`, `TOOLS_NODE` |
 | `classifier` | `Classifier`, `build_classifier` |
-| `tools` | `build_tools`, `build_catalog`, `CatalogService`, `SHOW_ACTIONS`, `ActionButton` |
+| `tools` | `build_query_tools`, `build_recommendation_tools`, `build_catalog`, `CatalogService`, `SHOW_ACTIONS`, `ActionButton` |
 | `tools/catalog` | `build_catalog`, `CatalogService`, `build_query_catalog` |
 | `sql` | `validate`, `execute`, `ValidatedSql`, `QueryResult` y sus errores |
 | `search` | `build_search`, `SearchService`, `SearchFilters`, `FabricMatch` |
@@ -98,12 +98,13 @@ agent → tools → classifier → sql · search · behavior → llm · progress
 | `assistant/classifier/evaluation/` y `evals/intent-cases.yaml` (acierto del clasificador) | B12 |
 | Nodos nuevos en `assistant/agent/`; módulos nuevos (clasificador, tools) en `assistant/` | B11 en adelante |
 | Router en `assistant/agent/` (`graph.py`, `state.py`, `progress.py`, `factory.py`) | B13 |
-| `assistant/tools/` y `agent/nodes/data_query.py` (ciclo modelo ⇄ tools) | B14 |
+| `assistant/tools/` y `agent/nodes/model.py` (ciclo modelo ⇄ tools) | B14 |
 | `behavior-agent/actions.yaml`, `behavior/actions.py` y `tools/actions.py` (botones) | B15 |
 | `assistant/sql/` (validador y ejecutor de solo lectura) | B16 |
 | `assistant/tools/catalog/`, `behavior-agent/sql-prompt.md` y `evals/sql-cases.yaml` | B17 |
 | Cajas con puerta, `agent/nodes/`, `tools/catalog/`, `llm.py`, `progress.py`, `intent.py` | `reorganizar-en-cajas` |
 | `assistant/search/` (filtros, significado y palabras con RRF) | B18 |
+| `assistant/tools/fabrics/` y el camino `recommendation` (ciclo propio, prompt propio) | B19 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |

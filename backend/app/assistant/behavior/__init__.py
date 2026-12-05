@@ -3,7 +3,7 @@
 from .actions import PLACEHOLDER, ActionDefinition, ActionParam
 from .errors import InvalidBehavior
 from .models import PLACEHOLDER_INTENTS, Behavior, Limits, Messages, Policy
-from .prompt import build_system_prompt
+from .prompt import build_recommendation_prompt, build_system_prompt
 from .reader import load_behavior
 
 __all__ = [
@@ -16,6 +16,7 @@ __all__ = [
     "Limits",
     "Messages",
     "Policy",
+    "build_recommendation_prompt",
     "build_system_prompt",
     "load_behavior",
 ]

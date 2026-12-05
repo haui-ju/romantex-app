@@ -1,7 +1,7 @@
 """Un archivo por nodo del grafo."""
 
 from .classify import ClassifyNode, IntentClassifier
-from .data_query import DataQueryNode
+from .model import ModelNode
 from .placeholder import PlaceholderNode
 
-__all__ = ["ClassifyNode", "DataQueryNode", "IntentClassifier", "PlaceholderNode"]
+__all__ = ["ClassifyNode", "IntentClassifier", "ModelNode", "PlaceholderNode"]

@@ -7,7 +7,7 @@ from .actions import ActionDefinition
 from .definition import Definition
 
 # Los caminos que todavía no tienen contenido propio; cada change posterior saca el suyo.
-PLACEHOLDER_INTENTS = (Intent.RECOMMENDATION, Intent.CONTACT, Intent.OFF_TOPIC)
+PLACEHOLDER_INTENTS = (Intent.CONTACT, Intent.OFF_TOPIC)
 
 
 class Limits(Definition):
@@ -18,6 +18,8 @@ class Messages(Definition):
     model_error: str = Field(min_length=1)
     understanding_status: str = Field(min_length=1)
     querying_status: str = Field(min_length=1)
+    # Avance que se ve mientras se buscan fichas para recomendar.
+    searching_status: str = Field(min_length=1)
     # Lo que responden los caminos de PLACEHOLDER_INTENTS.
     placeholder_replies: dict[Intent, Annotated[str, Field(min_length=1)]]
 
@@ -47,5 +49,6 @@ class Behavior(Definition):
     system_prompt: str = Field(min_length=1)
     classifier_prompt: str = Field(min_length=1)
     sql_prompt: str = Field(min_length=1)
+    recommendation_prompt: str = Field(min_length=1)
     policy: Policy
     actions: list[ActionDefinition]

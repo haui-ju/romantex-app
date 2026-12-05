@@ -5,7 +5,14 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langgraph.errors import GraphRecursionError
 
-from app.assistant.agent.graph import CLASSIFY_NODE, MAX_TOOL_ROUNDS, REPLY_NODES, TOOLS_NODE, build_graph
+from app.assistant.agent.graph import (
+    CLASSIFY_NODE,
+    MAX_TOOL_ROUNDS,
+    RECOMMENDATION_TOOLS_NODE,
+    REPLY_NODES,
+    TOOLS_NODE,
+    build_graph,
+)
 from app.assistant.intent import Intent
 from app.assistant.progress import Progress
 
@@ -41,7 +48,8 @@ def run(graph, text: str = "hola", mode: str = "updates"):
 async def test_each_intent_takes_only_its_own_path(intent):
     updates = [update async for update in run(graph_for(Scripted(intent)))]
     assert [next(iter(update)) for update in updates] == [CLASSIFY_NODE, REPLY_NODES[intent]]
-    expected = "Redactado" if intent is Intent.DATA_QUERY else f"Respuesta de {intent.value}"
+    writes = intent in (Intent.DATA_QUERY, Intent.RECOMMENDATION)
+    expected = "Redactado" if writes else f"Respuesta de {intent.value}"
     assert updates[-1][REPLY_NODES[intent]]["messages"][0].content == expected
 
 
@@ -105,7 +113,8 @@ async def test_the_model_gets_the_assistant_prompt_and_only_the_registered_tools
     system, human = answer_model.seen[0]
     assert isinstance(system, SystemMessage) and system.content == "Eres un asistente."
     assert human.content == "¿10 metros en yardas?"
-    assert answer_model.offered == ["meters_to_yards", "show_actions"]
+    query_tools, _ = answer_model.offered
+    assert query_tools == ["meters_to_yards", "show_actions"]
 
 
 async def test_a_requested_tool_runs_and_its_result_goes_back_to_the_model():
@@ -144,4 +153,11 @@ async def test_the_allowed_rounds_fit_and_one_more_fails():
 
 async def test_the_tools_node_is_the_only_extra_node():
     nodes = set(graph_for(Scripted(Intent.CONTACT)).get_graph().nodes)
-    assert nodes == {"__start__", CLASSIFY_NODE, *REPLY_NODES.values(), TOOLS_NODE, "__end__"}
+    assert nodes == {
+        "__start__",
+        CLASSIFY_NODE,
+        *REPLY_NODES.values(),
+        TOOLS_NODE,
+        RECOMMENDATION_TOOLS_NODE,
+        "__end__",
+    }

@@ -26,6 +26,15 @@ cases:
     expected: consulta
   - phrase: "Pásame 8 metros a yardas porfa"
     expected: consulta
+  # frontera: por atributo es consulta
+  - phrase: "¿Qué telas impermeables tienen?"
+    expected: consulta
+  - phrase: "¿Cuáles de sus telas son antimanchas?"
+    expected: consulta
+  - phrase: "¿Qué telas tienen en algodón orgánico?"
+    expected: consulta
+  - phrase: "dime las telas aptas para mascotas que tengan"
+    expected: consulta
   # recomendacion
   - phrase: "Necesito hacer uniformes para un colegio, ¿qué me sugieres?"
     expected: recomendacion
@@ -46,6 +55,15 @@ cases:
   - phrase: "¿Qué es mejor para un blazer de oficina que no se arrugue?"
     expected: recomendacion
   - phrase: "mi perro rompe todo, ayúdame a elegir el tapiz del sillón"
+    expected: recomendacion
+  # frontera: por uso o necesidad es recomendación
+  - phrase: "¿Qué telas sirven para cortinas?"
+    expected: recomendacion
+  - phrase: "¿Qué tela me conviene para un sofá si tengo gatos?"
+    expected: recomendacion
+  - phrase: "¿Qué telas son buenas para un mantel?"
+    expected: recomendacion
+  - phrase: "cortinas que no dejen pasar la luz, ¿qué tela uso?"
     expected: recomendacion
   # contacto
   - phrase: "Pásame con un vendedor por favor"

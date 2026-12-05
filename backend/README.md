@@ -66,6 +66,7 @@ Tras editar: subir `version` en `policy.yaml` y reiniciar el servidor.
 | `system-prompt.md` | Cómo habla |
 | `classifier-prompt.md` | Cómo decide la intención |
 | `sql-prompt.md` | Cómo escribe el SQL |
+| `recommendation-prompt.md` | Cómo recomienda telas con las fichas |
 | `actions.yaml` | Botones permitidos |
 | `policy.yaml` | Límites, reglas y textos fijos |
 

@@ -9,11 +9,12 @@ from langchain_core.runnables import Runnable
 class ToolCallingModel(FakeMessagesListChatModel):
     """Modelo falso que responde `responses` en orden (se repiten) y guarda lo que le ofrecen y le envían."""
 
-    offered: list[str] = []
+    # Un elemento por cada bind_tools, en el orden en que el grafo enlaza sus caminos (consulta, recomendación).
+    offered: list[list[str]] = []
     seen: list[list[BaseMessage]] = []
 
     def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> Runnable:
-        self.offered[:] = [tool.name for tool in tools]
+        self.offered.append([tool.name for tool in tools])
         return self
 
     def _generate(self, messages: list[BaseMessage], *args: Any, **kwargs: Any) -> Any:

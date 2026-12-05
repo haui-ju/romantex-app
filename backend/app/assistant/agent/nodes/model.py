@@ -5,8 +5,11 @@ from langchain_core.runnables import Runnable
 from ..state import AgentState
 
 
-class DataQueryNode:
-    """El camino de consulta: el modelo responde, o pide una tool y vuelve a entrar con su resultado."""
+class ModelNode:
+    """Un camino con modelo: responde, o pide una tool y vuelve a entrar con su resultado.
+
+    Consulta y recomendación son el mismo nodo con distinto prompt y distintas tools.
+    """
 
     def __init__(self, model: Runnable[LanguageModelInput, AIMessage], system_prompt: str) -> None:
         # `model` ya llega con las tools enlazadas.

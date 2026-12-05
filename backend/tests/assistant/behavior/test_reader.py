@@ -16,8 +16,8 @@ messages:
   model_error: Falló.
   understanding_status: Pensando…
   querying_status: Consultando…
+  searching_status: Buscando…
   placeholder_replies:
-    recomendacion: Recomendación.
     contacto: Contacto.
     fuera_de_tema: Fuera.
 """
@@ -43,7 +43,10 @@ def write(
     classifier: str | None = "Clasificas mensajes.",
     actions: str | None = VALID_ACTIONS,
     sql: str | None = "Escribes SQL.",
+    recommendation: str | None = "Recomiendas telas.",
 ) -> Path:
+    if recommendation is not None:
+        (directory / "recommendation-prompt.md").write_text(recommendation, encoding="utf-8")
     if sql is not None:
         (directory / "sql-prompt.md").write_text(sql, encoding="utf-8")
     if actions is not None:
@@ -179,6 +182,27 @@ def test_a_fixed_reply_for_a_path_that_already_writes_is_rejected(tmp_path):
 def test_the_sql_prompt_is_required(tmp_path, sql, problem):
     with pytest.raises(InvalidBehavior, match=problem):
         load_behavior(write(tmp_path, sql=sql))
+
+
+@pytest.mark.parametrize(
+    ("recommendation", "problem"),
+    [(None, "Falta recommendation-prompt.md"), ("<!-- nota -->", "recommendation-prompt.md está vacío")],
+)
+def test_the_recommendation_prompt_is_required(tmp_path, recommendation, problem):
+    with pytest.raises(InvalidBehavior, match=problem):
+        load_behavior(write(tmp_path, recommendation=recommendation))
+
+
+def test_a_fixed_reply_for_recommendation_is_rejected(tmp_path):
+    policy = VALID_POLICY.replace("    contacto: Contacto.\n", "    contacto: Contacto.\n    recomendacion: x\n")
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*no admite respuesta fija: recomendacion"):
+        load_behavior(write(tmp_path, policy=policy))
+
+
+def test_the_searching_status_is_required(tmp_path):
+    policy = VALID_POLICY.replace("  searching_status: Buscando…\n", "")
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*messages\.searching_status: falta este campo"):
+        load_behavior(write(tmp_path, policy=policy))
 
 
 def test_reads_the_actions(tmp_path):

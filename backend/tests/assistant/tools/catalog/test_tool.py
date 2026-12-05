@@ -10,7 +10,7 @@ from app.assistant.progress import Progress
 from app.assistant.sql.errors import DatabaseUnavailable, SqlExecutionError
 from app.assistant.sql.models import QueryResult
 from app.assistant.tools.catalog.tool import GAVE_UP, MAX_ROWS_FOR_MODEL, NO_ROWS, UNAVAILABLE
-from app.assistant.tools.registry import build_tools
+from app.assistant.tools.registry import build_query_tools
 
 from ....support.behavior import behavior
 from ....support.tool_model import asks, model, says
@@ -70,5 +70,5 @@ async def test_an_unavailable_database_is_told_and_logged(caplog):
 
 
 def test_the_tool_is_offered_only_when_the_catalog_is_configured():
-    assert "query_catalog" not in [tool.name for tool in build_tools(behavior())]
-    assert "query_catalog" in [tool.name for tool in build_tools(behavior(), service()[0])]
+    assert "query_catalog" not in [tool.name for tool in build_query_tools(behavior())]
+    assert "query_catalog" in [tool.name for tool in build_query_tools(behavior(), service()[0])]
