@@ -31,10 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     except SqlExecutionError as error:
         print(error, file=sys.stderr)
         return 1
-    print(" | ".join(result.columns))
-    for row in result.rows:
-        print(" | ".join(str(value) for value in row))
-    print(f"({len(result.rows)} filas)")
+    print(result.to_text())
     return 0
 
 

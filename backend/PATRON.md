@@ -25,10 +25,12 @@ app/
 │   │   └── evaluation/     # mide su acierto a mano (reader, service, report, línea de comandos)
 │   ├── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 │   ├── tools/              # funciones que el modelo puede pedir: un archivo por tool y registry.py
-│   └── sql/                # SQL seguro: validator (qué se acepta), executor (sql_lector) y línea de comandos
+│   ├── sql/                # SQL seguro: validator (qué se acepta), executor (sql_lector) y línea de comandos
+│   └── text_to_sql/        # pregunta → diccionario → SQL → filas (dictionary, generator, service, evaluation/)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
+db/                         # SQL de la estructura (NN-*.sql) y semilla del diccionario (seed/)
 behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md, policy.yaml y actions.yaml (junto a app/)
-evals/                      # datos de evaluación: intent-cases.yaml (frases con su intención esperada)
+evals/                      # datos de evaluación: intent-cases.yaml y sql-cases.yaml
 ```
 
 Dónde va cada cosa: si el cliente lo llama, va en `api/`; si lo usan todos, en `common/`; si es del asistente (agente, comportamiento, clasificador, tools), en `assistant/`. `common/` no es un cajón: un módulo con lógica propia no entra.
@@ -70,6 +72,7 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | `assistant/tools/` y `assistant/agent/data_query.py` (ciclo modelo ⇄ tools) | B14 |
 | `behavior-agent/actions.yaml`, `behavior/actions.py` y `tools/actions.py` (botones) | B15 |
 | `assistant/sql/` (validador y ejecutor de solo lectura) | B16 |
+| `assistant/text_to_sql/`, `tools/catalog.py`, `behavior-agent/sql-prompt.md` y `evals/sql-cases.yaml` | B17 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |

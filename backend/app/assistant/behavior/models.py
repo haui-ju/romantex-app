@@ -17,6 +17,7 @@ class Limits(Definition):
 class Messages(Definition):
     model_error: str = Field(min_length=1)
     understanding_status: str = Field(min_length=1)
+    querying_status: str = Field(min_length=1)
     # Lo que responden los caminos de PLACEHOLDER_INTENTS.
     placeholder_replies: dict[Intent, Annotated[str, Field(min_length=1)]]
 
@@ -45,5 +46,6 @@ class Behavior(Definition):
 
     system_prompt: str = Field(min_length=1)
     classifier_prompt: str = Field(min_length=1)
+    sql_prompt: str = Field(min_length=1)
     policy: Policy
     actions: list[ActionDefinition]

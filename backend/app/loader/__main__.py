@@ -3,19 +3,18 @@ import sys
 
 import psycopg
 
-from .errors import IncompleteSettings, InvalidDictionary, InvalidEmbedding, InvalidSource, VerificationFailed
+from .errors import IncompleteSettings, InvalidEmbedding, InvalidSource, VerificationFailed
 from .settings import LoaderSettings
 from .steps import Step, run_step
 
 HELP = {
-    Step.SEED: "Carga el catálogo y las fichas (sin vector) desde la semilla SQL, solo si la base está vacía",
-    Step.REEMBED: "Calcula el vector de los fragmentos sin vector (--force: de todos, si cambió el modelo)",
-    Step.DICTIONARY: "Carga el diccionario de datos, sus ejemplos y los comentarios de la base",
+    Step.SEED: "Carga el catálogo y el diccionario (sin vectores) desde las semillas SQL, solo donde estén vacíos",
+    Step.REEMBED: "Tras editar la base: actualiza valores y comentarios y calcula vectores pendientes (--force: todos)",
     Step.CHECKPOINTER: "Crea las tablas del checkpointer de LangGraph en el esquema chat",
     Step.VERIFY: "Comprueba invariantes del catálogo, vectores, permisos, comentarios y ejemplos del diccionario",
     Step.ALL: "Ejecuta todos los pasos en orden",
 }
-EXPECTED_ERRORS = (IncompleteSettings, InvalidSource, InvalidDictionary, InvalidEmbedding)
+EXPECTED_ERRORS = (IncompleteSettings, InvalidSource, InvalidEmbedding)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,7 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     for step, text in HELP.items():
         subparser = subparsers.add_parser(step.value, help=text, description=text)
         if step is Step.REEMBED:
-            subparser.add_argument("--force", action="store_true", help="Recalcula el vector de todos los fragmentos")
+            subparser.add_argument("--force", action="store_true", help="Recalcula todos los vectores")
     return parser
 
 

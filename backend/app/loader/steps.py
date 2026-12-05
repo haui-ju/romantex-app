@@ -1,11 +1,10 @@
 from enum import StrEnum
 
 from .maintenance.checkpointer.setup import create_tables
-from .maintenance.dictionary.service import load_dictionary
 from .maintenance.embeddings.client import Embedder
 from .maintenance.embeddings.service import reembed
 from .maintenance.verification.service import verify
-from .seed.service import seed
+from .seed.service import seed, seed_dictionary
 from .settings import LoaderSettings
 
 
@@ -14,13 +13,12 @@ class Step(StrEnum):
 
     SEED = "semilla"
     REEMBED = "reembed"
-    DICTIONARY = "diccionario"
     CHECKPOINTER = "checkpointer"
     VERIFY = "verificar"
     ALL = "todo"
 
 
-ORDER = (Step.SEED, Step.REEMBED, Step.DICTIONARY, Step.CHECKPOINTER, Step.VERIFY)
+ORDER = (Step.SEED, Step.REEMBED, Step.CHECKPOINTER, Step.VERIFY)
 
 
 def run_step(step: Step, settings: LoaderSettings, embed: Embedder | None = None, force: bool = False) -> None:
@@ -29,15 +27,15 @@ def run_step(step: Step, settings: LoaderSettings, embed: Embedder | None = None
             for next_step in ORDER:
                 run_step(next_step, settings, embed)
         case Step.SEED:
-            if seed(settings):
-                print("semilla: cargada")
+            seeded = [
+                name for name, ran in (("catálogo", seed(settings)), ("diccionario", seed_dictionary(settings))) if ran
+            ]
+            if seeded:
+                print(f"semilla: cargado {' y '.join(seeded)}")
             else:
                 print("semilla: la base ya tiene datos, no se ejecutó")
         case Step.REEMBED:
-            print(f"reembed: {reembed(settings, embed, force)} fragmentos calculados")
-        case Step.DICTIONARY:
-            load_dictionary(settings, embed)
-            print("diccionario: cargado")
+            print(f"reembed: {reembed(settings, embed, force)} embeddings calculados")
         case Step.CHECKPOINTER:
             create_tables(settings)
             print("checkpointer: tablas listas")

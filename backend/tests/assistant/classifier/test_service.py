@@ -51,6 +51,7 @@ def _behavior() -> Behavior:
         {
             "system_prompt": "Eres un asistente.",
             "classifier_prompt": PROMPT,
+            "sql_prompt": PROMPT,
             "policy": {
                 "version": 1,
                 "limits": {"max_message_chars": 10},

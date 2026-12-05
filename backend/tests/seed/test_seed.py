@@ -4,7 +4,7 @@ import shutil
 import pytest
 
 from app.loader.errors import InvalidSource
-from app.loader.seed.service import seed
+from app.loader.seed.service import seed, seed_dictionary
 from app.loader.settings import LoaderSettings
 
 from ..support import database_env
@@ -98,3 +98,18 @@ def test_the_seed_needs_the_backend_structure(server, loader_settings):
     database_env.reset_schemas(server)  # esquemas vacíos: sin tablas
     with pytest.raises(Exception, match="telas"):
         seed(loader_settings)
+
+
+def test_the_dictionary_is_seeded_without_vectors_even_if_the_catalog_has_data(catalog_settings, server):
+    assert seed_dictionary(catalog_settings) is True
+    with connect(server) as conn:
+        counts = conn.execute("SELECT count(*), count(embedding) FROM diccionario_datos.columnas").fetchone()
+    assert counts == (27, 0)
+
+
+def test_a_dictionary_with_rows_is_left_alone(catalog_settings, server):
+    seed_dictionary(catalog_settings)
+    with connect(server) as conn:
+        conn.execute("DELETE FROM diccionario_datos.ejemplos")
+    assert seed_dictionary(catalog_settings) is False
+    assert count_rows(server, "diccionario_datos.ejemplos") == 0

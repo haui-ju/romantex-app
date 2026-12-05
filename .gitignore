@@ -16,3 +16,6 @@ __pycache__/
 
 # Descargas temporales del catálogo
 data/.cache/
+
+# Base local de LangGraph Studio (`langgraph dev`): puede guardar mensajes probados
+.langgraph_api/

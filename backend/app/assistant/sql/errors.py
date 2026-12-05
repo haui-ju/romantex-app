@@ -4,3 +4,7 @@ class RejectedSql(Exception):
 
 class SqlExecutionError(Exception):
     """La consulta validada no pudo ejecutarse; el mensaje no incluye datos de la conexión."""
+
+
+class DatabaseUnavailable(SqlExecutionError):
+    """No hay con qué ejecutar (falta la conexión o la base no responde): corregir el SQL no sirve."""

@@ -44,7 +44,7 @@ data: {"type":"finish","finishReason":"stop"}
 data: [DONE]
 ```
 
-El agente clasifica la intención y sigue uno de cuatro caminos. El de **consulta** redacta con `ANSWER_MODEL` y puede usar [tools](#tools-del-agente) (todavía no consulta la base); recomendación, contacto y fuera de tema **responden por ahora un texto provisional** de `policy.yaml`.
+El agente clasifica la intención y sigue uno de cuatro caminos. El de **consulta** redacta con `ANSWER_MODEL` y usa [tools](#tools-del-agente), entre ellas la [consulta del catálogo](#consultar-el-catálogo-texto-a-sql) si está configurada; recomendación, contacto y fuera de tema **responden por ahora un texto provisional** de `policy.yaml`.
 
 Si la clasificación falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra con `finish` (`"finishReason":"error"`). De las partes `data-*` definidas en `app/api/contract/` se emiten `data-status` y `data-actions`; tarjetas, tabla y contacto llegan después. Cada petición queda en el log de la terminal.
 
@@ -53,6 +53,7 @@ Si la clasificación falla, el flujo trae `{"type":"error","errorText":"…"}` y
 | `CORS_ORIGIN` | `http://localhost:3000` | Único origen aceptado |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 | `OPENAI_API_KEY`, `ROUTER_MODEL`, `ANSWER_MODEL` | vacías | Clave, modelo que clasifica y modelo que redacta. Sin ellas el servidor arranca, pero `/chat` responde 503 |
+| `SQL_MODEL`, `EMBEDDING_MODEL`, `DATABASE_URL_APP`, `DATABASE_URL_SQL_LECTOR` | vacías | [Consulta del catálogo](#consultar-el-catálogo-texto-a-sql). Si falta alguna, el agente funciona sin consultar |
 | `FAKE_LLM` | `false` | `true`: sin OpenAI; todo es consulta y se responde un texto fijo. Solo para pruebas y ensayos de carga |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | apagado | Trazas de cada ejecución en LangSmith (solo local) |
 
@@ -64,6 +65,7 @@ El comportamiento vive en `behavior-agent/`, no en el código:
 | --- | --- |
 | `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo. La usa el camino de consulta |
 | `classifier-prompt.md` | Prompt del clasificador de intención: define `consulta`, `recomendacion`, `contacto` y `fuera_de_tema` con ejemplos |
+| `sql-prompt.md` | Prompt del modelo que escribe el SQL |
 | `actions.yaml` | Diccionario de acciones: los únicos botones que el agente puede ofrecer |
 | `policy.yaml` | Solo lo que es política: `version` (del perfil), `limits.max_message_chars` (largo máximo), `rules` (prohibiciones firmes, se agregan al prompt) y `messages` (`model_error`, el avance `understanding_status` y `placeholder_replies`, la respuesta de cada intención) |
 
@@ -112,9 +114,9 @@ data: {"type":"data-actions","data":{"botones":[{"etiqueta":"Recomiéndame una t
 
 Para agregar uno: una entrada en `actions.yaml` (la cabecera explica cada campo), sube `version` en `policy.yaml` y reinicia.
 
-### SQL seguro (todavía sin el modelo)
+### SQL seguro
 
-La pieza que ejecutará el SQL que escriba el modelo (B17). Necesita `DATABASE_URL_SQL_LECTOR` en `.env` y la base levantada y cargada.
+La pieza que ejecuta el SQL que escribe el modelo; aquí se prueba a mano. Necesita `DATABASE_URL_SQL_LECTOR` en `.env` y la base levantada y cargada.
 
 ```bash
 uv run python -m app.assistant.sql "SELECT tela, color, precio_metro FROM negocio.v_catalogo ORDER BY precio_metro LIMIT 5"
@@ -125,6 +127,17 @@ uv run python -m app.assistant.sql "SELECT pg_sleep(60)"
 ```
 
 Dos candados: el **validador** (una sola consulta de lectura, tablas escritas como `negocio.<nombre>`, solo funciones conocidas, `LIMIT` de como máximo 200) y el usuario **`sql_lector`** (sin permiso de escritura ni sobre otros esquemas, y 3 s de tiempo máximo).
+
+### Consultar el catálogo (texto a SQL)
+
+La tool `query_catalog`: busca en el diccionario de datos la vista y 3 ejemplos parecidos, `SQL_MODEL` escribe el SQL, el [SQL seguro](#sql-seguro) lo valida y ejecuta, y si falla lo corrige (máximo 2 reintentos). Necesita la base levantada y cargada (`uv run python -m app.loader todo`). Para mejorar sus respuestas, [edita el diccionario](#editar-el-diccionario).
+
+```bash
+uv run python -m app.assistant.text_to_sql "¿Qué telas rojas tienen?"    # muestra cada intento y las filas
+uv run python -m app.assistant.text_to_sql.evaluation                    # acierto sobre evals/sql-cases.yaml
+```
+
+La evaluación **gasta saldo** y se lanza a mano. Un caso se acierta si alguna columna del resultado trae exactamente los valores de la primera columna del SQL de referencia.
 
 ### Ver el agente por dentro
 
@@ -187,12 +200,11 @@ uv run python -m app.loader <paso>
 
 | Paso | Qué hace | OpenAI |
 | --- | --- | :-: |
-| `semilla` | Ejecuta `../data/salida/sql` (sin vectores), solo si no hay telas | No |
-| `reembed` | Vectoriza los fragmentos vacíos (`--force`: todos) | Sí |
-| `diccionario` | Diccionario, ejemplos y `COMMENT ON` | Sí |
+| `semilla` | Catálogo (`../data/salida/sql`) y diccionario (`db/seed/`), sin vectores, solo donde estén vacíos | No |
+| `reembed` | Tras editar la base: valores y `COMMENT ON` del diccionario y vectores pendientes (`--force`: todos) | Sí |
 | `checkpointer` | Tablas de memoria de LangGraph | No |
-| `verificar` | Invariantes, vectores, permisos y comentarios | No |
-| `todo` | Los cinco, en ese orden | Sí |
+| `verificar` | Invariantes, vectores, permisos, diccionario, comentarios y ejemplos | No |
+| `todo` | Los cuatro, en ese orden | Sí |
 
 ### La base es la fuente de verdad
 
@@ -205,6 +217,26 @@ uv run python -m app.loader <paso>
 | Cambiar de CDN | `UPDATE` de `imagen_miniatura_url` e `imagen_url` |
 
 Las fichas no mencionan precio ni stock. Las imágenes no se suben aquí.
+
+### Editar el diccionario
+
+El modelo que escribe el SQL entiende tu base gracias a `diccionario_datos`. **Se edita en la base** (DBeaver, `psql`); no hay archivos que lo pisen.
+
+Después de cualquier cambio (también al agregar colores, usos o columnas) ejecuta:
+
+```bash
+uv run python -m app.loader reembed      # actualiza valores y comentarios y calcula los vectores pendientes (usa OpenAI)
+uv run python -m app.loader verificar    # avisa si falta algo
+```
+
+| Quiero que… | Edito |
+| --- | --- |
+| Entienda una palabra del cliente | `diccionario_datos.columnas.sinonimos`: `UPDATE diccionario_datos.columnas SET sinonimos = array_append(sinonimos, 'no suelta pelo') WHERE nombre = 'apto_mascotas';` |
+| Entienda mejor una columna | `diccionario_datos.columnas.descripcion` |
+| Acierte un tipo de pregunta | `INSERT INTO diccionario_datos.ejemplos (pregunta, sql, tablas_usadas) VALUES (…, …, '{negocio.v_catalogo}');` |
+| Use una columna nueva de la vista | `INSERT` en `diccionario_datos.columnas`; con `modo_valores = 'distintos'` (o `'distintos_de_lista'` si es una lista), `reembed` llena sus valores |
+
+Al cambiar un texto, la base vacía sola su `embedding`; hasta `reembed`, un ejemplo nuevo o editado no se usa. La semilla `db/seed/diccionario-datos.sql` solo llena bases con el diccionario vacío, y tus cambios no viajan a otra base salvo por respaldo.
 
 ### Empezar de cero
 

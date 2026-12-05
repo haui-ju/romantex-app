@@ -74,3 +74,15 @@ def test_the_sql_reader_url_is_optional_and_hidden(monkeypatch):
     assert ServerSettings(_env_file=None).sql_reader_database_url.get_secret_value() == ""  # type: ignore[call-arg]
     monkeypatch.setenv("DATABASE_URL_SQL_LECTOR", "postgresql://sql_lector:clave-secreta@host/base")
     assert "clave-secreta" not in repr(ServerSettings(_env_file=None))  # type: ignore[call-arg]
+
+
+CATALOG_VARIABLES = ("SQL_MODEL", "EMBEDDING_MODEL", "DATABASE_URL_APP")
+
+
+def test_the_catalog_variables_are_optional_and_hide_the_password(monkeypatch):
+    for name in CATALOG_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    empty = ServerSettings(_env_file=None)  # type: ignore[call-arg]
+    assert (empty.sql_model, empty.embedding_model, empty.app_database_url.get_secret_value()) == ("", "", "")
+    monkeypatch.setenv("DATABASE_URL_APP", "postgresql://app:clave-secreta@host/base")
+    assert "clave-secreta" not in repr(ServerSettings(_env_file=None))  # type: ignore[call-arg]

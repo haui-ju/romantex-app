@@ -13,6 +13,7 @@ from app.assistant.classifier.models import Intent
 from app.assistant.classifier.service import Classifier
 
 from ...assistant.classifier.fakes import StructuredFakeModel
+from ...assistant.text_to_sql.fakes import service as catalog_service
 from ...support.behavior import behavior, messages
 from ...support.tool_model import asks, model, says
 
@@ -151,3 +152,14 @@ async def test_a_failed_reply_sends_no_buttons():
     decoded = await _decode(_service({"intent": "consulta"}, endless))
     types = [event["type"] for event in decoded]
     assert "error" in types and "data-actions" not in types
+
+
+async def test_a_catalog_query_shows_its_status_but_not_the_sql_nor_the_rows():
+    answer_model = model(asks("query_catalog", question="¿Telas?"), says("Hay dos telas."))
+    classifier = Classifier(StructuredFakeModel(reply={"intent": "consulta"}), "prompt")
+    graph = build_graph(classifier, answer_model, behavior(), catalog_service()[0])
+    decoded = await _decode(ChatService(graph, POLICY_ERROR))
+    assert [e["data"]["etiqueta"] for e in decoded if e["type"] == "data-status"] == ["Pensando…", "Consultando…"]
+    assert [e["delta"] for e in decoded if e["type"] == "text-delta"] == ["Hay dos telas."]
+    raw = json.dumps(decoded)
+    assert "SELECT" not in raw and "Drill" not in raw

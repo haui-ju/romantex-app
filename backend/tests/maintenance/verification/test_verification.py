@@ -1,15 +1,10 @@
-import shutil
-
 import pytest
-import yaml
 from psycopg import sql
 
 from app.loader.errors import VerificationFailed
-from app.loader.maintenance.dictionary import reader
-from app.loader.maintenance.dictionary.service import load_dictionary
 from app.loader.maintenance.embeddings.service import reembed
 from app.loader.maintenance.verification.service import verify
-from app.loader.seed.service import seed
+from app.loader.seed.service import seed, seed_dictionary
 
 from ...support.fakes import FakeEmbedder
 from ...support.helpers import add_fabric, connect
@@ -20,23 +15,13 @@ pytestmark = pytest.mark.integration
 @pytest.fixture()
 def settings(loader_settings):
     seed(loader_settings)
+    seed_dictionary(loader_settings)
     reembed(loader_settings, FakeEmbedder())
-    load_dictionary(loader_settings, FakeEmbedder())
     return loader_settings
 
 
 def test_a_loaded_database_passes_the_verification(settings):
     verify(settings)
-
-
-def load_with_different_example(settings, tmp_path, sql):
-    shutil.copytree(reader.DICTIONARY_DIR, tmp_path / "dictionary")
-    path = tmp_path / "dictionary" / "examples.yaml"
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    data["examples"][0]["sql"] = sql
-    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
-    load_dictionary(settings, FakeEmbedder(), tmp_path / "dictionary")
-    return data["examples"][0]["question"]
 
 
 @pytest.mark.parametrize(
@@ -47,11 +32,31 @@ def load_with_different_example(settings, tmp_path, sql):
         "SELECT * FROM negocio.v_catalogo WHERE sku = 'no existe'",
     ],
 )
-def test_an_example_that_writes_touches_another_schema_or_returns_no_rows_fails(settings, tmp_path, sql):
-    question = load_with_different_example(settings, tmp_path, sql)
+def test_an_example_that_writes_touches_another_schema_or_returns_no_rows_fails(settings, server, sql):
+    with connect(server) as conn:
+        question = conn.execute(
+            "UPDATE diccionario_datos.ejemplos SET sql = %s WHERE id = 1 RETURNING pregunta", [sql]
+        ).fetchone()[0]
     with pytest.raises(VerificationFailed) as error:
         verify(settings)
     assert any(question in problem for problem in error.value.problems)
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        ("DELETE FROM diccionario_datos.columnas WHERE nombre = 'sku'", "negocio.v_catalogo.sku: falta describirla"),
+        ("UPDATE diccionario_datos.columnas SET nombre = 'vieja' WHERE nombre = 'sku'", "vieja: el diccionario la"),
+        ("UPDATE diccionario_datos.columnas SET descripcion = 'otra' WHERE nombre = 'sku'", "filas sin vector"),
+        ("UPDATE diccionario_datos.columnas SET descripcion = 'otra' WHERE nombre = 'sku'", "sku: el comentario"),
+    ],
+)
+def test_a_dictionary_out_of_step_is_detected(settings, server, change, problem):
+    with connect(server) as conn:
+        conn.execute(change)
+    with pytest.raises(VerificationFailed) as error:
+        verify(settings)
+    assert any(problem in found for found in error.value.problems), error.value.problems
 
 
 def test_an_extra_permission_is_detected(settings, server):

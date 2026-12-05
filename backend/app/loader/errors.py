@@ -6,11 +6,7 @@ class IncompleteSettings(Exception):
 
 
 class InvalidSource(Exception):
-    """Falta un archivo de la semilla SQL."""
-
-
-class InvalidDictionary(Exception):
-    """Una definición del diccionario es inválida o no coincide con la base."""
+    """Falta un archivo de las semillas SQL."""
 
 
 class InvalidEmbedding(Exception):

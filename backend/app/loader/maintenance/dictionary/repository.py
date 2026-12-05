@@ -1,74 +1,84 @@
 import psycopg
+from pgvector import Vector
 from psycopg import sql
 
-from ...database.queries import scalar
-from .models import ColumnEntry, ExampleEntry, TableEntry
+from .models import ColumnEntry, Pending, TableEntry, column_text, table_text
+
+TABLES = "diccionario_datos.tablas"
+COLUMNS = "diccionario_datos.columnas"
+EXAMPLES = "diccionario_datos.ejemplos"
+
+_COLUMNS_OF_TABLE = """
+SELECT id, nombre, tipo, descripcion, valores_ejemplo, sinonimos, modo_valores
+FROM diccionario_datos.columnas WHERE tabla_id = %s ORDER BY id
+"""
+# `xmin` cambia con cada actualización de la fila: sirve para no guardar el vector de un texto que ya cambió.
+_PENDING_TABLES = """
+SELECT id, xmin::text, esquema || '.' || nombre, descripcion FROM diccionario_datos.tablas
+WHERE %s OR embedding IS NULL ORDER BY id
+"""
+_PENDING_COLUMNS = """
+SELECT c.id, c.xmin::text, t.esquema || '.' || t.nombre,
+       c.nombre, c.tipo, c.descripcion, c.valores_ejemplo, c.sinonimos, c.modo_valores
+FROM diccionario_datos.columnas c JOIN diccionario_datos.tablas t ON t.id = c.tabla_id
+WHERE %s OR c.embedding IS NULL ORDER BY c.id
+"""
+_PENDING_EXAMPLES = """
+SELECT id, xmin::text, pregunta FROM diccionario_datos.ejemplos WHERE %s OR embedding IS NULL ORDER BY id
+"""
 
 
-def recover_table_embeddings(conn: psycopg.Connection, table: TableEntry, columns: list[ColumnEntry]) -> None:
-    """Reutiliza los embeddings guardados de lo que no cambió, para no volver a llamar al servicio."""
-    row = conn.execute(
-        "SELECT descripcion, embedding FROM diccionario_datos.tablas WHERE esquema = %s AND nombre = %s",
-        [table.schema_name, table.name],
-    ).fetchone()
-    if row and row[0] == table.description:
-        table.embedding = row[1]
-    for column in columns:
-        row = conn.execute(
-            "SELECT c.tipo, c.descripcion, c.valores_ejemplo, c.sinonimos, c.embedding "
-            "FROM diccionario_datos.columnas c JOIN diccionario_datos.tablas t ON t.id = c.tabla_id "
-            "WHERE t.esquema = %s AND t.nombre = %s AND c.nombre = %s",
-            [table.schema_name, table.name, column.name],
-        ).fetchone()
-        if row and tuple(row[:4]) == (column.type, column.description, column.example_values, column.synonyms):
-            column.embedding = row[4]
+def _column(row: tuple) -> ColumnEntry:
+    fields = ("id", "name", "type", "description", "example_values", "synonyms", "values_mode")
+    return ColumnEntry.model_validate(dict(zip(fields, row, strict=True)))
 
 
-def recover_example_embeddings(conn: psycopg.Connection, examples: list[ExampleEntry]) -> None:
-    for example in examples:
-        row = conn.execute(
-            "SELECT embedding FROM diccionario_datos.ejemplos WHERE pregunta = %s", [example.question]
-        ).fetchone()
-        example.embedding = row[0] if row else None
-
-
-def save_table(conn: psycopg.Connection, table: TableEntry, columns: list[ColumnEntry]) -> None:
-    table_id = scalar(
-        conn,
-        sql.SQL(
-            "INSERT INTO diccionario_datos.tablas (esquema, nombre, descripcion, embedding) VALUES (%s, %s, %s, %s) "
-            "ON CONFLICT (esquema, nombre) DO UPDATE SET descripcion = EXCLUDED.descripcion, "
-            "embedding = EXCLUDED.embedding RETURNING id"
-        ),
-        [table.schema_name, table.name, table.description, table.embedding],
-    )
-    # Se borran las columnas que ya no están descritas; las demás se actualizan.
-    conn.execute(
-        "DELETE FROM diccionario_datos.columnas WHERE tabla_id = %s AND nombre <> ALL(%s)",
-        [table_id, [column.name for column in columns]],
-    )
-    for c in columns:
-        conn.execute(
-            "INSERT INTO diccionario_datos.columnas "
-            "(tabla_id, nombre, tipo, descripcion, valores_ejemplo, sinonimos, embedding) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (tabla_id, nombre) DO UPDATE SET "
-            "tipo = EXCLUDED.tipo, descripcion = EXCLUDED.descripcion, valores_ejemplo = EXCLUDED.valores_ejemplo, "
-            "sinonimos = EXCLUDED.sinonimos, embedding = EXCLUDED.embedding",
-            [table_id, c.name, c.type, c.description, c.example_values, c.synonyms, c.embedding],
+def tables(conn: psycopg.Connection) -> list[TableEntry]:
+    found = conn.execute("SELECT id, esquema, nombre, descripcion FROM diccionario_datos.tablas ORDER BY id").fetchall()
+    return [
+        TableEntry(
+            id=table_id,
+            schema_name=schema,
+            name=name,
+            description=description,
+            columns=[_column(row) for row in conn.execute(_COLUMNS_OF_TABLE, [table_id])],
         )
+        for table_id, schema, name, description in found
+    ]
 
 
-def save_examples(conn: psycopg.Connection, examples: list[ExampleEntry]) -> None:
-    conn.execute("DELETE FROM diccionario_datos.ejemplos WHERE pregunta <> ALL(%s)", [[e.question for e in examples]])
-    for e in examples:
-        # Un ejemplo existente conserva su embedding (la pregunta no cambió); solo se actualiza su SQL.
-        updated = conn.execute(
-            "UPDATE diccionario_datos.ejemplos SET sql = %s, tablas_usadas = %s WHERE pregunta = %s",
-            [e.sql, e.tables_used, e.question],
-        ).rowcount
-        if not updated:
-            conn.execute(
-                "INSERT INTO diccionario_datos.ejemplos (pregunta, sql, tablas_usadas, embedding) "
-                "VALUES (%s, %s, %s, %s)",
-                [e.question, e.sql, e.tables_used, e.embedding],
-            )
+def update_derived(conn: psycopg.Connection, column_id: int, type_: str, values: list[str] | None) -> None:
+    """Escribe lo que sale de los datos; si nada cambió no toca la fila (y su vector se conserva)."""
+    conn.execute(
+        "UPDATE diccionario_datos.columnas SET tipo = %s, valores_ejemplo = %s "
+        "WHERE id = %s AND (tipo IS DISTINCT FROM %s OR valores_ejemplo IS DISTINCT FROM %s::text[])",
+        [type_, values, column_id, type_, values],
+    )
+
+
+def pending(conn: psycopg.Connection, force: bool) -> list[Pending]:
+    """Las filas sin vector de las tres tablas; con `force`, todas."""
+    rows = [
+        Pending(table=TABLES, id=i, version=v, text=table_text(name, description))
+        for i, v, name, description in conn.execute(_PENDING_TABLES, [force])
+    ]
+    rows += [
+        Pending(table=COLUMNS, id=i, version=v, text=column_text(table, _column((i, *column))))
+        for i, v, table, *column in conn.execute(_PENDING_COLUMNS, [force])
+    ]
+    rows += [
+        Pending(table=EXAMPLES, id=i, version=v, text=question)
+        for i, v, question in conn.execute(_PENDING_EXAMPLES, [force])
+    ]
+    return rows
+
+
+def save_vectors(conn: psycopg.Connection, rows: list[Pending], vectors: list[list[float]]) -> int:
+    """Guarda cada vector si su fila sigue igual que cuando se leyó; devuelve cuántos quedaron."""
+    saved = 0
+    for row, vector in zip(rows, vectors, strict=True):
+        query = sql.SQL("UPDATE {} SET embedding = %s WHERE id = %s AND xmin::text = %s").format(
+            sql.Identifier(*row.table.split("."))
+        )
+        saved += conn.execute(query, [Vector(vector), row.id, row.version]).rowcount
+    return saved

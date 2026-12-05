@@ -10,7 +10,7 @@ from .support.helpers import connect
 pytestmark = pytest.mark.integration
 
 
-def test_all_runs_the_five_steps_and_ends_well(loader_settings, capsys):
+def test_all_runs_every_step_and_ends_well(loader_settings, capsys):
     steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
     output = capsys.readouterr().out
     assert [line.split(":")[0] for line in output.splitlines()] == [step.value for step in steps.ORDER]
@@ -27,9 +27,9 @@ def test_cli_returns_an_error_naming_the_missing_variable(monkeypatch, capsys):
 
 def test_reembed_reports_how_many_fragments_it_computed(catalog_settings, capsys):
     steps.run_step(steps.Step.REEMBED, catalog_settings, FakeEmbedder())
-    assert "reembed: 80 fragmentos calculados" in capsys.readouterr().out
+    assert "reembed: 80 embeddings calculados" in capsys.readouterr().out
     steps.run_step(steps.Step.REEMBED, catalog_settings, FakeEmbedder(), force=True)
-    assert "reembed: 80 fragmentos calculados" in capsys.readouterr().out
+    assert "reembed: 80 embeddings calculados" in capsys.readouterr().out
 
 
 def test_a_second_all_does_not_seed_and_computes_no_vectors(loader_settings, capsys):
@@ -38,7 +38,7 @@ def test_a_second_all_does_not_seed_and_computes_no_vectors(loader_settings, cap
     steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
     output = capsys.readouterr().out
     assert "semilla: la base ya tiene datos, no se ejecutó" in output
-    assert "reembed: 0 fragmentos calculados" in output
+    assert "reembed: 0 embeddings calculados" in output
     assert "verificar: todo correcto" in output
 
 
@@ -51,3 +51,13 @@ def test_an_edited_price_survives_all(loader_settings, server):
         assert conn.execute("SELECT precio_metro FROM negocio.v_catalogo WHERE sku = 'CHN-PRE-RUBI'").fetchone() == (
             777,
         )
+
+
+def test_an_edited_synonym_survives_all(loader_settings, server):
+    steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
+    with connect(server) as conn:
+        conn.execute("UPDATE diccionario_datos.columnas SET sinonimos = ARRAY['mío'] WHERE nombre = 'sku'")
+    steps.run_step(steps.Step.ALL, loader_settings, FakeEmbedder())
+    with connect(server) as conn:
+        row = conn.execute("SELECT sinonimos, embedding IS NULL FROM diccionario_datos.columnas WHERE nombre = 'sku'")
+        assert row.fetchone() == (["mío"], False)

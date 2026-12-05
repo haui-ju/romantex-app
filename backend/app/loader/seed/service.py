@@ -19,3 +19,14 @@ def seed(settings: LoaderSettings) -> bool:
         if settings.cdn_base_url:
             repository.prefix_image_urls(conn, settings.cdn_base_url)
     return True
+
+
+def seed_dictionary(settings: LoaderSettings) -> bool:
+    """Ejecuta la semilla del diccionario si está vacío; después la base es la fuente de verdad."""
+    settings.require("loader_database_url")
+    script = files.read_dictionary_seed()
+    with connection.connect(settings.loader_database_url) as conn, conn.transaction():
+        if not repository.dictionary_is_empty(conn):
+            return False
+        repository.run_script(conn, script)
+    return True

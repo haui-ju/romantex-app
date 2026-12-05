@@ -9,8 +9,7 @@ RELKIND_TO_OBJECT = {"v": "VIEW", "m": "MATERIALIZED VIEW"}
 
 def apply_comments(conn: psycopg.Connection, table: TableEntry, columns: list[ColumnEntry]) -> None:
     """Escribe con COMMENT ON la descripción de la tabla y de cada columna, para que la base se explique sola."""
-    qualified = f"{table.schema_name}.{table.name}"
-    relkind = scalar(conn, sql.SQL("SELECT relkind FROM pg_class WHERE oid = %s::regclass"), [qualified])
+    relkind = scalar(conn, sql.SQL("SELECT relkind FROM pg_class WHERE oid = %s::regclass"), [table.qualified_name])
     object_type = RELKIND_TO_OBJECT.get(relkind, "TABLE")
     # COMMENT ON no admite parámetros: el texto y los nombres se componen con psycopg.sql para escaparlos.
     conn.execute(

@@ -15,6 +15,11 @@ def is_empty(conn: psycopg.Connection) -> bool:
     return bool(row and row[0])
 
 
+def dictionary_is_empty(conn: psycopg.Connection) -> bool:
+    row = conn.execute("SELECT NOT EXISTS (SELECT 1 FROM diccionario_datos.tablas)").fetchone()
+    return bool(row and row[0])
+
+
 def run_script(conn: psycopg.Connection, script: str) -> None:
     # Sin parámetros psycopg admite varias sentencias en un `execute`; el SQL sale de un archivo del repositorio.
     conn.execute(dynamic_sql(script))

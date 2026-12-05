@@ -15,6 +15,7 @@ rules:
 messages:
   model_error: Falló.
   understanding_status: Pensando…
+  querying_status: Consultando…
   placeholder_replies:
     recomendacion: Recomendación.
     contacto: Contacto.
@@ -41,7 +42,10 @@ def write(
     policy: str | None = VALID_POLICY,
     classifier: str | None = "Clasificas mensajes.",
     actions: str | None = VALID_ACTIONS,
+    sql: str | None = "Escribes SQL.",
 ) -> Path:
+    if sql is not None:
+        (directory / "sql-prompt.md").write_text(sql, encoding="utf-8")
     if actions is not None:
         (directory / "actions.yaml").write_text(actions, encoding="utf-8")
     if prompt is not None:
@@ -167,6 +171,14 @@ def test_a_fixed_reply_for_a_path_that_already_writes_is_rejected(tmp_path):
     policy = VALID_POLICY.replace("    contacto: Contacto.\n", "    contacto: Contacto.\n    consulta: x\n")
     with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*placeholder_replies: no admite respuesta fija: consulta"):
         load_behavior(write(tmp_path, policy=policy))
+
+
+@pytest.mark.parametrize(
+    ("sql", "problem"), [(None, "Falta sql-prompt.md"), ("<!-- nota -->", "sql-prompt.md está vacío")]
+)
+def test_the_sql_prompt_is_required(tmp_path, sql, problem):
+    with pytest.raises(InvalidBehavior, match=problem):
+        load_behavior(write(tmp_path, sql=sql))
 
 
 def test_reads_the_actions(tmp_path):

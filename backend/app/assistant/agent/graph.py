@@ -10,6 +10,7 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from ..behavior.models import Behavior
 from ..behavior.prompt import build_system_prompt
 from ..classifier.models import Intent
+from ..text_to_sql.service import CatalogService
 from ..tools.registry import build_tools
 from .data_query import DataQueryNode
 from .progress import Progress
@@ -45,7 +46,9 @@ class _FixedReply:
         return {"messages": [AIMessage(self._text)]}
 
 
-def build_graph(classifier: IntentClassifier, model: BaseChatModel, behavior: Behavior) -> CompiledStateGraph:
+def build_graph(
+    classifier: IntentClassifier, model: BaseChatModel, behavior: Behavior, catalog: CatalogService | None = None
+) -> CompiledStateGraph:
     """START → classify → un camino según la intención → END, sin memoria: cada ejecución parte vacía.
 
     El camino de consulta redacta con `model` y puede dar vueltas por las tools; los demás responden un texto fijo.
@@ -65,7 +68,7 @@ def build_graph(classifier: IntentClassifier, model: BaseChatModel, behavior: Be
 
     # Ciclo modelo ⇄ tools: termina cuando el modelo responde sin pedir ninguna.
     data_query = REPLY_NODES[Intent.DATA_QUERY]
-    tools = build_tools(behavior)
+    tools = build_tools(behavior, catalog)
     builder.add_node(data_query, DataQueryNode(model.bind_tools(tools), build_system_prompt(behavior)))
     builder.add_node(TOOLS_NODE, ToolNode(tools))
     builder.add_conditional_edges(data_query, tools_condition)

@@ -29,6 +29,11 @@ class ServerSettings(BaseSettings):
     answer_model: str = Field(default="", alias="ANSWER_MODEL")
     # Modelo pequeño y rápido que clasifica la intención; sin él no hay clasificador (el servidor arranca igual).
     router_model: str = Field(default="", alias="ROUTER_MODEL")
+    # Consulta del catálogo (texto a SQL); sin estas variables el agente funciona, pero no consulta.
+    sql_model: str = Field(default="", alias="SQL_MODEL")
+    embedding_model: str = Field(default="", alias="EMBEDDING_MODEL")
+    # Usuario app: lee el diccionario de datos.
+    app_database_url: SecretStr = Field(default=SecretStr(""), alias="DATABASE_URL_APP")
     # Modelo falso solo para pruebas automáticas y ensayos de carga: nunca encendido en el uso normal.
     fake_llm: bool = Field(default=False, alias="FAKE_LLM")
 
