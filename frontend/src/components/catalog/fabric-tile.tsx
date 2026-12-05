@@ -10,7 +10,8 @@ type Props = Match & { large: boolean; onOpen: (sku: string) => void };
 
 export function FabricTile({ fabric, variant, large, onOpen }: Readonly<Props>) {
   const [sku, setSku] = useState(variant.sku);
-  const shown = fabric.variantes.find((item) => item.sku === sku)!;
+  // El color elegido puede dejar de venderse tras una actualización.
+  const shown = fabric.variantes.find((item) => item.sku === sku) ?? variant;
   const imageUrl = useImageUrl();
   const { ref, revealed } = useReveal();
 

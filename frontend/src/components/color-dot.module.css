@@ -1,0 +1,36 @@
+.dot {
+  display: block;
+  position: relative;
+  width: var(--dot, 26px);
+  height: var(--dot, 26px);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #ffffff38;
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s;
+}
+
+button:hover > .dot {
+  transform: scale(1.12);
+}
+
+/* El elegido crece, proyecta su propio color y lleva un visto. */
+button[aria-pressed="true"] > .dot {
+  transform: scale(1.2);
+  box-shadow:
+    inset 0 0 0 1px #ffffff38,
+    0 5px 16px color-mix(in srgb, var(--tone) 70%, transparent);
+}
+
+button[aria-pressed="true"] > .dot::after {
+  content: "";
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 26%;
+  height: 48%;
+  /* Visto negro sobre tonos claros y blanco sobre oscuros, según la luminosidad del color. */
+  border: solid oklch(from var(--tone) clamp(0, (0.68 - l) * 1000, 1) 0 0);
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}

@@ -15,8 +15,10 @@ type Props = { fabrics: Fabric[]; onAsk: (question: string) => void; onOpen: (sk
 
 export function Hero({ fabrics, onAsk, onOpen }: Readonly<Props>) {
   const featured = featuredFabrics(fabrics);
-  const [chosen, setChosen] = useState(() => ({ fabric: featured[0]!, sku: coverVariant(featured[0]!, 0).sku }));
-  const variant = chosen.fabric.variantes.find((item) => item.sku === chosen.sku)!;
+  const [chosen, setChosen] = useState({ code: "", sku: "" });
+  // Se guardan códigos y no objetos: si una actualización retira lo elegido, se muestra otro disponible.
+  const fabric = fabrics.find((item) => item.codigo === chosen.code) ?? featured[0]!;
+  const variant = fabric.variantes.find((item) => item.sku === chosen.sku) ?? coverVariant(fabric, 0);
   const colors = fabrics.reduce((total, fabric) => total + fabric.variantes.length, 0);
   useAmbient(variant.hex);
 
@@ -39,9 +41,9 @@ export function Hero({ fabrics, onAsk, onOpen }: Readonly<Props>) {
       <div className={styles.showcase}>
         <FabricSample
           featured={featured}
-          fabric={chosen.fabric}
+          fabric={fabric}
           variant={variant}
-          onSelect={(fabric, sku) => setChosen({ fabric, sku })}
+          onSelect={({ codigo }, sku) => setChosen({ code: codigo, sku })}
           onOpen={onOpen}
         />
       </div>

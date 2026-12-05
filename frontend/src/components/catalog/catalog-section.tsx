@@ -1,6 +1,7 @@
+import { X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 
-import { colorFamilies, filterFabrics, type Fabric, type Filters } from "@/catalog";
+import { colorFamilies, filterFabrics, isFiltering, NO_FILTERS, type Fabric, type Filters } from "@/catalog";
 
 import styles from "./catalog-section.module.css";
 import { FabricTile } from "./fabric-tile";
@@ -23,9 +24,17 @@ export function CatalogSection({ fabrics, filters, onFilters, onOpen }: Readonly
     <section id="catalogo" className={styles.section}>
       <div className={styles.head}>
         <h2>Catálogo</h2>
-        <p aria-live="polite">
-          {matches.length > 0 ? `${matches.length} telas` : "Ninguna tela coincide: prueba otro color o uso"}
-        </p>
+        <div>
+          <p aria-live="polite">
+            {matches.length > 0 ? `${matches.length} telas` : "Ninguna tela coincide: prueba otro color o uso"}
+          </p>
+          {isFiltering(filters) && (
+            <button type="button" onClick={() => onFilters(NO_FILTERS)}>
+              <X size={16} strokeWidth={1.6} aria-hidden="true" />
+              Borrar filtros
+            </button>
+          )}
+        </div>
       </div>
       <FilterBar
         families={colorFamilies(fabrics)}

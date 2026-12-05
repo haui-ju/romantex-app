@@ -2,29 +2,34 @@
 
 import { useState } from "react";
 
-import { useProducts, type Filters } from "@/catalog";
+import { NO_FILTERS, useProducts } from "@/catalog";
 import { Advisor } from "@/components/advisor/advisor";
+import { CatalogStatus } from "@/components/catalog-status";
 import { CatalogSection } from "@/components/catalog/catalog-section";
 import { FabricDetail } from "@/components/detail/fabric-detail";
 import { SiteHeader } from "@/components/header/site-header";
 import { Hero } from "@/components/hero/hero";
-
-const NO_FILTERS: Filters = { text: "", family: null, use: null };
+import { HomeSkeleton } from "@/components/skeleton/home-skeleton";
 
 export function HomeView() {
-  const { data: fabrics, isError } = useProducts();
+  const { data: fabrics, error, refetch } = useProducts();
   const [filters, setFilters] = useState(NO_FILTERS);
   const [openSku, setOpenSku] = useState<string | null>(null);
   const [advisor, setAdvisor] = useState<{ open: boolean; question: string | null }>({ open: false, question: null });
 
-  if (isError) {
+  // Con datos en pantalla, una actualización fallida no los quita.
+  if (!fabrics?.length) {
+    if (!fabrics && !error) return <HomeSkeleton />;
     return (
-      <p role="alert" className="text-destructive p-8 text-center">
-        El catálogo no está disponible por ahora.
-      </p>
+      <div className="h-dvh">
+        {error ? (
+          <CatalogStatus message={error.message} failed onRetry={() => void refetch()} />
+        ) : (
+          <CatalogStatus message="Todavía no hay telas a la venta." />
+        )}
+      </div>
     );
   }
-  if (!fabrics) return <p className="text-muted-foreground p-8 text-center">Cargando…</p>;
 
   function ask(question: string) {
     setOpenSku(null);

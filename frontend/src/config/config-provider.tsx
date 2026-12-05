@@ -23,7 +23,7 @@ export function ConfigProvider({ children }: Readonly<{ children: React.ReactNod
       </p>
     );
   }
-  if (!data) return <p className="text-muted-foreground p-8 text-center">Cargando…</p>;
+  if (!data) return null;
 
   return <ConfigContext value={data}>{children}</ConfigContext>;
 }

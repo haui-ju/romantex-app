@@ -20,13 +20,6 @@
   cursor: pointer;
 }
 
-.message {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  color: var(--c-texto-secundario);
-}
-
 .body {
   display: grid;
   grid-template-columns: 1.15fr 1fr;

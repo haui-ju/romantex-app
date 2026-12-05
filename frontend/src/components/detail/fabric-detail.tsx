@@ -3,8 +3,10 @@
 import { X } from "lucide-react";
 import { useRef } from "react";
 
-import { useProduct } from "@/catalog";
-import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import { CatalogError, useProduct } from "@/catalog";
+import { CatalogStatus } from "@/components/catalog-status";
+import { SheetSkeleton } from "@/components/skeleton/sheet-skeleton";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 import styles from "./fabric-detail.module.css";
 import { FabricSheet } from "./fabric-sheet";
@@ -52,8 +54,18 @@ export function FabricDetail({ sku, onSku, onClose, onAsk }: Readonly<Props>) {
 }
 
 function DetailBody({ sku, onSku, onAsk }: Readonly<{ sku: string } & Pick<Props, "onSku" | "onAsk">>) {
-  const { data, isError } = useProduct(sku);
+  const { data, error, refetch } = useProduct(sku);
 
   if (data) return <FabricSheet product={data} onSku={onSku} onAsk={onAsk} />;
-  return <p className={styles.message}>{isError ? "No se pudo abrir esta tela." : "Cargando…"}</p>;
+  const gone = error instanceof CatalogError && error.status === 404;
+  return (
+    <>
+      <DialogTitle className="sr-only">Ficha de tela</DialogTitle>
+      {error ? (
+        <CatalogStatus message={error.message} failed onRetry={gone ? undefined : () => void refetch()} />
+      ) : (
+        <SheetSkeleton />
+      )}
+    </>
+  );
 }

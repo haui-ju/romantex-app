@@ -8,26 +8,6 @@
   place-items: center;
 }
 
-.list button::after {
-  content: "";
-  width: var(--dot);
-  height: var(--dot);
-  border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px #fff6;
-  transition: transform 0.2s;
-}
-
-.list button:hover::after {
-  transform: scale(1.18);
-}
-
-.list button[aria-pressed="true"]::after {
-  box-shadow:
-    0 0 0 2px var(--c-fondo),
-    0 0 0 3.5px var(--c-texto);
-}
-
 .large button {
   --dot: 24px;
   width: 40px;

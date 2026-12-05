@@ -1,0 +1,86 @@
+.bone {
+  border-radius: var(--edge);
+  background: color-mix(in srgb, var(--c-texto) 7%, transparent);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.search {
+  width: min(330px, 34vw);
+  height: 46px;
+  margin-left: auto;
+}
+
+.headline {
+  width: min(460px, 90%);
+  height: clamp(50px, 6.8vw, 122px);
+  margin-bottom: 10px;
+}
+
+.short {
+  width: min(400px, 78%);
+}
+
+.lead {
+  max-width: 480px;
+  height: 81px;
+  margin: 26px 0 30px;
+}
+
+.composer {
+  max-width: 560px;
+  height: 160px;
+  margin-bottom: 70px;
+  border-radius: 10px;
+}
+
+.thumb {
+  width: 58px;
+  height: 72px;
+}
+
+.cloth {
+  aspect-ratio: 4 / 5;
+}
+
+.palette {
+  height: 40px;
+  margin-top: 22px;
+}
+
+.title {
+  width: 80%;
+  height: 140px;
+  margin-bottom: 14px;
+}
+
+.line {
+  height: 24px;
+}
+
+.price {
+  width: 45%;
+  height: 56px;
+  margin-top: 24px;
+}
+
+.specs {
+  height: 220px;
+  margin-top: 22px;
+}
+
+@media (max-width: 900px) {
+  .search {
+    flex: 1;
+  }
+
+  .thumb {
+    width: 46px;
+    height: 58px;
+  }
+}

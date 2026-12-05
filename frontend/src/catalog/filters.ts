@@ -5,6 +5,10 @@ export type Filters = { text: string; family: string | null; use: string | null 
 
 export type Match = { fabric: Fabric; variant: Variant };
 
+export const NO_FILTERS: Filters = { text: "", family: null, use: null };
+
+export const isFiltering = ({ text, family, use }: Filters) => Boolean(text.trim() || family || use);
+
 const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 function searchable(fabric: Fabric): string {

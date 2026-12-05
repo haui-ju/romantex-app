@@ -16,8 +16,32 @@
   letter-spacing: var(--interletrado-titulos);
 }
 
-.head p {
+.head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: right;
   color: var(--c-texto-secundario);
+}
+
+.head button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #ffffff38;
+  border-radius: var(--edge);
+  font-size: 13px;
+  color: var(--c-texto);
+  transition: 0.25s;
+}
+
+.head button:hover {
+  border-color: var(--c-texto);
+  background: var(--c-texto);
+  color: var(--c-fondo);
 }
 
 .wall {

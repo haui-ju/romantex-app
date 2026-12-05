@@ -1,3 +1,4 @@
+import { ColorDot } from "./color-dot";
 import styles from "./color-swatches.module.css";
 
 type Swatch = { sku: string; color: string; hex: string };
@@ -20,9 +21,10 @@ export function ColorSwatches({ colors, selected, onSelect, size = "large", clas
           title={color}
           aria-label={`Color ${color}`}
           aria-pressed={sku === selected}
-          style={{ "--swatch": hex } as React.CSSProperties}
           onClick={() => onSelect(sku)}
-        />
+        >
+          <ColorDot background={hex} />
+        </button>
       ))}
     </div>
   );

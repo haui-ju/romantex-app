@@ -1,0 +1,31 @@
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100%;
+  padding: 32px;
+  text-align: center;
+  color: var(--c-texto-secundario);
+}
+
+.brand {
+  font: 400 34px var(--fuente-titulos);
+  letter-spacing: 0.12em;
+  color: var(--c-texto);
+}
+
+.status button {
+  padding: 13px 26px;
+  border-radius: var(--edge);
+  background: var(--c-texto);
+  color: var(--c-fondo);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.25s;
+}
+
+.status button:hover {
+  background: var(--c-acento);
+}
