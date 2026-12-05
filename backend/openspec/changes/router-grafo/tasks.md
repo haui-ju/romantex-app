@@ -20,7 +20,7 @@
 ## 5. Verificación
 
 - [x] 5.1 Ejecutar `ruff check`, `ruff format --check`, `pyright` y `pytest` (suite completa con `REQUIRE_DATABASE=1`, sin `OPENAI_API_KEY`) y confirmar con el resumen real que nada se omite
-- [ ] 5.2 Levantar el servidor con OpenAI real, enviar con `curl -N` una frase por intención y comprobar el aviso, la respuesta de cada camino y la traza en LangSmith; abrir el grafo en LangGraph Studio
+- [x] 5.2 Levantar el servidor con OpenAI real, enviar con `curl -N` una frase por intención y comprobar el aviso, la respuesta de cada camino y la traza en LangSmith; abrir el grafo en LangGraph Studio
 - [x] 5.3 Actualizar la fila B13 de `pasos-app.md` y verificar que el estado coincide con `openspec list`
 
 ## Workflow follow-up
