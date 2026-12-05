@@ -24,7 +24,7 @@ app/
 │   ├── llm.py              # crea los modelos y el modelo falso
 │   ├── progress.py         # aviso de avance
 │   ├── agent/              # el mapa: graph (solo conecta), state, factory, studio
-│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), fixed_reply, moderate, learn, cycle
+│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), budget, fixed_reply, moderate, learn, cycle
 │   ├── classifier/         # decide la intención (service, models, línea de comandos, evaluation/)
 │   ├── catalog/            # texto a SQL (dictionary, generator, service), línea de comandos y evaluation/
 │   ├── tools/              # lo que el modelo puede pedir: una tool por archivo, registry.py las conecta
@@ -90,7 +90,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | --- | --- |
 | `agent` | `build_agent`, `build_graph`, `REPLY_NODES`, `TOOLS_NODE` |
 | `classifier` | `Classifier`, `build_classifier` |
-| `tools` | `build_query_tools`, `build_recommendation_tools`, `SHOW_PRODUCT_CARDS`, `SHOW_COMPARISON_TABLE`, `SHOW_ACTIONS`, `ActionButton` |
+| `tools` | `build_query_tools`, `build_recommendation_tools`, `SHOW_PRODUCT_CARDS`, `SHOW_COMPARISON_TABLE`, `SHOW_ACTIONS`, `INTERFACE_TOOLS`, `ActionButton` |
 | `catalog` | `build_catalog`, `CatalogService`, `CatalogUnavailable` |
 | `sql` | `validate`, `execute`, `ValidatedSql`, `QueryResult` y sus errores |
 | `search` | `build_search`, `SearchService`, `SearchFilters`, `FabricMatch` |
@@ -124,6 +124,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | Una tool por archivo, `tools/base.py`, `catalog/` fuera de `tools/` y `agent/nodes/cycle.py` | `ordenar-tools-nodos` |
 | `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
 | `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
+| `agent/nodes/budget.py` (cupo de tools), `api/chat/trace.py` (traza por paso) y el guardado de respuestas fallidas | `limite-rondas-tools` |
 | `Dockerfile`, `.dockerignore` y `tests/test_container_files.py` (la imagen: dos etapas, sin root, `HEALTHCHECK`) | B27 |
 | `assistant/cache/`, `CachePolicy` en `policy.yaml`, `OPENAI_MAX_RETRIES` y `OPENAI_TIMEOUT_SECONDS`, `build_contact_fallback` y el botón de WhatsApp al fallar | B26 |
 | `assistant/telemetry/`, `api/executions/`, `common/request_context.py`, los logs JSON de `common/logging.py`, `LOG_FORMAT` y `pricing` de `policy.yaml` | B25 |

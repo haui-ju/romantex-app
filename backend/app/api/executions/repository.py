@@ -10,8 +10,9 @@ CONNECT_TIMEOUT_SECONDS = 5
 _INSERT = """
 INSERT INTO chat.ejecuciones (
     mensaje_id, intencion, sql_generado, sql_ok, reintentos, telas_mostradas, derivo_whatsapp, desde_cache,
-    ms_primer_evento, ms_total, modelo_respuesta, tokens_entrada, tokens_salida, costo_usd
-) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    ms_primer_evento, ms_total, modelo_respuesta, tokens_entrada, tokens_salida, costo_usd,
+    error
+) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
 """
 
 
@@ -37,6 +38,7 @@ async def insert_execution(database_url: str, message_id: int, execution: Execut
                     execution.tokens_entrada,
                     execution.tokens_salida,
                     execution.costo_usd,
+                    execution.error,
                 ),
             )
     except psycopg.Error as error:

@@ -7,9 +7,12 @@ from ..search import SearchService
 from .meters_to_yards import tool_meters_to_yards
 from .query_catalog import tool_query_catalog
 from .search_fabrics import tool_search_fabrics
-from .show_actions import tool_show_actions
-from .show_comparison_table import tool_show_comparison_table
-from .show_product_cards import tool_show_product_cards
+from .show_actions import SHOW_ACTIONS, tool_show_actions
+from .show_comparison_table import SHOW_COMPARISON_TABLE, tool_show_comparison_table
+from .show_product_cards import SHOW_PRODUCT_CARDS, tool_show_product_cards
+
+# Las que no averiguan nada: solo muestran algo al cliente.
+INTERFACE_TOOLS = frozenset({SHOW_ACTIONS, SHOW_PRODUCT_CARDS, SHOW_COMPARISON_TABLE})
 
 
 def _interface_tools(products: ProductService | None) -> list[BaseTool]:

@@ -16,7 +16,7 @@ from ...assistant.contact import ContactLink
 from ...assistant.products import Comparison, ProductCard
 from ...assistant.progress import Progress
 from ...assistant.telemetry import RunRecorder, UsageCallback, current_recorder
-from ...assistant.tools import SHOW_ACTIONS, SHOW_COMPARISON_TABLE, SHOW_PRODUCT_CARDS, ActionButton
+from ...assistant.tools import INTERFACE_TOOLS, ActionButton
 from ..contract.events import (
     DONE,
     ErrorEvent,
@@ -46,7 +46,8 @@ from ..contract.parts import (
     StatusPart,
     TextPart,
 )
-from ..executions import Execution, SaveExecution, build_execution, emit_metrics, intent_of
+from ..executions import Execution, SaveExecution, build_execution, emit_metrics
+from .trace import Trace
 
 logger = logging.getLogger("app.chat")
 
@@ -55,7 +56,6 @@ MAX_BUTTONS = 3
 THREAD_CONFIG: RunnableConfig = {"configurable": {"thread_id": "1"}}
 # Lo que una tool deja para el cliente además del texto: botones, tarjetas o una tabla.
 Artifact = list[ActionButton] | list[ProductCard] | Comparison
-INTERFACE_TOOLS = {SHOW_ACTIONS, SHOW_PRODUCT_CARDS, SHOW_COMPARISON_TABLE}
 # Los nodos cuyo texto ve el cliente: los caminos de respuesta y el rechazo por moderación.
 STREAMED_NODES = {*REPLY_NODES.values(), MODERATED_NODE}
 # La dimensión de las métricas cuando la respuesta falló antes de que hablara algún camino.
@@ -137,15 +137,20 @@ class ChatService:
         self._model_error_message = model_error_message
 
     async def _run(
-        self, message: str, recorder: RunRecorder
+        self, message: str, recorder: RunRecorder, trace: Trace
     ) -> AsyncIterator[Progress | ContactLink | Spoken | Artifact]:
         """Avisos de avance, trozos de la respuesta y botones pedidos, en el orden en que salen del grafo."""
         # El callback va en el config: LangGraph lo propaga a todas las llamadas a modelos de la petición.
         config: RunnableConfig = {**THREAD_CONFIG, "callbacks": [UsageCallback(recorder)]}
-        stream = self._agent.astream({"messages": [HumanMessage(message)]}, config, stream_mode=["custom", "messages"])
+        stream = self._agent.astream(
+            {"messages": [HumanMessage(message)]}, config, stream_mode=["custom", "messages", "updates"]
+        )
         # LangGraph tipa cada elemento como unión de modos: con una lista de modos es la tupla (modo, contenido).
         async for item in stream:
             mode, payload = cast(tuple[str, Any], item)
+            if mode == "updates":
+                trace.record(payload)
+                continue
             if mode == "custom":
                 yield payload
                 continue
@@ -184,6 +189,7 @@ class ChatService:
     async def stream_events(self, message: str) -> AsyncIterator[str]:
         started = time.perf_counter()
         recorder = RunRecorder()
+        trace = Trace(started)
         current_recorder.set(recorder)  # la tool de consulta anota ahí su SQL
         await self._save("user", [TextPart(text=message)])
         yield to_sse(StartEvent(message_id=f"msg_{uuid4().hex}"))
@@ -198,7 +204,7 @@ class ChatService:
         reply_node: str | None = None
         first_text_ms: int | None = None
         try:
-            async for item in self._run(message, recorder):
+            async for item in self._run(message, recorder, trace):
                 if isinstance(item, Progress):
                     yield to_sse(StatusPart(data=StatusData(etiqueta=item.label)))
                     continue
@@ -220,24 +226,19 @@ class ChatService:
                 reply_node = reply_node or item.node
                 written.append(item.text)
                 yield to_sse(TextDeltaEvent(id=text_id, delta=item.text))
-        except Exception:
+        except Exception as error:
             # El estado HTTP ya es 200: el fallo se avisa dentro del flujo y el detalle queda en el log.
-            logger.exception("falló el agente al generar la respuesta")
+            logger.exception("falló el agente después del paso %s (%s)", trace.last_step, type(error).__name__)
             if text_open:
                 yield to_sse(TextEndEvent(id=text_id))
             yield to_sse(ErrorEvent(error_text=self._model_error_message))
             if self._contact_fallback is not None:
-                # No se guarda en el historial: igual que el error, es solo de este flujo en vivo.
+                # No se guarda en el historial: es solo de este flujo en vivo.
                 link = self._contact_fallback(message)
                 yield to_sse(ContactPart(data=ContactData(etiqueta=link.label, url=link.url, motivo=link.reason)))
             reason: Literal["stop", "error"] = "error"
-            # Sin mensaje del asistente no hay fila a la que enlazar: el fallo se mide solo en las métricas.
-            self._emit(
-                UNCLASSIFIED if reply_node is None else intent_of(reply_node, False).value,
-                recorder,
-                total_ms=_elapsed_ms(started),
-                first_text_ms=first_text_ms,
-                error=True,
+            await self._record_failure(
+                error, trace, recorder, written, reply_node, first_text_ms, total_ms=_elapsed_ms(started)
             )
         else:
             if text_open:
@@ -280,6 +281,43 @@ class ChatService:
         yield to_sse(FinishEvent(finish_reason=reason))
         yield DONE
         current_recorder.set(None)
+
+    async def _record_failure(
+        self,
+        error: Exception,
+        trace: Trace,
+        recorder: RunRecorder,
+        written: list[str],
+        reply_node: str | None,
+        first_text_ms: int | None,
+        *,
+        total_ms: int,
+    ) -> None:
+        """Guarda lo que el cliente vio y la fila con el tipo del error; sin intención solo hay historial y métricas."""
+        texts = ["".join(written), self._model_error_message]
+        message_id = await self._save("assistant", [TextPart(text=text) for text in texts if text])
+        execution = None
+        if trace.intent is not None:
+            execution = build_execution(
+                intent=trace.intent,
+                reply_node=reply_node,
+                recorder=recorder,
+                card_ids=[],
+                contacted=False,
+                first_text_ms=first_text_ms,
+                total_ms=total_ms,
+                pricing=self._pricing,
+                error=type(error).__name__,
+            )
+            await self._save_execution(message_id, execution)
+        self._emit(
+            UNCLASSIFIED if trace.intent is None else trace.intent.value,
+            recorder,
+            total_ms=total_ms,
+            first_text_ms=first_text_ms,
+            error=True,
+            cost=execution.costo_usd if execution else None,
+        )
 
     def _emit(
         self,

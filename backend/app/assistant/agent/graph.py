@@ -12,6 +12,7 @@ from ..products import ProductService
 from ..search import SearchService
 from ..tools import build_query_tools, build_recommendation_tools
 from .nodes import (
+    MAX_ROUNDS,
     ClassifyNode,
     ContactNode,
     FixedReplyNode,
@@ -41,10 +42,10 @@ TOOLS_NODE = "tools"
 RECOMMENDATION_TOOLS_NODE = "recommendation_tools"
 # Los nodos de tools: de ahí sale lo que las tools arman para el cliente.
 TOOL_NODES = frozenset({TOOLS_NODE, RECOMMENDATION_TOOLS_NODE})
-MAX_TOOL_ROUNDS = 3
 # La ejecución más larga permitida son 2 pasos (clasificar y redactar) más 2 por ronda (tool y volver a redactar),
 # más uno por cada paso opcional (moderar y aprender); LangGraph exige que el límite supere en uno a los pasos.
-BASE_RECURSION_LIMIT = 3 + 2 * MAX_TOOL_ROUNDS
+# El tope real lo pone el cupo de tools (nodes/budget.py): este es la red de seguridad.
+BASE_RECURSION_LIMIT = 3 + 2 * MAX_ROUNDS
 
 
 def build_graph(

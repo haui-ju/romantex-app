@@ -19,4 +19,4 @@
 ## 4. Cierre
 
 - [x] 4.1 Actualizar `backend/README.md`, `infra/local/README.md`, `PATRON.md`, `solucion.md` y `pasos-app.md`; correr ruff, pyright y la suite completa. Verificación: `uv run pytest -q`, `ruff check` y `pyright app` sin errores nuevos.
-- [ ] 4.2 Probar a mano: `./dev.sh up` y un chat real a `localhost:8000/chat` con la imagen (no con `uv run`) deja la fila en `chat.ejecuciones` y el historial en `GET /conversations/1/messages`.
+- [x] 4.2 Probar a mano: `./dev.sh up` y un chat real a `localhost:8000/chat` con la imagen (no con `uv run`) deja la fila en `chat.ejecuciones` y el historial en `GET /conversations/1/messages`.

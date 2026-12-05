@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage
 
 from app.api.chat.service import ChatService
 from app.api.executions import Execution
-from app.assistant.agent.graph import MAX_TOOL_ROUNDS, build_graph
+from app.assistant.agent.graph import build_graph
 from app.assistant.behavior import ModelPrice
 from app.assistant.classifier.service import Classifier
 from app.assistant.contact import ContactLink
@@ -22,7 +22,7 @@ from ...assistant.classifier.fakes import StructuredFakeModel
 from ...support.behavior import behavior, messages
 from ...support.products import service as products_service
 from ...support.products import variant
-from ...support.tool_model import asks, model, says
+from ...support.tool_model import asks, broken, model, says
 
 pytestmark = pytest.mark.anyio
 
@@ -157,15 +157,34 @@ async def test_a_failing_executions_store_never_breaks_the_chat_nor_logs_secrets
     assert "ConnectionError" in caplog.text and "clave-secreta" not in caplog.text
 
 
-async def test_a_failed_response_saves_no_row_but_counts_the_error_in_the_metrics(caplog):
-    executions = Executions()
-    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
-    graph = build_graph(classifier("consulta"), endless, behavior(), products=PRODUCTS)
-    with caplog.at_level(logging.INFO, logger="app.metrics"):
-        await run(graph, executions)
-    assert executions.rows == []
+async def test_a_failed_response_saves_a_row_with_the_type_of_the_error(caplog):
+    executions, store = Executions(), Store()
+    with caplog.at_level(logging.INFO, logger="app"):
+        await run(failing_graph(), executions, store)
+    ((message_id, row),) = executions.rows
+    assert (message_id, row.intencion, row.error) == (2, Intent.DATA_QUERY, "ConnectionError")
+    assert row.telas_mostradas == [] and row.ms_total >= 0
     (emf,) = emf_records(caplog)
-    assert emf["Errors"] == 1 and emf["Intent"] == "sin_clasificar" and "CostUsd" not in emf
+    assert emf["Errors"] == 1 and emf["Intent"] == "consulta"
+    assert "después del paso tools (ConnectionError)" in caplog.text
+
+
+async def test_a_failure_before_classifying_saves_the_history_but_no_row():
+    executions, store = Executions(), Store()
+    await run(build_graph(classifier("detalle-interno"), model(says("x")), behavior()), executions, store)
+    assert executions.rows == [] and [role for _, role in store.saved] == ["user", "assistant"]
+
+
+async def test_every_step_is_logged_without_the_text_of_the_client_or_the_tools(caplog):
+    graph = build_graph(classifier("consulta"), model(asks("meters_to_yards", meters=10), says("Listo")), behavior())
+    with caplog.at_level(logging.INFO, logger="app"):
+        await run(graph, Executions())
+    steps = [r.getMessage().split(" (+")[0] for r in caplog.records if r.name == "app.trace"]
+    assert steps == ["paso classify", "paso data_query", "paso tools", "paso data_query"]
+    text = "\n".join(r.getMessage() for r in caplog.records if r.name in ("app.trace", "app.agent"))
+    assert "pide meters_to_yards" in text and "meters_to_yards success" in text and "redacta 5 caracteres" in text
+    assert "rondas de datos 1/3, totales 1/6" in text
+    assert "hola" not in text and "10.94" not in text
 
 
 async def test_without_an_executions_store_the_chat_works_and_still_writes_the_metrics(caplog):
@@ -191,7 +210,7 @@ async def test_repeating_a_question_marks_the_second_row_as_from_the_cache():
 
 
 def failing_graph():
-    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    endless = broken(asks("show_product_cards", skus=["A"]))
     return build_graph(classifier("consulta"), endless, behavior(), products=PRODUCTS)
 
 
@@ -209,8 +228,8 @@ async def test_a_failed_response_offers_the_whatsapp_button_built_from_the_clien
     types = [event["type"] for event in events]
     assert types[-4:] == ["error", "data-contact", "finish-step", "finish"] and events[-1]["finishReason"] == "error"
     assert events[-3]["data"]["url"] == "https://wa.me/519?text=hola"
-    # Como el error, el botón es solo de este flujo: ni historial del asistente ni fila de ejecución.
-    assert [role for _, role in store.saved] == ["user"] and executions.rows == []
+    # La respuesta fallida se guarda; el botón de emergencia es solo de este flujo.
+    assert [role for _, role in store.saved] == ["user", "assistant"] and not executions.rows[0][1].derivo_whatsapp
 
 
 async def test_without_a_fallback_a_failed_response_ends_with_only_the_error():

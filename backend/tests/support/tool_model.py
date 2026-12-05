@@ -12,9 +12,12 @@ class ToolCallingModel(FakeMessagesListChatModel):
     # Un elemento por cada bind_tools, en el orden en que el grafo enlaza sus caminos (consulta, recomendación).
     offered: list[list[str]] = []
     seen: list[list[BaseMessage]] = []
+    # El `tool_choice` de cada bind_tools.
+    choices: list[str | None] = []
 
     def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> Runnable:
         self.offered.append([tool.name for tool in tools])
+        self.choices.append(kwargs.get("tool_choice"))
         return self
 
     def _generate(self, messages: list[BaseMessage], *args: Any, **kwargs: Any) -> Any:
@@ -32,4 +35,17 @@ def says(text: str) -> AIMessage:
 
 
 def model(*responses: AIMessage) -> ToolCallingModel:
-    return ToolCallingModel(responses=list(responses), offered=[], seen=[])
+    return ToolCallingModel(responses=list(responses), offered=[], seen=[], choices=[])
+
+
+class BrokenModel(ToolCallingModel):
+    """Pide las `responses` en orden y, cuando se acaban, falla como un proveedor caído."""
+
+    def _generate(self, messages: list[BaseMessage], *args: Any, **kwargs: Any) -> Any:
+        if len(self.seen) == len(self.responses):
+            raise ConnectionError("detalle del proveedor")
+        return super()._generate(messages, *args, **kwargs)
+
+
+def broken(*responses: AIMessage) -> BrokenModel:
+    return BrokenModel(responses=list(responses), offered=[], seen=[], choices=[])

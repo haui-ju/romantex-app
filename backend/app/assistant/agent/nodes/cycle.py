@@ -20,7 +20,7 @@ def node_tool_cycle(
 
     El ciclo termina cuando el modelo responde sin pedir ninguna tool, y sigue en `next_node`.
     """
-    builder.add_node(name, ModelNode(model.bind_tools(tools), prompt, history_messages))
+    builder.add_node(name, ModelNode(name, model, tools, prompt, history_messages))
     builder.add_node(tools_name, ToolNode(tools))
     # tools_condition devuelve "tools" o END; "tools" se traduce al nodo de este camino.
     builder.add_conditional_edges(name, tools_condition, {"tools": tools_name, END: next_node})

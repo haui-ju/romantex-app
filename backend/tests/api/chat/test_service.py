@@ -8,7 +8,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 
 from app.api.chat.service import ChatService
 from app.api.contract.events import DONE
-from app.assistant.agent.graph import MAX_TOOL_ROUNDS, REPLY_NODES, build_graph
+from app.assistant.agent.graph import REPLY_NODES, build_graph
 from app.assistant.behavior.actions import ActionDefinition, ActionParam
 from app.assistant.classifier.service import Classifier
 from app.assistant.contact import ContactLink
@@ -20,7 +20,7 @@ from ...assistant.classifier.fakes import StructuredFakeModel
 from ...support.behavior import behavior, messages
 from ...support.products import service as products_service
 from ...support.products import variant
-from ...support.tool_model import asks, model, says
+from ...support.tool_model import asks, broken, model, says
 
 pytestmark = pytest.mark.anyio
 
@@ -119,8 +119,8 @@ async def test_only_what_the_model_writes_reaches_the_client_not_the_tool_traffi
     assert "meters_to_yards" not in json.dumps(decoded)
 
 
-async def test_too_many_tool_rounds_report_the_policy_error():
-    endless = model(*[asks("meters_to_yards", meters=1) for _ in range(MAX_TOOL_ROUNDS + 1)])
+async def test_a_failure_after_a_tool_reports_the_policy_error():
+    endless = broken(asks("meters_to_yards", meters=1))
     decoded = await _decode(_service({"intent": "consulta"}, endless))
     assert [event["type"] for event in decoded][-3:] == ["error", "finish-step", "finish"]
     assert decoded[-1]["finishReason"] == "error"
@@ -153,7 +153,7 @@ async def test_when_everything_is_discarded_only_the_text_arrives():
 
 
 async def test_a_failed_reply_sends_no_buttons():
-    endless = model(*[button_request("hello") for _ in range(MAX_TOOL_ROUNDS + 1)])
+    endless = broken(button_request("hello"))
     decoded = await _decode(_service({"intent": "consulta"}, endless))
     types = [event["type"] for event in decoded]
     assert "error" in types and "data-actions" not in types
@@ -209,7 +209,7 @@ async def test_a_run_without_interface_tools_sends_neither_cards_nor_table():
 
 
 async def test_a_failed_reply_sends_neither_cards_nor_table():
-    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    endless = broken(asks("show_product_cards", skus=["A"]))
     decoded = await _with_interface(endless)
     types = {event["type"] for event in decoded}
     assert "error" in types and not types & {"data-product_cards", "data-comparison_table"}
@@ -340,11 +340,12 @@ async def test_the_client_message_and_the_answer_with_its_parts_are_saved_in_dis
     assert [part for part in store.saved[1][1][1:]] == sent
 
 
-async def test_a_failed_answer_saves_the_question_but_no_answer():
+async def test_a_failed_answer_saves_what_the_client_saw():
     store = Store()
-    endless = model(*[asks("show_product_cards", skus=["A"]) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    endless = broken(asks("show_product_cards", skus=["A"]))
     await _decode(_stored(store, _interface_graph(endless)))
-    assert [role for role, _ in store.saved] == ["user"]
+    assert [role for role, _ in store.saved] == ["user", "assistant"]
+    assert store.saved[1][1] == [{"type": "text", "text": POLICY_ERROR}]
 
 
 async def test_a_rejected_message_is_saved_with_the_fixed_text():

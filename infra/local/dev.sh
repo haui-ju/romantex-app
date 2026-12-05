@@ -42,13 +42,14 @@ nombre_de_usuario() {
   esac
 }
 
-db_corriendo() { [[ -n "$(dc ps --status running --format '{{.Service}}' db)" ]]; }
+corriendo() { [[ -n "$(dc ps --status running --format '{{.Service}}' "$1")" ]]; }
 
 cmd_up() {
   cargar_env
-  if ! db_corriendo; then verificar_puerto "${DB_PORT:-5432}" DB_PORT; fi
+  # Un puerto que ya usa este mismo entorno no está ocupado por otro: así `up` reconstruye con la API encendida.
+  if ! corriendo db; then verificar_puerto "${DB_PORT:-5432}" DB_PORT; fi
   if [[ -f "$BACKEND/Dockerfile" ]]; then
-    verificar_puerto "${API_PORT:-8000}" API_PORT
+    if ! corriendo api; then verificar_puerto "${API_PORT:-8000}" API_PORT; fi
     dc up -d --build
   else
     echo "aviso: falta backend/Dockerfile; se levanta solo la base"
@@ -82,7 +83,7 @@ ejecutar_sql_backend() {
 
 cmd_init() {
   cargar_env
-  db_corriendo || fallar "la base no está corriendo; ejecuta ./dev.sh up"
+  corriendo db || fallar "la base no está corriendo; ejecuta ./dev.sh up"
   dc exec -T \
     -e DB_NAME="$DB_NAME" -e DB_ADMIN_USER="$DB_ADMIN_USER" \
     -e DB_CARGA_USER="$DB_CARGA_USER" -e DB_CARGA_PASSWORD="$DB_CARGA_PASSWORD" \

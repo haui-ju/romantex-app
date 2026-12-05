@@ -32,11 +32,14 @@ def build_execution(
     first_text_ms: int | None,
     total_ms: int,
     pricing: Mapping[str, ModelPrice],
+    intent: Intent | None = None,
+    error: str | None = None,
 ) -> Execution:
     """Arma la fila con lo que se vio en el flujo (tarjetas, contacto, tiempos) y lo que anotó el recolector."""
     query = recorder.last_query
     return Execution(
-        intencion=intent_of(reply_node, contacted),
+        # Una respuesta fallida puede no tener texto: ahí manda la intención clasificada.
+        intencion=intent or intent_of(reply_node, contacted),
         sql_generado=query.sql if query else None,
         sql_ok=query.ok if query else None,
         reintentos=query.retries if query else 0,
@@ -51,4 +54,5 @@ def build_execution(
         tokens_entrada=recorder.input_tokens,
         tokens_salida=recorder.output_tokens,
         costo_usd=cost_usd(recorder.usage, pricing),
+        error=error,
     )

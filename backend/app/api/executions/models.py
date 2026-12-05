@@ -25,3 +25,5 @@ class Execution(BaseModel):
     tokens_entrada: int | None = None
     tokens_salida: int | None = None
     costo_usd: Decimal | None = None
+    # Tipo del error si la respuesta falló; sin su texto, que puede traer datos de la conexión.
+    error: str | None = None

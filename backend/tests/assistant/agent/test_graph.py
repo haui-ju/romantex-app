@@ -2,13 +2,13 @@ import asyncio
 from collections.abc import Sequence
 
 import pytest
-from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig, RunnableLambda
-from langgraph.errors import GraphRecursionError
+from langgraph.checkpoint.memory import InMemorySaver
 
 from app.assistant.agent.graph import (
     CLASSIFY_NODE,
-    MAX_TOOL_ROUNDS,
+    MAX_ROUNDS,
     MODERATE_NODE,
     MODERATED_NODE,
     RECOMMENDATION_TOOLS_NODE,
@@ -150,15 +150,77 @@ async def test_an_invalid_request_returns_an_error_to_the_model(request_):
     assert isinstance(result, ToolMessage) and result.status == "error"
 
 
-def rounds(count: int) -> list:
-    # Un mensaje nuevo por ronda: el estado trata dos con el mismo id como el mismo mensaje.
-    return [asks("meters_to_yards", meters=1) for _ in range(count)]
+def request(name: str, number: int, **arguments) -> AIMessage:
+    # Un id por ronda: el estado trata dos mensajes con el mismo id como el mismo mensaje.
+    return AIMessage("", tool_calls=[{"name": name, "args": arguments, "id": f"llamada-{number}"}])
 
 
-async def test_the_allowed_rounds_fit_and_one_more_fails():
-    assert (await ask(model(*rounds(MAX_TOOL_ROUNDS), says("Listo"))))[-1].content == "Listo"
-    with pytest.raises(GraphRecursionError):
-        await ask(model(*rounds(MAX_TOOL_ROUNDS + 1), says("Listo")))
+def button(number: int) -> AIMessage:
+    return request("show_actions", number, actions=[{"id": "hello"}])
+
+
+def meters(number: int) -> AIMessage:
+    return request("meters_to_yards", number, meters=1)
+
+
+class Learner:
+    async def update(self, saved: list[str], message: str) -> list[str]:
+        return saved
+
+
+def full_graph(answer_model, checkpointer=None):
+    return build_graph(
+        Scripted(Intent.DATA_QUERY),
+        answer_model,
+        behavior(),
+        moderation=moderated(False),
+        preferences=Learner(),
+        checkpointer=checkpointer,
+    )
+
+
+async def finish(graph, text: str = "hola", config=None) -> list:
+    return (await graph.ainvoke({"messages": [HumanMessage(text)]}, config))["messages"]
+
+
+async def test_two_queries_and_the_presentation_fit_in_one_message():
+    answer_model = model(meters(1), meters(2), button(3), meters(4), says("Listo"))
+    assert (await finish(full_graph(answer_model)))[-1].content == "Listo"
+
+
+async def test_what_is_used_up_is_not_offered_again():
+    answer_model = model(button(1), meters(2), meters(3), meters(4), says("Listo"))
+    await finish(full_graph(answer_model))
+    offered = answer_model.offered[2:]  # las dos primeras son las de cada camino al armar el grafo
+    # Tras los botones quedan solo las de datos; con tres rondas de datos, ninguna.
+    assert offered[0] == ["meters_to_yards"]
+    assert offered[-1] == ["meters_to_yards", "show_actions"]  # sin nada disponible: todas, con tool_choice none
+    assert answer_model.choices[-1] == "none"
+
+
+async def test_a_presentation_that_showed_nothing_is_offered_again():
+    nothing = request("show_actions", 1, actions=[{"id": "no_existe"}])
+    answer_model = model(nothing, says("Listo"))
+    await finish(full_graph(answer_model))
+    assert len(answer_model.offered) == 2  # las dos del armado: tras el intento fallido siguen todas
+
+
+async def test_a_model_that_never_stops_is_told_to_write_after_the_last_round():
+    answer_model = model(*[meters(number) for number in range(MAX_ROUNDS)], says("Listo"))
+    messages = await finish(full_graph(answer_model))
+    assert messages[-1].content == "Listo" and answer_model.choices[-1] == "none"
+    # El turno en curso supera el recorte del historial y aun así va entero, con la pregunta.
+    assert [m.content for m in answer_model.seen[-1] if m.type == "human"] == ["hola"]
+
+
+async def test_each_message_starts_with_the_full_allowance():
+    answer_model = model(button(1), says("Uno"), says("Dos"))
+    graph = full_graph(answer_model, InMemorySaver())
+    config = {"configurable": {"thread_id": "1"}}
+    await finish(graph, "primero", config)
+    before = len(answer_model.offered)
+    await finish(graph, "segundo", config)
+    assert len(answer_model.offered) == before  # sin gasto se usa el modelo con todas las tools, ya enlazado
 
 
 async def test_the_tools_node_is_the_only_extra_node():
@@ -261,7 +323,6 @@ async def test_the_client_message_never_enters_a_system_prompt():
 
 
 async def test_the_classifier_gets_the_recent_spoken_messages_but_not_tool_traffic():
-    from langgraph.checkpoint.memory import InMemorySaver
 
     seen: list[tuple[str, list[str]]] = []
 
