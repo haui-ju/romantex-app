@@ -6,7 +6,7 @@ Calcula y guarda los embeddings de las fichas y del diccionario con un único mo
 ## Requirements
 
 ### Requirement: Embeddings de los fragmentos y del diccionario
-Cada fila de `diccionario_datos.tablas`, `diccionario_datos.columnas` y `diccionario_datos.ejemplos` SHALL guardar un embedding de 1536 dimensiones. Cada fila de `rag.fragmentos` SHALL guardar un embedding de 1536 dimensiones una vez calculado, y puede estar vacío mientras no se haya calculado. El modelo SHALL ser uno solo para toda la base y SHALL leerse de la variable de entorno `EMBEDDING_MODEL`, sin valor por defecto.
+Cada fila de `diccionario_datos.tablas`, `diccionario_datos.columnas`, `diccionario_datos.ejemplos` y `rag.fragmentos` SHALL guardar un embedding de 1536 dimensiones una vez calculado, y puede estar vacío mientras no se haya calculado. El modelo SHALL ser uno solo para toda la base y SHALL leerse de la variable de entorno `EMBEDDING_MODEL`, sin valor por defecto.
 
 #### Scenario: Todo con embedding
 - **WHEN** termina la carga completa
@@ -17,7 +17,7 @@ Cada fila de `diccionario_datos.tablas`, `diccionario_datos.columnas` y `diccion
 - **THEN** existe una sola variable, `EMBEDDING_MODEL`, que fija el modelo de toda la base, y sin ella el cálculo termina con un error que la nombra y no modifica la base
 
 ### Requirement: No recalcular lo que no cambió
-El cálculo de los fragmentos SHALL conservar el embedding de todo fragmento que ya lo tiene y SHALL calcular solo el de los fragmentos con el embedding vacío. Un fragmento cuyo texto cambió SHALL contar como vacío (ver `esquema-bd`).
+El cálculo SHALL conservar el embedding de toda fila que ya lo tiene y SHALL calcular solo el de las filas con el embedding vacío. Una fila cuyo texto cambió SHALL contar como vacía (ver `esquema-bd`).
 
 #### Scenario: Segunda ejecución sin cambios
 - **WHEN** se ejecuta el cálculo otra vez sin haber cambiado nada
@@ -39,7 +39,7 @@ Los textos SHALL enviarse al servicio en lotes. Si falta la API key o el servici
 - **THEN** el comando termina con error y las filas ya guardadas de esa tabla siguen siendo válidas y completas
 
 ### Requirement: Paso reembed
-El comando SHALL ofrecer un paso `reembed` que calcule los embeddings de los fragmentos que no lo tienen y avise cuántos calculó. Con la opción `--force` SHALL recalcular los de todos los fragmentos, para cuando cambia el modelo. Sin fragmentos pendientes SHALL terminar sin error y sin llamar al servicio. El paso SHALL formar parte de `todo`, antes del diccionario.
+El comando SHALL ofrecer un paso `reembed` que calcule los embeddings pendientes de los fragmentos y del diccionario y avise cuántos calculó. Con la opción `--force` SHALL recalcularlos todos, para cuando cambia el modelo. Sin fragmentos pendientes SHALL terminar sin error y sin llamar al servicio. El paso SHALL formar parte de `todo`, después de `semilla`.
 
 #### Scenario: Ficha insertada por SQL
 - **WHEN** se inserta un fragmento por SQL sin embedding y se ejecuta `reembed`
@@ -59,3 +59,10 @@ El paso `verificar` SHALL fallar si quedan fragmentos sin embedding, indicando c
 #### Scenario: Pendientes tras un alta
 - **WHEN** hay fragmentos sin embedding y se ejecuta `verificar`
 - **THEN** la verificación falla y dice cuántos fragmentos faltan y que se corrige con `reembed`
+
+### Requirement: Verificación del diccionario sin vector
+`verificar` SHALL fallar si quedan filas del diccionario sin embedding, indicando cuántas y que `reembed` las completa.
+
+#### Scenario: Descripción editada sin recalcular
+- **WHEN** se edita una descripción y se ejecuta `verificar`
+- **THEN** falla e indica que falta ejecutar `reembed`

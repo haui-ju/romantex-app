@@ -7,11 +7,11 @@ Medir a mano cuántas preguntas sobre el catálogo se responden con los datos co
 ## Requirements
 
 ### Requirement: Preguntas con SQL de referencia
-Los casos SHALL vivir en `backend/evals/sql-cases.yaml`, cada uno con una pregunta y un SQL de referencia que pase el validador. SHALL haber al menos 20, sin preguntas copiadas de los ejemplos del diccionario.
+Los casos SHALL vivir en `backend/evals/sql-cases.yaml`, cada uno con una pregunta y un SQL de referencia que pase el validador. SHALL haber al menos 20, sin preguntas copiadas de los ejemplos de la semilla del diccionario.
 
 #### Scenario: Casos del repositorio
 - **WHEN** se revisa el archivo
-- **THEN** hay al menos 20 casos, todos sus SQL pasan el validador y ninguna pregunta está en `dictionary/examples.yaml`
+- **THEN** hay al menos 20 casos, todos sus SQL pasan el validador y ninguna pregunta está en la semilla del diccionario
 
 ### Requirement: Criterio de acierto
 Un caso SHALL acertarse si alguna columna del resultado generado contiene exactamente el mismo conjunto de valores que la primera columna del resultado de referencia, ambos ejecutados sobre la misma base.

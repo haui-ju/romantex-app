@@ -27,35 +27,34 @@ El diccionario SHALL incluir ejemplos de preguntas de clientes con su SQL correc
 - **WHEN** un ejemplo contiene una escritura o una consulta a otro esquema
 - **THEN** la verificación falla y nombra la pregunta
 
-### Requirement: Diccionario regenerable desde definiciones
-El contenido del diccionario SHALL salir de definiciones versionadas y de la base cargada, y la carga SHALL poder repetirse reemplazando lo existente sin duplicar filas.
+### Requirement: La base es la fuente de verdad del diccionario
+El contenido del diccionario SHALL editarse en `diccionario_datos`. Ningún paso del backend SHALL reemplazar ni borrar descripciones, sinónimos o ejemplos escritos en la base.
 
-#### Scenario: Repetir la carga
-- **WHEN** se ejecuta dos veces la carga del diccionario
-- **THEN** el número de filas es el mismo y los embeddings de lo que no cambió se conservan
+#### Scenario: Sinónimo agregado en la base
+- **WHEN** se agrega un sinónimo a una columna por SQL y se ejecuta `todo`
+- **THEN** el sinónimo se conserva y el modelo del SQL lo recibe
 
-### Requirement: Una definición por tabla
-El diccionario SHALL definir cada tabla o vista descrita en un archivo YAML propio dentro de `dictionary/tables/`, nombrado `<esquema>.<tabla>.yaml`, y los ejemplos pregunta → SQL SHALL vivir aparte en `dictionary/examples.yaml`. Cada archivo SHALL validarse con un modelo Pydantic al leerlo, y una definición con claves desconocidas, campos obligatorios ausentes o un nombre de archivo que no coincide con su esquema y tabla SHALL rechazarse nombrando el archivo.
+#### Scenario: Ejemplo creado en la base
+- **WHEN** se inserta un ejemplo por SQL y se ejecuta `todo`
+- **THEN** el ejemplo sigue en la tabla y queda con embedding
 
-#### Scenario: Definición válida
-- **WHEN** existe `dictionary/tables/negocio.v_catalogo.yaml` con descripción y columnas completas
-- **THEN** la carga del diccionario la lee y la guarda sin errores
+### Requirement: Actualización de lo derivado de los datos
+`reembed` SHALL actualizar el tipo de cada columna descrita y los valores de ejemplo de las columnas que declaran `modo_valores` a partir de la base, sin tocar descripciones ni sinónimos.
 
-#### Scenario: Definición inválida
-- **WHEN** un archivo de `dictionary/tables/` omite la descripción de una columna o trae una clave desconocida
-- **THEN** la carga falla antes de escribir en la base y el mensaje nombra el archivo
+#### Scenario: Color nuevo
+- **WHEN** hay variantes con una familia de color nueva y se ejecuta `reembed`
+- **THEN** los valores de ejemplo de `familia` la incluyen
 
-### Requirement: Descripciones como comentarios de la base
-Al cargar el diccionario, la carga SHALL escribir con `COMMENT ON` la descripción de cada tabla o vista y de cada una de sus columnas, tomadas del mismo YAML, y la verificación SHALL comprobar que cada comentario existe y es igual al del YAML.
+### Requirement: Comentarios de la base desde el diccionario
+`reembed` SHALL escribir con `COMMENT ON` la descripción de cada tabla o vista descrita y de sus columnas, tomada de `diccionario_datos`, y `verificar` SHALL comprobar que coinciden.
 
-#### Scenario: Comentarios escritos
-- **WHEN** se ejecuta el paso `diccionario` sobre la base cargada
-- **THEN** `negocio.v_catalogo` y cada una de sus columnas tienen como comentario la descripción de su YAML
+#### Scenario: Descripción editada
+- **WHEN** se cambia una descripción en la base y se ejecuta `reembed`
+- **THEN** el comentario de la columna es la descripción nueva
 
-#### Scenario: Comentario desactualizado
-- **WHEN** alguien cambia a mano el comentario de una columna y se ejecuta `verificar`
-- **THEN** la verificación falla y nombra la columna
+### Requirement: Diccionario al día con la vista
+`verificar` SHALL fallar, nombrando la columna, si una columna de una tabla descrita no está en el diccionario o si el diccionario describe una que no existe.
 
-#### Scenario: Repetir la carga
-- **WHEN** se ejecuta dos veces el paso `diccionario`
-- **THEN** los comentarios quedan iguales y no se llama al servicio de embeddings
+#### Scenario: Columna sin describir
+- **WHEN** se borra del diccionario la fila de una columna y se ejecuta `verificar`
+- **THEN** la verificación falla y la nombra
