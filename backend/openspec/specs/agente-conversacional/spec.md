@@ -61,11 +61,11 @@ El agente SHALL clasificar cada mensaje con el clasificador de intención y segu
 - **THEN** la segunda ejecución no contiene el primer mensaje
 
 ### Requirement: Respuesta fija por camino
-Mientras los caminos de contacto y fuera de tema no tengan contenido propio, cada uno SHALL responder el texto que la política define para su intención, sin llamar a ningún modelo que redacte.
+Mientras el camino de fuera de tema no tenga contenido propio, SHALL responder el texto que la política define para su intención, sin llamar a ningún modelo que redacte.
 
 #### Scenario: Respuesta de relleno
-- **WHEN** un mensaje se clasifica como `contacto`
-- **THEN** la respuesta es el texto de la política para `contacto` y la única llamada a un modelo es la del clasificador
+- **WHEN** un mensaje se clasifica como `fuera_de_tema`
+- **THEN** la respuesta es el texto de la política para `fuera_de_tema` y la única llamada a un modelo es la del clasificador
 
 ### Requirement: Aviso de avance
 El agente SHALL avisar el avance con el texto de la política antes de llamar al clasificador.

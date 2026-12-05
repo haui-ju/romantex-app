@@ -95,3 +95,10 @@ El servidor SHALL publicar su documentación interactiva con Scalar en `/docs` y
 #### Scenario: Mensaje en el límite
 - **WHEN** se envía `POST /chat` con un `mensaje` de exactamente el máximo de caracteres
 - **THEN** responde 200 y el flujo se abre
+
+### Requirement: Número de WhatsApp en la configuración
+`WHATSAPP_NUMBER` SHALL leerse del entorno o de `backend/.env` y SHALL documentarse en `.env.example`. Vacío significa que la derivación no está configurada.
+
+#### Scenario: Variable documentada
+- **WHEN** se revisa `.env.example`
+- **THEN** contiene `WHATSAPP_NUMBER`
