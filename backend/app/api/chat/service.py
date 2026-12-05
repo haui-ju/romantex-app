@@ -3,10 +3,11 @@ from collections.abc import AsyncIterator
 from typing import Any, Literal, cast
 from uuid import uuid4
 
-from langchain_core.messages import AIMessageChunk, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph.state import CompiledStateGraph
 
-from ...assistant.agent.graph import ANSWER_NODE
+from ...assistant.agent.graph import REPLY_NODES
+from ...assistant.agent.progress import Progress
 from ..contract.events import (
     DONE,
     ErrorEvent,
@@ -19,6 +20,7 @@ from ..contract.events import (
     TextStartEvent,
     to_sse,
 )
+from ..contract.parts import StatusData, StatusPart
 
 logger = logging.getLogger("app.chat")
 
@@ -31,13 +33,18 @@ class ChatService:
         # Texto genérico de policy.yaml: el detalle del proveedor va al log, no al cliente.
         self._model_error_message = model_error_message
 
-    async def _chunks(self, message: str) -> AsyncIterator[str]:
-        stream = self._agent.astream({"messages": [HumanMessage(message)]}, stream_mode="messages")
-        # En modo "messages" cada elemento es la tupla (trozo, metadatos); LangGraph la tipa como unión de modos.
+    async def _run(self, message: str) -> AsyncIterator[Progress | str]:
+        """Los avisos de avance y los trozos de la respuesta, en el orden en que salen del grafo."""
+        stream = self._agent.astream({"messages": [HumanMessage(message)]}, stream_mode=["custom", "messages"])
+        # LangGraph tipa cada elemento como unión de modos: con una lista de modos es la tupla (modo, contenido).
         async for item in stream:
-            chunk, metadata = cast(tuple[Any, dict[str, Any]], item)
-            # Solo el texto del nodo que redacta; otros nodos futuros no deben mezclarse con la respuesta.
-            if metadata["langgraph_node"] == ANSWER_NODE and isinstance(chunk, AIMessageChunk) and chunk.text:
+            mode, payload = cast(tuple[str, Any], item)
+            if mode == "custom":
+                yield payload
+                continue
+            chunk, metadata = payload
+            # Solo lo que responde un camino: la llamada del clasificador no se mezcla con la respuesta.
+            if metadata["langgraph_node"] in REPLY_NODES.values() and isinstance(chunk, AIMessage) and chunk.text:
                 yield chunk.text
 
     async def stream_events(self, message: str) -> AsyncIterator[str]:
@@ -46,14 +53,17 @@ class ChatService:
         text_id = f"txt_{uuid4().hex[:8]}"
         text_open = False
         try:
-            async for text in self._chunks(message):
+            async for item in self._run(message):
+                if isinstance(item, Progress):
+                    yield to_sse(StatusPart(data=StatusData(etiqueta=item.label)))
+                    continue
                 if not text_open:
                     yield to_sse(TextStartEvent(id=text_id))
                     text_open = True
-                yield to_sse(TextDeltaEvent(id=text_id, delta=text))
+                yield to_sse(TextDeltaEvent(id=text_id, delta=item))
         except Exception:
             # El estado HTTP ya es 200: el fallo se avisa dentro del flujo y el detalle queda en el log.
-            logger.exception("falló el modelo al generar la respuesta")
+            logger.exception("falló el agente al generar la respuesta")
             if text_open:
                 yield to_sse(TextEndEvent(id=text_id))
             yield to_sse(ErrorEvent(error_text=self._model_error_message))

@@ -3,79 +3,103 @@ import logging
 
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.messages import HumanMessage
+from langgraph.graph import END, START, MessagesState, StateGraph
 
 from app.api.chat.service import ChatService
 from app.api.contract.events import DONE
-from app.assistant.agent.graph import build_graph
-from app.assistant.agent.model import FAKE_REPLY
+from app.assistant.agent.graph import REPLY_NODES, build_graph
+from app.assistant.classifier.models import Intent
+from app.assistant.classifier.service import Classifier
+
+from ...assistant.classifier.fakes import StructuredFakeModel
+from ...support.behavior import messages
 
 pytestmark = pytest.mark.anyio
 
-POLICY_ERROR = "Texto-de-error-de-la-politica"
-PROMPT = "Eres un asistente."
+POLICY_ERROR = messages().model_error
 
 
-class BrokenModel(FakeListChatModel):
-    """Emite un trozo y luego falla, como un corte de OpenAI a mitad de respuesta."""
-
-    async def _astream(self, *args, **kwargs):
-        async for chunk in super()._astream(*args, **kwargs):
-            yield chunk
-            raise RuntimeError("detalle-interno-del-proveedor")
+def _service(reply: object) -> ChatService:
+    """El agente completo, con el clasificador real sobre un modelo falso que responde `reply`."""
+    classifier = Classifier(StructuredFakeModel(reply=reply), "prompt")
+    return ChatService(build_graph(classifier, messages()), POLICY_ERROR)
 
 
-class FailingModel(FakeListChatModel):
-    """Falla antes de emitir el primer trozo."""
-
-    async def _astream(self, *args, **kwargs):
-        raise RuntimeError("detalle-interno-del-proveedor")
-        yield  # pragma: no cover  (hace de esto un generador asíncrono)
-
-
-async def _collect(service: ChatService) -> list[str]:
-    return [event async for event in service.stream_events("hola")]
-
-
-def _decode(events: list[str]) -> list[dict]:
+async def _decode(service: ChatService) -> list[dict]:
     """Los eventos JSON, sin el [DONE] final."""
+    events = [event async for event in service.stream_events("hola")]
     assert events[-1] == DONE
     return [json.loads(event.removeprefix("data: ")) for event in events[:-1]]
 
 
-def _service(model: FakeListChatModel) -> ChatService:
-    return ChatService(build_graph(model, PROMPT), POLICY_ERROR)
-
-
-async def test_streams_the_full_event_sequence_then_done():
-    decoded = _decode(await _collect(_service(FakeListChatModel(responses=[FAKE_REPLY]))))
+async def test_streams_status_then_the_reply_of_the_chosen_path():
+    decoded = await _decode(_service({"intent": "contacto"}))
     types = [event["type"] for event in decoded]
-    deltas = types.count("text-delta")
-    assert types == ["start", "start-step", "text-start", *["text-delta"] * deltas, "text-end", "finish-step", "finish"]
-    assert deltas >= 1
-    assert "".join(event["delta"] for event in decoded if event["type"] == "text-delta") == FAKE_REPLY
+    assert types == [
+        "start",
+        "start-step",
+        "data-status",
+        "text-start",
+        "text-delta",
+        "text-end",
+        "finish-step",
+        "finish",
+    ]
     assert decoded[0]["messageId"].startswith("msg_")
+    assert decoded[2] == {"type": "data-status", "data": {"etiqueta": "Pensando…"}, "transient": True}
+    assert decoded[4]["delta"] == "Respuesta de contacto"
+    assert decoded[3]["id"] == decoded[4]["id"] == decoded[5]["id"]
     assert decoded[-1]["finishReason"] == "stop"
 
 
-async def test_text_events_share_one_id():
-    decoded = _decode(await _collect(_service(FakeListChatModel(responses=[FAKE_REPLY]))))
-    ids = {event["id"] for event in decoded if event["type"].startswith("text-")}
-    assert len(ids) == 1
-
-
-async def test_model_failure_midway_closes_the_text_and_reports_the_error(caplog):
+async def test_a_failed_classification_reports_the_policy_error(caplog):
     with caplog.at_level(logging.ERROR, logger="app"):
-        events = await _collect(_service(BrokenModel(responses=[FAKE_REPLY])))
-    decoded = _decode(events)
-    types = [event["type"] for event in decoded]
-    assert types[-4:] == ["text-end", "error", "finish-step", "finish"]
-    error = next(event for event in decoded if event["type"] == "error")
-    assert error == {"type": "error", "errorText": POLICY_ERROR}  # el texto viene de la política, no del código
+        decoded = await _decode(_service({"intent": "detalle-interno"}))
+    assert [event["type"] for event in decoded] == [
+        "start",
+        "start-step",
+        "data-status",
+        "error",
+        "finish-step",
+        "finish",
+    ]
+    assert decoded[3] == {"type": "error", "errorText": POLICY_ERROR}
     assert decoded[-1]["finishReason"] == "error"
-    assert all("detalle-interno" not in event for event in events)
+    assert "detalle-interno" not in json.dumps(decoded)
     assert "detalle-interno" in caplog.text  # el detalle sí queda en el log
 
 
-async def test_model_failure_before_any_text_never_opens_a_text_part():
-    types = [event["type"] for event in _decode(await _collect(_service(FailingModel(responses=["x"]))))]
-    assert types == ["start", "start-step", "error", "finish-step", "finish"]
+class _Writer(FakeListChatModel):
+    """Un nodo de respuesta que redacta por trozos y puede cortarse, como harán los caminos con modelo."""
+
+    broken: bool = False
+
+    async def _astream(self, *args, **kwargs):
+        async for chunk in super()._astream(*args, **kwargs):
+            yield chunk
+            if self.broken:
+                raise RuntimeError("corte del proveedor")
+
+
+def _writing_service(model: _Writer) -> ChatService:
+    async def reply(state: MessagesState) -> dict:
+        return {"messages": [await model.ainvoke([HumanMessage("x")])]}
+
+    node = REPLY_NODES[Intent.RECOMMENDATION]
+    builder = StateGraph(MessagesState)
+    builder.add_node(node, reply)
+    builder.add_edge(START, node)
+    builder.add_edge(node, END)
+    return ChatService(builder.compile(), POLICY_ERROR)
+
+
+async def test_a_reply_written_by_a_model_arrives_in_chunks_without_repeating():
+    decoded = await _decode(_writing_service(_Writer(responses=["Hola mundo"])))
+    deltas = [event["delta"] for event in decoded if event["type"] == "text-delta"]
+    assert len(deltas) > 1 and "".join(deltas) == "Hola mundo"
+
+
+async def test_failure_midway_closes_the_text_and_reports_the_error():
+    decoded = await _decode(_writing_service(_Writer(responses=["Hola"], broken=True)))
+    assert [event["type"] for event in decoded][-4:] == ["text-end", "error", "finish-step", "finish"]

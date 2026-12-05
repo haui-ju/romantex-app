@@ -35,23 +35,26 @@ La respuesta usa el UI Message Stream Protocol del AI SDK (cabecera `x-vercel-ai
 ```
 data: {"type":"start","messageId":"msg_…"}
 data: {"type":"start-step"}
+data: {"type":"data-status","data":{"etiqueta":"Entendiendo tu consulta…"},"transient":true}
 data: {"type":"text-start","id":"txt_…"}
-data: {"type":"text-delta","id":"txt_…","delta":"Hola"}   (uno por trozo)
+data: {"type":"text-delta","id":"txt_…","delta":"(Respuesta provisional) …"}   (uno por trozo)
 data: {"type":"text-end","id":"txt_…"}
 data: {"type":"finish-step"}
 data: {"type":"finish","finishReason":"stop"}
 data: [DONE]
 ```
 
-Si el modelo falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra con `finish` (`"finishReason":"error"`). Las partes `data-*` (tarjetas, tabla, botones, contacto, estado) ya están definidas en `app/api/contract/`, pero ningún nodo las emite todavía. Cada petición queda en el log de la terminal.
+El agente clasifica la intención y sigue uno de cuatro caminos (consulta, recomendación, contacto o fuera de tema), que **por ahora responden un texto provisional** de `policy.yaml`: todavía no conversa con el modelo.
+
+Si la clasificación falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra con `finish` (`"finishReason":"error"`). De las partes `data-*` definidas en `app/api/contract/` solo se emite `data-status`; tarjetas, tabla, botones y contacto llegan después. Cada petición queda en el log de la terminal.
 
 | Variable (`.env`) | Por defecto | Uso |
 | --- | --- | --- |
 | `CORS_ORIGIN` | `http://localhost:3000` | Único origen aceptado |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
-| `OPENAI_API_KEY`, `ANSWER_MODEL` | vacías | Sin ellas el servidor arranca, pero `/chat` responde 503 |
-| `ROUTER_MODEL` | vacía | Modelo pequeño que clasifica la intención (`gpt-6-luna` en `.env.example`); sin él no hay clasificador |
-| `FAKE_LLM` | `false` | `true`: respuesta de prueba sin OpenAI. Solo para pruebas y ensayos de carga |
+| `OPENAI_API_KEY`, `ROUTER_MODEL` | vacías | Sin ellas el servidor arranca, pero `/chat` responde 503 |
+| `ANSWER_MODEL` | vacía | Modelo que redactará las respuestas; hoy ningún nodo lo usa |
+| `FAKE_LLM` | `false` | `true`: clasifica todo como consulta, sin OpenAI. Solo para pruebas y ensayos de carga |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | apagado | Trazas de cada ejecución en LangSmith (solo local) |
 
 ### Cambiar cómo habla el asistente
@@ -60,15 +63,15 @@ El comportamiento vive en `behavior-agent/`, no en el código:
 
 | Archivo | Qué define |
 | --- | --- |
-| `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo |
+| `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo. Hoy ningún nodo redacta: vuelve a usarse con B14 y B19 |
 | `classifier-prompt.md` | Prompt del clasificador de intención: define `consulta`, `recomendacion`, `contacto` y `fuera_de_tema` con ejemplos |
-| `policy.yaml` | Solo lo que es política: `version` (del perfil), `limits.max_message_chars` (largo máximo), `rules` (prohibiciones firmes, se agregan al prompt) y `messages.model_error` (texto si el modelo falla) |
+| `policy.yaml` | Solo lo que es política: `version` (del perfil), `limits.max_message_chars` (largo máximo), `rules` (prohibiciones firmes, se agregan al prompt) y `messages` (`model_error`, el avance `understanding_status` y `placeholder_replies`, la respuesta de cada intención) |
 
 Edita, **reinicia el servidor** (`fastapi dev` no recarga con `.md` ni `.yaml`) y mira el cambio. Si un archivo está mal (falta, está vacío, tiene una clave desconocida o un valor inválido), el servidor no arranca y el error nombra el archivo y el campo. Las reglas orientan al modelo, no lo obligan: la defensa real llega con la moderación (B22).
 
 ### Probar el clasificador de intención
 
-Aún no está en el grafo (B13): se prueba con frases sueltas y OpenAI real (necesita `OPENAI_API_KEY` y `ROUTER_MODEL` en `.env`).
+Es el primer nodo del grafo. También se prueba aparte, con frases sueltas y OpenAI real (necesita `OPENAI_API_KEY` y `ROUTER_MODEL` en `.env`).
 
 ```bash
 uv run python -m app.assistant.classifier "¿Qué telas rojas tienen?" "Algo para un sofá, tengo gatos" \

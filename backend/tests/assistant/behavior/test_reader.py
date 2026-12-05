@@ -14,6 +14,12 @@ rules:
   - Regla dos.
 messages:
   model_error: Falló.
+  understanding_status: Pensando…
+  placeholder_replies:
+    consulta: Consulta.
+    recomendacion: Recomendación.
+    contacto: Contacto.
+    fuera_de_tema: Fuera.
 """
 
 
@@ -121,6 +127,25 @@ def test_version_is_required(tmp_path):
     policy = "limits:\n  max_message_chars: 10\nmessages:\n  model_error: x\n"
     with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*version"):
         load_behavior(write(tmp_path, policy=policy))
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("  understanding_status: Pensando…\n", "", r"messages\.understanding_status: falta este campo"),
+        ("    contacto: Contacto.\n", "", r"messages\.placeholder_replies: falta la respuesta de: contacto"),
+        ("contacto: Contacto.", "contacto: ''", r"messages\.placeholder_replies\.contacto: no puede estar vacío"),
+        (
+            "    fuera_de_tema: Fuera.\n",
+            "    fuera_de_tema: Fuera.\n    venta: x\n",
+            r"placeholder_replies\.venta.*no permitido",
+        ),
+    ],
+)
+def test_the_router_texts_are_required(tmp_path, old, new, problem):
+    assert old in VALID_POLICY
+    with pytest.raises(InvalidBehavior, match=rf"policy\.yaml.*{problem}"):
+        load_behavior(write(tmp_path, policy=VALID_POLICY.replace(old, new)))
 
 
 def test_empty_policy_file_is_invalid(tmp_path):

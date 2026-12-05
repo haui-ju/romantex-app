@@ -7,6 +7,7 @@ from app.assistant.classifier.models import Intent
 from app.assistant.classifier.service import Classifier, build_classifier
 from app.common.settings import ServerSettings
 
+from ...support.behavior import messages
 from .fakes import StructuredFakeModel
 
 pytestmark = pytest.mark.anyio
@@ -53,7 +54,7 @@ def _behavior() -> Behavior:
             "policy": {
                 "version": 1,
                 "limits": {"max_message_chars": 10},
-                "messages": {"model_error": "x"},
+                "messages": messages(),
             },
         }
     )

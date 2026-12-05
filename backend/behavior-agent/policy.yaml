@@ -3,7 +3,7 @@
 # El tono y lo que puede o no hacer el asistente van en system-prompt.md; aquí solo lo que es política.
 
 # Versión del perfil: súbela en 1 con cada cambio del prompt o de la política. Queda en la traza de LangSmith.
-version: 1
+version: 2
 
 limits:
   # Longitud máxima del mensaje del cliente, en caracteres.
@@ -18,3 +18,11 @@ rules:
 # Textos que el cliente ve.
 messages:
   model_error: No pude generar la respuesta. Inténtalo de nuevo en unos segundos.
+  # Avance que se ve mientras se clasifica la intención.
+  understanding_status: Entendiendo tu consulta…
+  # Respuestas provisionales, una por intención: cada camino la reemplazará por su contenido real.
+  placeholder_replies:
+    consulta: (Respuesta provisional) Entendí que quieres consultar datos del catálogo. Pronto podré buscarlos.
+    recomendacion: (Respuesta provisional) Entendí que buscas una recomendación. Pronto podré sugerirte telas.
+    contacto: (Respuesta provisional) Entendí que quieres hablar con un asesor. Pronto te daré el enlace de WhatsApp.
+    fuera_de_tema: (Respuesta provisional) Solo puedo ayudarte con las telas de ROMANTEX.

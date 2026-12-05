@@ -1,6 +1,8 @@
 from app.assistant.behavior.models import Behavior
 from app.assistant.behavior.prompt import build_system_prompt
 
+from ...support.behavior import messages
+
 
 def behavior(rules: list[str]) -> Behavior:
     return Behavior.model_validate(
@@ -11,7 +13,7 @@ def behavior(rules: list[str]) -> Behavior:
                 "version": 1,
                 "limits": {"max_message_chars": 10},
                 "rules": rules,
-                "messages": {"model_error": "x"},
+                "messages": messages(),
             },
         }
     )

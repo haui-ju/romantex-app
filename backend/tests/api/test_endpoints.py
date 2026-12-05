@@ -3,7 +3,7 @@ import logging
 
 import pytest
 
-from app.assistant.agent.model import FAKE_REPLY
+from app.assistant.classifier.models import Intent
 
 SECRET_TEXT = "texto-privado-del-cliente"
 
@@ -28,7 +28,12 @@ def test_chat_streams_the_answer_and_logs_without_the_text(client, caplog):
     assert events[-1] == "[DONE]"
     decoded = [json.loads(event) for event in events[:-1]]
     assert decoded[0]["type"] == "start" and decoded[-1]["type"] == "finish"
-    assert "".join(event["delta"] for event in decoded if event["type"] == "text-delta") == FAKE_REPLY
+    behavior = client.app.state.behavior
+    assert [event["data"]["etiqueta"] for event in decoded if event["type"] == "data-status"] == [
+        behavior.policy.messages.understanding_status
+    ]
+    text = "".join(event["delta"] for event in decoded if event["type"] == "text-delta")
+    assert text == behavior.policy.messages.placeholder_replies[Intent.DATA_QUERY]  # el clasificador falso
     assert any("mensaje recibido" in record.getMessage() for record in caplog.records)
     assert SECRET_TEXT not in caplog.text
 

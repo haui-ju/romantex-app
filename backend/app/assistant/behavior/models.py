@@ -1,4 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from ..classifier.models import Intent
 
 
 class _Definition(BaseModel):
@@ -12,6 +16,17 @@ class Limits(_Definition):
 
 class Messages(_Definition):
     model_error: str = Field(min_length=1)
+    understanding_status: str = Field(min_length=1)
+    # Lo que responde cada camino del grafo mientras no tenga contenido propio.
+    placeholder_replies: dict[Intent, Annotated[str, Field(min_length=1)]]
+
+    @field_validator("placeholder_replies")
+    @classmethod
+    def _one_reply_per_intent(cls, replies: dict[Intent, str]) -> dict[Intent, str]:
+        missing = [intent.value for intent in Intent if intent not in replies]
+        if missing:
+            raise ValueError(f"falta la respuesta de: {', '.join(missing)}")
+        return replies
 
 
 class Policy(_Definition):
