@@ -9,7 +9,11 @@ export function Thinking({ progress }: Readonly<{ progress: string | null }>) {
     <div className={styles.thinking}>
       <p>
         <Patch className={styles.working} />
-        {progress && <span key={progress}>{progress}</span>}
+        {progress && (
+          <span key={progress} className={styles.progress}>
+            {progress}
+          </span>
+        )}
       </p>
       <Bone className={styles.lineLong} />
       <Bone className={styles.lineShort} />

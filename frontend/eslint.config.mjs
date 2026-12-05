@@ -7,5 +7,5 @@ export default defineConfig([
   ...typescript,
   // El sitio es estático: no hay servidor que optimice imágenes, así que se usa <img>.
   { rules: { "@next/next/no-img-element": "off" } },
-  globalIgnores([".next/**", "out/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "out/**", "next-env.d.ts", "test-results/**", "playwright-report/**"]),
 ]);

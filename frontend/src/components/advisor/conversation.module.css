@@ -223,7 +223,7 @@
 }
 
 /* Un brillo recorre el texto del avance. */
-.thinking span {
+.progress {
   background: linear-gradient(100deg, var(--c-texto-secundario) 35%, var(--c-texto) 50%, var(--c-texto-secundario) 65%) 0 0 / 250% 100%;
   background-clip: text;
   color: transparent;
@@ -240,7 +240,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thinking span {
+  .progress {
     color: var(--c-texto);
   }
 }

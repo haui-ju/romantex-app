@@ -14,6 +14,7 @@ pnpm dev               # http://localhost:3000
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript |
 | `pnpm test` | Pruebas de la configuración, el catálogo y el chat |
+| `pnpm e2e` | Compila y corre los recorridos de Playwright con la API simulada (primera vez: `pnpm exec playwright install chromium`) |
 
 | Variable | Para qué |
 |---|---|
