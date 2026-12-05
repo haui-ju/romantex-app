@@ -290,3 +290,15 @@ async def test_every_run_uses_the_single_conversation_thread():
 
     events = [event async for event in ChatService(Spy(), POLICY_ERROR).stream_events("hola")]  # type: ignore[arg-type]
     assert seen == [{"configurable": {"thread_id": "1"}}] and events[-1] == DONE
+
+
+async def test_the_recommendation_path_also_sends_its_cards_and_table():
+    """El camino de recomendación tiene su propio nodo de tools: de ahí también salen las partes."""
+    decoded = await _with_interface(
+        model(
+            asks("show_product_cards", skus=["A", "B"]), asks("show_comparison_table", skus=["A", "B"]), says("Mira.")
+        ),
+        intent="recomendacion",
+    )
+    types = [event["type"] for event in decoded]
+    assert "data-product_cards" in types and "data-comparison_table" in types

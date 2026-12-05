@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 
-from ...assistant.agent import MODERATED_NODE, REPLY_NODES, TOOLS_NODE
+from ...assistant.agent import MODERATED_NODE, REPLY_NODES, TOOL_NODES
 from ...assistant.contact import ContactLink
 from ...assistant.products import Comparison, ProductCard
 from ...assistant.progress import Progress
@@ -108,7 +108,7 @@ class ChatService:
                 yield payload
                 continue
             chunk, metadata = payload
-            if metadata["langgraph_node"] == TOOLS_NODE:
+            if metadata["langgraph_node"] in TOOL_NODES:
                 # De las tools solo sale lo que arman para el cliente; su texto es para el modelo.
                 if isinstance(chunk, ToolMessage) and chunk.name in INTERFACE_TOOLS and chunk.artifact:
                     yield chunk.artifact

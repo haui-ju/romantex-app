@@ -21,7 +21,7 @@ from .nodes import (
     PreferenceUpdater,
     node_tool_cycle,
 )
-from .state import AgentState
+from .state import AgentInput, AgentState
 
 MODERATE_NODE = "moderate"
 # Camino de los mensajes que la moderación rechaza: responde el texto fijo de la política.
@@ -39,6 +39,8 @@ REPLY_NODES = {
 # tools_condition manda a estos nodos cuando el modelo pide una tool; cada camino con modelo tiene el suyo.
 TOOLS_NODE = "tools"
 RECOMMENDATION_TOOLS_NODE = "recommendation_tools"
+# Los nodos de tools: de ahí sale lo que las tools arman para el cliente.
+TOOL_NODES = frozenset({TOOLS_NODE, RECOMMENDATION_TOOLS_NODE})
 MAX_TOOL_ROUNDS = 3
 # La ejecución más larga permitida son 2 pasos (clasificar y redactar) más 2 por ronda (tool y volver a redactar),
 # más uno por cada paso opcional (moderar y aprender); LangGraph exige que el límite supere en uno a los pasos.
@@ -70,7 +72,7 @@ def build_graph(
     """
     messages = behavior.policy.messages
 
-    builder = StateGraph(AgentState)
+    builder = StateGraph(AgentState, input_schema=AgentInput)
     builder.add_node(CLASSIFY_NODE, ClassifyNode(classifier, messages.understanding_status))
     if moderation is None:
         builder.add_edge(START, CLASSIFY_NODE)
@@ -79,8 +81,11 @@ def build_graph(
         # Lo rechazado se olvida: no vuelve a llegar a ningún modelo en los turnos siguientes.
         builder.add_node(MODERATED_NODE, FixedReplyNode(messages.moderated_reply, forget_input=True))
         builder.add_edge(START, MODERATE_NODE)
+        # La lista de destinos es para dibujar el grafo (Studio, LangSmith): sin ella no se ven las aristas.
         builder.add_conditional_edges(
-            MODERATE_NODE, lambda state: MODERATED_NODE if state["flagged"] else CLASSIFY_NODE
+            MODERATE_NODE,
+            lambda state: MODERATED_NODE if state["flagged"] else CLASSIFY_NODE,
+            [MODERATED_NODE, CLASSIFY_NODE],
         )
         builder.add_edge(MODERATED_NODE, END)
     builder.add_conditional_edges(CLASSIFY_NODE, lambda state: REPLY_NODES[state["intent"]], list(REPLY_NODES.values()))

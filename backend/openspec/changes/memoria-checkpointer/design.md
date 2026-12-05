@@ -26,6 +26,8 @@ El grafo se compila sin checkpointer: cada `ainvoke` parte vacío. `langgraph-ch
 
 **10. El clasificador ve la conversación reciente.** Sin esto «compáralas» se clasifica como fuera de tema (hallazgo de la prueba real). `ClassifyNode` pasa a `classify(message, history)` los últimos 4 mensajes con texto (cliente y asistente, 300 caracteres cada uno; sin tools) y el clasificador los envía como un `HumanMessage` aparte antes del mensaje; el prompt dice que sirven solo para entender referencias. Se vuelve a medir la evaluación (50/50) y la de inyección (14/14).
 
+**11. `ChatService` lee las tools de ambos caminos** (`TOOL_NODES`). Hallazgo de la prueba real: solo leía el nodo `tools`, y el camino de recomendación usa `recommendation_tools`, así que sus tarjetas, tabla y botones nunca llegaban al cliente (error anterior a este change, que la prueba existente no veía porque usaba la intención de consulta).
+
 ## Risks / Trade-offs
 
 - **Una llamada extra por consulta o recomendación** → corre después de enviar el texto; el flujo cierra un poco más tarde. Se mide a mano.

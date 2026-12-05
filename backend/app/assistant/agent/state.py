@@ -1,6 +1,13 @@
 from langgraph.graph import MessagesState
+from typing_extensions import TypedDict
 
 from ..intent import Intent
+
+
+class AgentInput(TypedDict):
+    """Lo único que se envía al grafo: el mensaje del cliente (el resto lo anotan los nodos)."""
+
+    messages: list
 
 
 class AgentState(MessagesState):

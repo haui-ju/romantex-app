@@ -26,3 +26,4 @@
 - [x] 5.1 Pruebas del grafo, de la memoria entre dos mensajes y del flujo SSE; arquitectura (`memory` nivel 1)
 - [x] 5.2 `PATRON.md`, README, `solucion.md`, `pasos-app.md` y `temp/b23-*.md`
 - [x] 5.3 Suite, `ruff`, verificación real: «compáralas» y preferencia tras reiniciar el servidor
+- [x] 5.4 `ChatService` emite lo que arman las tools del camino de recomendación (`TOOL_NODES`) y una prueba lo cubre

@@ -277,3 +277,10 @@ async def test_the_classifier_gets_the_recent_spoken_messages_but_not_tool_traff
     await graph.ainvoke({"messages": [HumanMessage("¿y dos?")]}, config)  # type: ignore[arg-type]
     assert seen[0] == ("¿1 metro en yardas?", [])
     assert seen[1] == ("¿y dos?", ["Cliente: ¿1 metro en yardas?", "Asistente: Es 1,09"])
+
+
+async def test_the_drawn_graph_shows_where_moderation_can_lead_and_asks_only_for_messages():
+    compiled = moderated_graph(Scripted(Intent.CONTACT), False)
+    edges = {(edge.source, edge.target) for edge in compiled.get_graph().edges}
+    assert {(MODERATE_NODE, MODERATED_NODE), (MODERATE_NODE, CLASSIFY_NODE), (MODERATED_NODE, "__end__")} <= edges
+    assert set(compiled.get_input_jsonschema()["properties"]) == {"messages"}
