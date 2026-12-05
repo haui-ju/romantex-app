@@ -36,6 +36,8 @@ Existen la imagen del backend (probada en ARM64 emulado), `infra/local/init/00-i
 
 **10. Perfil explícito:** los scripts exigen `AWS_PROFILE`, muestran cuenta y región y piden confirmación antes de crear o borrar.
 
+**12. Menos espera** (tras medir el primer ciclo: servicio 5,6 min al crear y 8,1 al borrar; RDS 5,1 al crear): `down.sh` borra API y RDS a la vez después del respaldo, y las imágenes se etiquetan con la huella de su contenido para no reconstruir lo que no cambió (`FORCE_BUILD=si` fuerza). *Descartado:* crear RDS y API a la vez, porque la API necesita la dirección de la base.
+
 ## Risks / Trade-offs
 
 - [Mientras esté encendida, ALB, Fargate, RDS e IP públicas consumen créditos] → `down.sh`, `check.sh` y presupuesto.

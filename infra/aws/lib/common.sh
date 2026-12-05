@@ -56,11 +56,20 @@ deploy_stack() {
   fi
 }
 
-delete_stack() {
-  stack_exists "$1" || return 0
-  step "eliminando la pila $1"
-  aws cloudformation delete-stack --stack-name "$1"
-  aws cloudformation wait stack-delete-complete --stack-name "$1" || fail "la pila $1 no se pudo eliminar: revísala en la consola"
+# delete_stacks <pila>...: pide todos los borrados primero y luego espera; así se hacen a la vez.
+delete_stacks() {
+  local stack deleting=()
+  for stack in "$@"; do
+    stack_exists "$stack" || continue
+    step "eliminando la pila $stack"
+    aws cloudformation delete-stack --stack-name "$stack"
+    deleting+=("$stack")
+  done
+  for stack in "${deleting[@]}"; do
+    aws cloudformation wait stack-delete-complete --stack-name "$stack" ||
+      fail "la pila $stack no se pudo eliminar: revísala en la consola"
+    echo "pila $stack eliminada"
+  done
 }
 
 # run_task <init|ops> <orden>: lanza la tarea dentro de la VPC, muestra su log y falla si ella falla.

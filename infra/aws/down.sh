@@ -12,6 +12,5 @@ export CONFIRMED=si
 if stack_exists "$DATA_STACK"; then
   "$AWS_DIR/backup.sh"
 fi
-delete_stack "$API_STACK"
-delete_stack "$DATA_STACK"
+delete_stacks "$API_STACK" "$DATA_STACK"
 "$AWS_DIR/check.sh"

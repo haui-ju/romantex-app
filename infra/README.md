@@ -20,6 +20,7 @@ cd aws && cp .env.example .env   # una vez; indica el perfil y el correo
 ./validate.sh                    # revisa sin tocar AWS
 ./up.sh                          # enciende y muestra la URL
 ./down.sh                        # respalda y apaga lo que cobra por hora
+FORCE_BUILD=si ./up.sh           # reconstruye las imágenes aunque el código no haya cambiado (parches)
 ```
 
 | Script | Qué hace |
