@@ -12,6 +12,8 @@ FIXED_REPLY_INTENTS = (Intent.OFF_TOPIC,)
 
 class Limits(Definition):
     max_message_chars: int = Field(gt=0, le=10_000)
+    # Cuántos mensajes recientes se envían al modelo; el estado guarda todos.
+    history_messages: int = Field(default=10, ge=2, le=50)
 
 
 class Messages(Definition):
@@ -58,5 +60,6 @@ class Behavior(Definition):
     sql_prompt: str = Field(min_length=1)
     recommendation_prompt: str = Field(min_length=1)
     contact_prompt: str = Field(min_length=1)
+    preferences_prompt: str = Field(min_length=1)
     policy: Policy
     actions: list[ActionDefinition]

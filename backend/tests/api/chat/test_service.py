@@ -277,3 +277,16 @@ async def test_a_message_flagged_by_moderation_streams_only_the_fixed_text():
     types = [event["type"] for event in decoded]
     assert types == ["start", "start-step", "text-start", "text-delta", "text-end", "finish-step", "finish"]
     assert decoded[3]["delta"] == "Texto-de-moderacion"
+
+
+async def test_every_run_uses_the_single_conversation_thread():
+    seen = []
+
+    class Spy:
+        async def astream(self, state, config, **kwargs):
+            seen.append(config)
+            return
+            yield
+
+    events = [event async for event in ChatService(Spy(), POLICY_ERROR).stream_events("hola")]  # type: ignore[arg-type]
+    assert seen == [{"configurable": {"thread_id": "1"}}] and events[-1] == DONE

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import pytest
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 
@@ -35,7 +37,7 @@ def search_service(outcome: list[FabricMatch] | Exception, calls: list | None = 
 
 
 class AlwaysRecommend:
-    async def classify(self, message: str) -> Intent:
+    async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
         return Intent.RECOMMENDATION
 
 

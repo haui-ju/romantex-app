@@ -3,11 +3,13 @@
 # El tono y lo que puede o no hacer el asistente van en system-prompt.md; aquí solo lo que es política.
 
 # Versión del perfil: súbela en 1 con cada cambio del prompt o de la política. Queda en la traza de LangSmith.
-version: 9
+version: 10
 
 limits:
   # Longitud máxima del mensaje del cliente, en caracteres.
   max_message_chars: 1000
+  # Cuántos mensajes recientes ve el modelo (el estado guarda todos). Entre 2 y 50.
+  history_messages: 10
 
 # Prohibiciones firmes: se agregan al final del prompt del sistema, en este orden.
 rules:

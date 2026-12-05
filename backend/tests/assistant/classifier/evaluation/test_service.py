@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Sequence
 
 import pytest
 
@@ -24,7 +25,7 @@ async def test_never_runs_more_calls_than_the_limit():
     running = peak = 0
 
     class Slow(ScriptedClassifier):
-        async def classify(self, message: str) -> Intent:
+        async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
             nonlocal running, peak
             running += 1
             peak = max(peak, running)

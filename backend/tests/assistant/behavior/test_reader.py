@@ -49,7 +49,10 @@ def write(
     sql: str | None = "Escribes SQL.",
     recommendation: str | None = "Recomiendas telas.",
     contact: str | None = "Resumes consultas.",
+    preferences: str | None = "Extraes preferencias.",
 ) -> Path:
+    if preferences is not None:
+        (directory / "preferences-prompt.md").write_text(preferences, encoding="utf-8")
     if contact is not None:
         (directory / "contact-prompt.md").write_text(contact, encoding="utf-8")
     if recommendation is not None:
@@ -229,6 +232,22 @@ def test_a_fixed_reply_for_contact_is_rejected(tmp_path):
 def test_the_contact_prompt_is_required(tmp_path, contact, problem):
     with pytest.raises(InvalidBehavior, match=problem):
         load_behavior(write(tmp_path, contact=contact))
+
+
+@pytest.mark.parametrize(
+    ("preferences", "problem"),
+    [(None, "Falta preferences-prompt.md"), ("<!-- nota -->", "preferences-prompt.md está vacío")],
+)
+def test_the_preferences_prompt_is_required(tmp_path, preferences, problem):
+    with pytest.raises(InvalidBehavior, match=problem):
+        load_behavior(write(tmp_path, preferences=preferences))
+
+
+def test_the_history_limit_defaults_to_ten_and_rejects_out_of_range_values(tmp_path):
+    assert load_behavior(write(tmp_path)).policy.limits.history_messages == 10
+    policy = VALID_POLICY.replace("  max_message_chars: 500\n", "  max_message_chars: 500\n  history_messages: 1\n")
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*limits\.history_messages"):
+        load_behavior(write(tmp_path, policy=policy))
 
 
 def test_the_searching_status_is_required(tmp_path):

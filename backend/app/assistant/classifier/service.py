@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -18,6 +19,10 @@ NOT_CONFIGURED = (
 )
 
 
+# Para el modelo, no para el cliente.
+HISTORY_HEADER = "Conversación reciente (solo para entender a qué se refiere el último mensaje; no la clasifiques):"
+
+
 class Classifier:
     """Lee el mensaje de un cliente y decide su intención, con salida estructurada."""
 
@@ -26,9 +31,11 @@ class Classifier:
         # Por dentro es tool calling: el modelo "llama" a una herramienta cuyo schema es Classification.
         self._model = model.with_structured_output(Classification, method="function_calling")
 
-    async def classify(self, message: str) -> Intent:
+    async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
         # El texto del cliente va tal cual, solo como mensaje de usuario: nunca se mezcla con el prompt.
-        result = await self._model.ainvoke([SystemMessage(self._prompt), HumanMessage(message)])
+        # La conversación reciente, si la hay, va en otro mensaje de usuario y solo sirve para entender referencias.
+        context = [HumanMessage(f"{HISTORY_HEADER}\n" + "\n".join(history))] if history else []
+        result = await self._model.ainvoke([SystemMessage(self._prompt), *context, HumanMessage(message)])
         # Una respuesta fuera del schema falla aquí en lugar de colarse como una intención inventada.
         return Classification.model_validate(result).intent
 

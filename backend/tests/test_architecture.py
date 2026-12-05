@@ -18,6 +18,7 @@ LEVELS = {
     "products": 1,
     "contact": 1,
     "moderation": 1,
+    "memory": 1,
     "sql": 1,
     "behavior": 1,
     "llm": 0,

@@ -4,6 +4,7 @@ from typing import Any, Literal, cast
 from uuid import uuid4
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 
 from ...assistant.agent import MODERATED_NODE, REPLY_NODES, TOOLS_NODE
@@ -43,6 +44,8 @@ from ..contract.parts import (
 logger = logging.getLogger("app.chat")
 
 MAX_BUTTONS = 3
+# Un único historial por ahora: el hilo de la memoria es la conversación 1 (B24 la reutiliza).
+THREAD_CONFIG: RunnableConfig = {"configurable": {"thread_id": "1"}}
 # Lo que una tool deja para el cliente además del texto: botones, tarjetas o una tabla.
 Artifact = list[ActionButton] | list[ProductCard] | Comparison
 INTERFACE_TOOLS = {SHOW_ACTIONS, SHOW_PRODUCT_CARDS, SHOW_COMPARISON_TABLE}
@@ -95,7 +98,9 @@ class ChatService:
 
     async def _run(self, message: str) -> AsyncIterator[Progress | ContactLink | str | Artifact]:
         """Avisos de avance, trozos de la respuesta y botones pedidos, en el orden en que salen del grafo."""
-        stream = self._agent.astream({"messages": [HumanMessage(message)]}, stream_mode=["custom", "messages"])
+        stream = self._agent.astream(
+            {"messages": [HumanMessage(message)]}, THREAD_CONFIG, stream_mode=["custom", "messages"]
+        )
         # LangGraph tipa cada elemento como unión de modos: con una lista de modos es la tupla (modo, contenido).
         async for item in stream:
             mode, payload = cast(tuple[str, Any], item)

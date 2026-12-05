@@ -41,6 +41,7 @@ def behavior(version: int = 1) -> Behavior:
         sql_prompt="Escribes SQL.",
         recommendation_prompt="Recomiendas telas.",
         contact_prompt="Resumes consultas.",
+        preferences_prompt="Extraes preferencias.",
         actions=actions(),
         policy=Policy(version=version, limits=Limits(max_message_chars=10), messages=messages()),
     )

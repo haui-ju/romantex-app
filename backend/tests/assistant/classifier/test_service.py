@@ -54,6 +54,7 @@ def _behavior() -> Behavior:
             "sql_prompt": PROMPT,
             "recommendation_prompt": PROMPT,
             "contact_prompt": PROMPT,
+            "preferences_prompt": PROMPT,
             "policy": {
                 "version": 1,
                 "limits": {"max_message_chars": 10},
@@ -75,3 +76,12 @@ def test_build_classifier_needs_the_router_model():
 def test_build_classifier_with_configuration():
     configured = settings(OPENAI_API_KEY="sk-prueba", ROUTER_MODEL="modelo-r")
     assert isinstance(build_classifier(configured, _behavior()), Classifier)
+
+
+async def test_the_recent_conversation_goes_in_its_own_user_message_before_the_text():
+    model = StructuredFakeModel(reply={"intent": "consulta"}, seen=[])
+    await Classifier(model, PROMPT).classify("Compáralas", ["Cliente: telas para sofá", "Asistente: hay dos"])
+    system, context, human = model.seen[0]
+    assert system.content == PROMPT and human.content == "Compáralas"
+    assert isinstance(context, HumanMessage)
+    assert str(context.content).endswith("Cliente: telas para sofá\nAsistente: hay dos")

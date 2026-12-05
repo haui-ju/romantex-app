@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import pytest
 from langchain_core.messages import HumanMessage, ToolMessage
 
@@ -17,7 +19,7 @@ class Always:
     def __init__(self, intent: Intent) -> None:
         self.intent = intent
 
-    async def classify(self, message: str) -> Intent:
+    async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
         return self.intent
 
 

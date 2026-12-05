@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from app.assistant.classifier.evaluation.models import EvalCase
 from app.assistant.classifier.service import Classifier
 from app.assistant.intent import Intent
@@ -10,7 +12,7 @@ class ScriptedClassifier(Classifier):
         self.answers = answers
         self.asked: list[str] = []
 
-    async def classify(self, message: str) -> Intent:
+    async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
         self.asked.append(message)
         answer = self.answers[message]
         if isinstance(answer, Exception):

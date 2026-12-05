@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from typing import cast
 
 import pytest
@@ -20,7 +21,7 @@ pytestmark = pytest.mark.anyio
 
 
 class AlwaysQuery:
-    async def classify(self, message: str) -> Intent:
+    async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
         return Intent.DATA_QUERY
 
 

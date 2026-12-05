@@ -1,3 +1,7 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,9 +11,12 @@ from .api.docs.router import router as docs_router
 from .api.health.router import router as health_router
 from .assistant.agent import build_agent
 from .assistant.behavior import Behavior, load_behavior
+from .assistant.memory import build_memory
 from .common.logging import RequestLogMiddleware, configure_logging
 from .common.settings import ServerSettings, load_settings
 from .common.tracing import configure_tracing
+
+logger = logging.getLogger("app")
 
 
 def create_app(settings: ServerSettings | None = None, behavior: Behavior | None = None) -> FastAPI:
@@ -19,7 +26,29 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
     configure_logging(settings.log_level)
     configure_tracing(settings)
 
-    app = FastAPI(title="Asistente ROMANTEX", docs_url=None, redoc_url=None)
+    # None sin base o con FAKE_LLM: el agente no recuerda entre mensajes.
+    memory = build_memory(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if memory is None:
+            yield
+            return
+        try:
+            saver = await memory.open()
+        except Exception:
+            # Sin base el servidor sigue respondiendo con el agente sin memoria (el log no lleva la contraseña).
+            logger.warning("Sin memoria de la conversación: la base no respondió")
+            yield
+            return
+        # El pool necesita el lazo de eventos del servidor: el agente con memoria se arma recién ahora.
+        app.state.agent = build_agent(settings, behavior, saver)
+        try:
+            yield
+        finally:
+            await memory.close()
+
+    app = FastAPI(title="Asistente ROMANTEX", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.behavior = behavior
 
     # El orden importa: el middleware agregado al último es el más externo. CORS va por dentro del registro de

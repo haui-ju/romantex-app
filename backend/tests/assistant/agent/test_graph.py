@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Sequence
 
 import pytest
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
@@ -33,7 +34,7 @@ class Scripted:
         self.answer = answer
         self.seen: list[str] = []
 
-    async def classify(self, message: str) -> Intent:
+    async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
         self.seen.append(message)
         if isinstance(self.answer, Exception):
             raise self.answer
@@ -59,14 +60,14 @@ async def test_each_intent_takes_only_its_own_path(intent):
         if writes
         else ("No puedo derivar ahora." if intent is Intent.CONTACT else "Respuesta de fuera_de_tema")
     )
-    assert updates[-1][REPLY_NODES[intent]]["messages"][0].content == expected
+    assert updates[-1][REPLY_NODES[intent]]["messages"][-1].content == expected
 
 
 async def test_the_progress_arrives_while_the_model_is_still_classifying():
     received = asyncio.Event()
 
     class Waiting(Scripted):
-        async def classify(self, message: str) -> Intent:
+        async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
             # Solo termina si el aviso ya llegó a quien lee el flujo; si no, vence el plazo.
             await asyncio.wait_for(received.wait(), timeout=1)
             return await super().classify(message)
@@ -100,7 +101,7 @@ async def test_the_profile_version_reaches_the_calls_inside_the_graph():
     seen: list[dict] = []
 
     class Spy(Scripted):
-        async def classify(self, message: str) -> Intent:
+        async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
             def record(_: str, config: RunnableConfig) -> Intent:
                 seen.append(config.get("metadata", {}))
                 return Intent.CONTACT
@@ -223,7 +224,7 @@ async def test_a_flagged_message_gets_the_fixed_text_without_classifying_or_call
     answer_model = model(says("no debe usarse"))
     updates = [update async for update in run(moderated_graph(classifier, True, answer_model))]
     assert [next(iter(update)) for update in updates] == [MODERATE_NODE, MODERATED_NODE]
-    assert updates[-1][MODERATED_NODE]["messages"][0].content == "Texto-de-moderacion"
+    assert updates[-1][MODERATED_NODE]["messages"][-1].content == "Texto-de-moderacion"
     assert classifier.seen == [] and answer_model.seen == []
 
 
@@ -257,3 +258,22 @@ async def test_the_client_message_never_enters_a_system_prompt():
         assert isinstance(system, SystemMessage) and human.content == text
         prompts.append(system.content)
     assert prompts[0] == prompts[1]
+
+
+async def test_the_classifier_gets_the_recent_spoken_messages_but_not_tool_traffic():
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    seen: list[tuple[str, list[str]]] = []
+
+    class Spy(Scripted):
+        async def classify(self, message: str, history: Sequence[str] = ()) -> Intent:
+            seen.append((message, list(history)))
+            return Intent.DATA_QUERY
+
+    answer_model = model(asks("meters_to_yards", meters=1), says("Es 1,09"), says("Listo"))
+    graph = build_graph(Spy(Intent.DATA_QUERY), answer_model, behavior(), checkpointer=InMemorySaver())
+    config = {"configurable": {"thread_id": "1"}}
+    await graph.ainvoke({"messages": [HumanMessage("¿1 metro en yardas?")]}, config)  # type: ignore[arg-type]
+    await graph.ainvoke({"messages": [HumanMessage("¿y dos?")]}, config)  # type: ignore[arg-type]
+    assert seen[0] == ("¿1 metro en yardas?", [])
+    assert seen[1] == ("¿y dos?", ["Cliente: ¿1 metro en yardas?", "Asistente: Es 1,09"])

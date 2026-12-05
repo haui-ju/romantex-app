@@ -68,6 +68,7 @@ Tras editar: subir `version` en `policy.yaml` y reiniciar el servidor.
 | `sql-prompt.md` | Cómo escribe el SQL |
 | `recommendation-prompt.md` | Cómo recomienda telas con las fichas |
 | `contact-prompt.md` | Cómo resume la consulta para el asesor (el número va en `WHATSAPP_NUMBER`) |
+| `preferences-prompt.md` | Cómo extrae las preferencias del cliente (se guardan como datos, no como instrucciones) |
 | `actions.yaml` | Botones permitidos |
 | `policy.yaml` | Límites, reglas y textos fijos |
 

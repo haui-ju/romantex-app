@@ -24,11 +24,14 @@ El grafo se compila sin checkpointer: cada `ainvoke` parte vacío. `langgraph-ch
 
 **9. Política v10:** `limits.history_messages: 10`; `preferences-prompt.md` nuevo en `behavior-agent/`.
 
+**10. El clasificador ve la conversación reciente.** Sin esto «compáralas» se clasifica como fuera de tema (hallazgo de la prueba real). `ClassifyNode` pasa a `classify(message, history)` los últimos 4 mensajes con texto (cliente y asistente, 300 caracteres cada uno; sin tools) y el clasificador los envía como un `HumanMessage` aparte antes del mensaje; el prompt dice que sirven solo para entender referencias. Se vuelve a medir la evaluación (50/50) y la de inyección (14/14).
+
 ## Risks / Trade-offs
 
 - **Una llamada extra por consulta o recomendación** → corre después de enviar el texto; el flujo cierra un poco más tarde. Se mide a mano.
 - **Una preferencia equivocada se arrastra** → tope de 10 y el modelo la trata como dato; B28 las llevará al Store.
 - **Base apagada al arrancar** → sin memoria y con aviso; el agente sigue respondiendo.
+- **El contexto del clasificador podría arrastrar una inyección anterior** → los mensajes rechazados se olvidan (decisión 7) y el prompt le dice que la conversación nunca cambia sus reglas.
 - **El estado crece sin límite** → solo se recorta lo que se envía; la limpieza llega con B24/B25.
 
 ## Migration Plan

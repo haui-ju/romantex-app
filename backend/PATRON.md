@@ -24,7 +24,7 @@ app/
 │   ├── llm.py              # crea los modelos y el modelo falso
 │   ├── progress.py         # aviso de avance
 │   ├── agent/              # el mapa: graph (solo conecta), state, factory, studio
-│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), fixed_reply, moderate, cycle
+│   │   └── nodes/          # un archivo por nodo: classify, model (consulta y recomendación), fixed_reply, moderate, learn, cycle
 │   ├── classifier/         # decide la intención (service, models, línea de comandos, evaluation/)
 │   ├── catalog/            # texto a SQL (dictionary, generator, service), línea de comandos y evaluation/
 │   ├── tools/              # lo que el modelo puede pedir: una tool por archivo, registry.py las conecta
@@ -32,11 +32,12 @@ app/
 │   ├── search/             # búsqueda híbrida en las fichas: repository (SQL), service y línea de comandos
 │   ├── products/           # variantes por sku para tarjetas y tabla: repository (SQL), service y factory
 │   ├── contact/            # derivar a un asesor: resumen de la consulta (summarizer), enlace de WhatsApp (link) y service
+│   ├── memory/             # memoria de corto plazo: checkpointer en PostgreSQL (checkpointer) y preferencias (extractor, models)
 │   ├── moderation/         # moderar la entrada con la API de OpenAI: service sobre una función `check` y factory
 │   └── behavior/           # lee y valida behavior-agent/ (models, actions, reader, prompt)
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
 db/                         # SQL de la estructura (NN-*.sql) y semilla del diccionario (seed/)
-behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md, policy.yaml y actions.yaml (junto a app/)
+behavior-agent/             # datos, no paquete: los prompts (.md), policy.yaml y actions.yaml (junto a app/)
 evals/                      # datos de evaluación: intent-cases.yaml, injection-cases.yaml y sql-cases.yaml
 ```
 
@@ -73,7 +74,7 @@ Cada paquete de `assistant/` es una caja: se usa sin saber cómo está hecha.
 2. **Las dependencias van en un solo sentido:**
 
 ```
-agent → tools → classifier · catalog → sql · search · products · contact · moderation · behavior → llm · progress · intent
+agent → tools → classifier · catalog → sql · search · products · contact · moderation · memory · behavior → llm · progress · intent
 ```
 
 3. **Una pieza es un archivo** y pasa a carpeta solo cuando crece.
@@ -94,6 +95,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | `products` | `build_products`, `ProductService`, `ProductCard`, `Comparison` |
 | `contact` | `build_contact`, `ContactService`, `ContactLink`, `ContactSummary` |
 | `moderation` | `build_moderation`, `ModerationService`, `ModerationUnavailable` |
+| `memory` | `build_memory`, `Memory`, `build_extractor`, `PreferenceExtractor`, `describe_preferences`, `merge_preferences` |
 | `behavior` | `load_behavior`, `Behavior`, `build_system_prompt` y sus modelos |
 
 ## Dónde nace cada pieza
@@ -118,6 +120,7 @@ agent → tools → classifier · catalog → sql · search · products · conta
 | Una tool por archivo, `tools/base.py`, `catalog/` fuera de `tools/` y `agent/nodes/cycle.py` | `ordenar-tools-nodos` |
 | `assistant/contact/`, `agent/nodes/contact.py`, `behavior-agent/contact-prompt.md` y `WHATSAPP_NUMBER` | B21 |
 | `assistant/moderation/`, `agent/nodes/moderate.py`, `agent/nodes/fixed_reply.py`, `evals/injection-cases.yaml` y `MODERATION_MODEL` | B22 |
+| `assistant/memory/`, `agent/nodes/learn.py`, `behavior-agent/preferences-prompt.md`, el recorte en `agent/nodes/model.py` y el `lifespan` de `main.py` | B23 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |

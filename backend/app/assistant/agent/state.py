@@ -8,3 +8,5 @@ class AgentState(MessagesState):
 
     flagged: bool
     intent: Intent
+    # Lo que el cliente dijo de sí mismo; se guarda en la memoria y llega al modelo como datos.
+    preferences: list[str]
