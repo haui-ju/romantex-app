@@ -1,7 +1,7 @@
 # recomendacion-telas Specification
 
 ## Purpose
-TBD - created by archiving change nodo-recomendacion. Update Purpose after archive.
+Sugerir telas según la necesidad del cliente a partir de las fichas del catálogo, sin inventar productos.
 
 ## Requirements
 

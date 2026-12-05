@@ -21,7 +21,7 @@ El modelo SHALL pedir botones solo con la tool `show_actions`, indicando ids y v
 - **THEN** el botón tiene la etiqueta «Convertir 50 m a yardas» y el mensaje «¿Cuántas yardas son 50 metros?»
 
 ### Requirement: Descarte de peticiones inválidas
-La API SHALL descartar toda acción con un id que no esté en el diccionario, con parámetros faltantes o sobrantes, con un número que no sea mayor que 0 o con un texto vacío o de más de 80 caracteres. Las demás SHALL mantenerse, el descarte SHALL registrarse en el log y el modelo SHALL saber cuáles se descartaron.
+La API SHALL descartar toda acción con un id que no esté en el diccionario, con parámetros faltantes o sobrantes, con un número que no sea mayor que 0 o con un texto vacío o de más de 160 caracteres. Las demás SHALL mantenerse, el descarte SHALL registrarse en el log y el modelo SHALL saber cuáles se descartaron.
 
 #### Scenario: Id inventado
 - **WHEN** el modelo pide `recommend_fabric` y `comprar_ahora`

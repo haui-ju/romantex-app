@@ -13,7 +13,7 @@ El backend SHALL configurar `ruff` (lint y formato) y `pyright` en `pyproject.to
 - **THEN** los tres terminan con código 0
 
 ### Requirement: Estructura por responsabilidad y nombres en inglés
-El código del backend SHALL organizarse en subpaquetes por tema, con un archivo por responsabilidad (modelos, lectura, repositorio, servicio), y SHALL nombrar en inglés sus archivos, carpetas, clases, funciones y variables. El paquete `app/loader` SHALL separar la semilla inicial (`seed/`) de las tareas de mantenimiento repetibles (`maintenance/`: `embeddings`, `dictionary`, `checkpointer` y `verification`), con lo compartido (`database`, configuración y errores) fuera de ambos. Los comentarios, docstrings y mensajes al usuario SHALL estar en español. Los identificadores de la base de datos SHALL aparecer solo dentro de cadenas SQL.
+El código del backend SHALL organizarse en subpaquetes por tema, con un archivo por responsabilidad (modelos, lectura, repositorio, servicio), y SHALL nombrar en inglés sus archivos, carpetas, clases, funciones y variables. Los comentarios, docstrings y mensajes al usuario SHALL estar en español. Los identificadores de la base de datos SHALL aparecer solo dentro de cadenas SQL.
 
 #### Scenario: Sin nombres en español en el código
 - **WHEN** se listan los archivos y los identificadores Python de `app/` y `tests/`
@@ -22,6 +22,13 @@ El código del backend SHALL organizarse en subpaquetes por tema, con un archivo
 #### Scenario: Un módulo, una responsabilidad
 - **WHEN** se revisa un archivo de `app/loader/`
 - **THEN** contiene una sola de estas responsabilidades: modelos, lectura, repositorio SQL o servicio
+
+### Requirement: Carga separada en semilla y mantenimiento
+El paquete `app/loader` SHALL separar la semilla inicial (`seed/`) de las tareas de mantenimiento repetibles (`maintenance/`: `embeddings`, `dictionary`, `checkpointer` y `verification`), con lo compartido (`database`, configuración y errores) fuera de ambos.
+
+#### Scenario: Carpetas de la carga
+- **WHEN** se listan las carpetas de `app/loader/`
+- **THEN** existen `seed/`, `maintenance/` y `database/` como paquetes separados
 
 ### Requirement: Pydantic en los bordes
 La configuración desde variables de entorno, las definiciones leídas de YAML y los ejemplos del diccionario SHALL modelarse con Pydantic v2 (`pydantic-settings` para la configuración), no con dicts a mano ni dataclasses. Los nombres de las variables de entorno SHALL conservarse.
@@ -42,15 +49,7 @@ La carga SHALL ejecutarse como `python -m app.loader <paso>` y `todo` SHALL ejec
 - **THEN** `semilla` informa que no hizo nada, no cambia ningún conteo y no se llama al servicio de embeddings
 
 ### Requirement: Servidor organizado por tema
-El código del servidor bajo `app/` SHALL separarse en tres zonas: `api/` para los endpoints (una carpeta por tema, por ejemplo `health/`, `chat/`, `conversations/`), `common/` para lo compartido (configuración, logs, errores, trazas y documentación de la API) y `assistant/` para el agente y su comportamiento (`agent/`, `behavior/` y los módulos que se sumen). Cada tema de `api/` SHALL tener `router.py` (solo HTTP) y `schemas.py` (modelos Pydantic), y `service.py` o `repository.py` únicamente cuando exista lógica o SQL que alojar. `loader/` SHALL seguir como paquete propio de `app/`. Un router SHALL no contener lógica de negocio ni SQL. Ninguna carpeta o archivo SHALL existir solo por simetría.
-
-#### Scenario: Tema nuevo
-- **WHEN** se agrega un tema al servidor
-- **THEN** vive en su propia carpeta dentro de `api/` con `router.py` y `schemas.py` y se registra en `main.py`
-
-#### Scenario: Sin carpetas por capa
-- **WHEN** se listan las carpetas de `app/api/`
-- **THEN** no existen carpetas por capa como `routes/` o `schemas/` y cada ruta del servidor está en la carpeta de su tema
+El código del servidor bajo `app/` SHALL separarse en `api/` para los endpoints (una carpeta por tema), `common/` para lo compartido (configuración, logs, errores, trazas y documentación de la API) y `assistant/` para el agente y su comportamiento. `loader/` SHALL seguir como paquete propio de `app/`.
 
 #### Scenario: Lo compartido y el asistente fuera de api
 - **WHEN** se listan las carpetas de `app/`
@@ -61,6 +60,17 @@ El código del servidor bajo `app/` SHALL separarse en tres zonas: `api/` para l
 - **THEN** pasan sin modificar sus aserciones y las rutas, los campos y las respuestas son los mismos
 - **WHEN** se ejecutan `ruff check`, `ruff format --check` y `pyright` en `backend/`
 - **THEN** los tres terminan con código 0
+
+### Requirement: Contenido de cada tema del servidor
+Cada tema de `api/` SHALL tener `router.py` (solo HTTP) y `schemas.py` (modelos Pydantic), y `service.py` o `repository.py` únicamente cuando exista lógica o SQL que alojar. Un router SHALL no contener lógica de negocio ni SQL. Ninguna carpeta o archivo SHALL existir solo por simetría.
+
+#### Scenario: Tema nuevo
+- **WHEN** se agrega un tema al servidor
+- **THEN** vive en su propia carpeta dentro de `api/` con `router.py` y `schemas.py` y se registra en `main.py`
+
+#### Scenario: Sin carpetas por capa
+- **WHEN** se listan las carpetas de `app/api/`
+- **THEN** no existen carpetas por capa como `routes/` o `schemas/` y cada ruta del servidor está en la carpeta de su tema
 
 ### Requirement: Paquetes del asistente con puerta
 Cada paquete de `app/assistant/` SHALL publicar en su `__init__.py` lo que otros pueden usar. El código de `app/` que está fuera de un paquete SHALL importar de su puerta y no de sus archivos internos.

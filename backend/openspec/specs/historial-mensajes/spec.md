@@ -1,7 +1,7 @@
 # historial-mensajes Specification
 
 ## Purpose
-TBD - created by archiving change historial-mensajes. Update Purpose after archive.
+Guardar lo que se habló, tal como el cliente lo vio, y entregarlo al frontend para volver a cargar la conversación.
 
 ## Requirements
 

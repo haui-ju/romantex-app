@@ -1,7 +1,7 @@
 # moderacion-entrada Specification
 
 ## Purpose
-TBD - created by archiving change moderacion-fuera-tema. Update Purpose after archive.
+Detener los mensajes inapropiados antes de que lleguen a los modelos y evitar que el texto del cliente actúe como instrucción.
 
 ## Requirements
 

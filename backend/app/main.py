@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.chat.router import router as chat_router
@@ -19,6 +20,7 @@ from .assistant.memory import build_memory
 from .common.logging import RequestLogMiddleware, configure_logging
 from .common.settings import ServerSettings, load_settings
 from .common.tracing import configure_tracing
+from .common.validation import spanish_validation_error
 
 logger = logging.getLogger("app")
 
@@ -55,6 +57,7 @@ def create_app(settings: ServerSettings | None = None, behavior: Behavior | None
     app = FastAPI(title="Asistente ROMANTEX", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.behavior = behavior
     app.state.chat_turn = asyncio.Lock()
+    app.add_exception_handler(RequestValidationError, spanish_validation_error)  # type: ignore[arg-type]
 
     # El orden importa: el middleware agregado al último es el más externo. CORS va por dentro del registro de
     # peticiones para que las respuestas a OPTIONS (preflight) también queden en el log.

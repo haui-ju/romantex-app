@@ -1,7 +1,7 @@
 # interfaz-productos Specification
 
 ## Purpose
-TBD - created by archiving change tools-interfaz. Update Purpose after archive.
+Mostrar telas concretas como tarjetas o tabla comparativa, con los datos puestos por el sistema y no por el modelo.
 
 ## Requirements
 

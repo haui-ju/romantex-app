@@ -1,7 +1,7 @@
 # contacto-asesor Specification
 
 ## Purpose
-TBD - created by archiving change nodo-contacto. Update Purpose after archive.
+Derivar al cliente a un asesor de ventas con un enlace de WhatsApp que ya lleva su consulta escrita.
 
 ## Requirements
 

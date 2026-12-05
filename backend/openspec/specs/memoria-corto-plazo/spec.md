@@ -1,7 +1,7 @@
 # memoria-corto-plazo Specification
 
 ## Purpose
-TBD - created by archiving change memoria-checkpointer. Update Purpose after archive.
+Recordar la conversación entre mensajes y enviar al modelo solo la parte que necesita para responder.
 
 ## Requirements
 
@@ -28,15 +28,22 @@ El estado SHALL conservar todos los mensajes. El modelo SHALL recibir siempre en
 - **THEN** el modelo recibe el turno completo, con el mensaje del cliente, y nada anterior
 
 ### Requirement: Preferencias del cliente en el estado
-Tras responder una consulta o una recomendación, un nodo `learn` SHALL extraer del mensaje del cliente las preferencias que declare sobre sí mismo y SHALL sumarlas a las preferencias del cliente (que se conservan según `memoria-largo-plazo`), sin repetidos, con a lo sumo 10 y de hasta 80 caracteres cada una, sin saltos de línea. Si la extracción falla, el flujo SHALL terminar igual y la falla SHALL registrarse. Los caminos de contacto y fuera de tema, y los mensajes moderados, no ejecutan `learn`.
+Tras responder una consulta o una recomendación, un nodo `learn` SHALL extraer del mensaje del cliente las preferencias que declare sobre sí mismo y SHALL sumarlas a las que ya tiene (que se conservan según `memoria-largo-plazo`), sin repetidos, con a lo sumo 10, de hasta 80 caracteres y sin saltos de línea.
 
 #### Scenario: El cliente declara una preferencia
 - **WHEN** el cliente dice «tengo gatos» al pedir una tela para sofá
 - **THEN** queda una preferencia sobre los gatos y el mensaje siguiente la recibe
 
+### Requirement: Aprender no afecta a la respuesta
+Si la extracción de preferencias falla, el flujo SHALL terminar igual y la falla SHALL registrarse. Los caminos de contacto y fuera de tema, y los mensajes moderados, SHALL NOT ejecutar `learn`.
+
 #### Scenario: Falla la extracción
 - **WHEN** el modelo de extracción lanza un error
 - **THEN** la respuesta ya enviada no cambia, no se pierden las preferencias anteriores y el log registra el fallo
+
+#### Scenario: Camino sin aprendizaje
+- **WHEN** el mensaje se clasifica como `contacto`
+- **THEN** `learn` no se ejecuta
 
 ### Requirement: Las preferencias llegan como datos
 Las preferencias SHALL enviarse al modelo en un mensaje aparte que las declara datos del cliente y no instrucciones, y NUNCA dentro del prompt del sistema. Sin preferencias no se agrega ese mensaje.

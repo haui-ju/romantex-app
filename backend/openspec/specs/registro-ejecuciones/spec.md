@@ -6,7 +6,14 @@ Medir cada respuesta del asistente y guardarla en `chat.ejecuciones`, de donde s
 ## Requirements
 
 ### Requirement: Una fila de ejecución por respuesta guardada
-Con `DATABASE_URL_APP` configurado, cuando `POST /chat` guarda el mensaje del asistente SHALL guardar una fila en `chat.ejecuciones` enlazada a ese mensaje. La fila SHALL llevar la intención del camino que respondió (`consulta`, `recomendacion`, `contacto` o `fuera_de_tema`; un rechazo de la moderación cuenta como `fuera_de_tema`), las telas mostradas (ids sin repetir), si se entregó el botón de WhatsApp, `desde_cache` verdadero si alguna consulta de la petición (catálogo o búsqueda de fichas) salió de la caché y falso si no, los milisegundos hasta el primer texto y hasta el final, el modelo que redactó la respuesta y los tokens de entrada y salida sumados de todas las llamadas al modelo de esa petición.
+Con `DATABASE_URL_APP` configurado, cuando `POST /chat` guarda el mensaje del asistente SHALL guardar una fila en `chat.ejecuciones` enlazada a ese mensaje, con la intención del camino que respondió (`consulta`, `recomendacion`, `contacto` o `fuera_de_tema`; un rechazo de la moderación cuenta como `fuera_de_tema`).
+
+#### Scenario: Mensaje rechazado por la moderación
+- **WHEN** la moderación rechaza el mensaje
+- **THEN** la fila tiene intención `fuera_de_tema`, sin SQL, sin telas y con los milisegundos medidos
+
+### Requirement: Datos medidos en la fila
+La fila SHALL llevar las telas mostradas (ids sin repetir), si se entregó el botón de WhatsApp, `desde_cache` verdadero solo si alguna consulta de la petición salió de la caché, los milisegundos hasta el primer texto y hasta el final, el modelo que redactó y los tokens de entrada y salida sumados de todas las llamadas.
 
 #### Scenario: Consulta con tarjetas
 - **WHEN** el cliente pregunta por telas y la respuesta muestra dos tarjetas
@@ -20,9 +27,8 @@ Con `DATABASE_URL_APP` configurado, cuando `POST /chat` guarda el mensaje del as
 - **WHEN** la respuesta entrega el botón de WhatsApp
 - **THEN** la fila tiene intención `contacto` y `derivo_whatsapp` verdadero
 
-#### Scenario: Mensaje rechazado por la moderación
-- **WHEN** la moderación rechaza el mensaje
-- **THEN** la fila tiene intención `fuera_de_tema`, sin SQL, sin telas y con los milisegundos medidos
+### Requirement: Fila de una respuesta fallida
+Si la respuesta falla después de clasificar, la fila SHALL llevar en `error` el tipo del error, sin su texto. Si falla antes de clasificar SHALL NOT guardarse fila.
 
 #### Scenario: Respuesta fallida
 - **WHEN** el agente falla después de clasificar el mensaje
