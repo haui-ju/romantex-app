@@ -21,7 +21,7 @@ Un caso SHALL acertarse si alguna columna del resultado generado contiene exacta
 - **THEN** el caso cuenta como acierto
 
 ### Requirement: Informe a mano
-`python -m app.assistant.text_to_sql.evaluation` SHALL correr todos los casos con los modelos reales e imprimir el modelo, la versión del perfil, el acierto y cada fallo con su pregunta y el SQL generado. SHALL salir con 0 si midió todo, 1 si algún caso no pudo medirse y 2 si falta configuración o el archivo es inválido. Nunca SHALL correr en CI.
+`python -m app.assistant.tools.catalog.evaluation` SHALL correr todos los casos con los modelos reales e imprimir el modelo, la versión del perfil, el acierto y cada fallo con su pregunta y el SQL generado. SHALL salir con 0 si midió todo, 1 si algún caso no pudo medirse y 2 si falta configuración o el archivo es inválido. Nunca SHALL correr en CI.
 
 #### Scenario: Corrida con un fallo
 - **WHEN** un caso devuelve datos distintos
