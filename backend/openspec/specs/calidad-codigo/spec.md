@@ -70,7 +70,7 @@ Cada paquete de `app/assistant/` SHALL publicar en su `__init__.py` lo que otros
 - **THEN** la prueba de arquitectura falla y nombra el módulo y lo importado
 
 ### Requirement: Dependencias en un solo sentido
-Las dependencias dentro de `app/assistant/` SHALL ir en este orden, de arriba abajo: `agent`; `tools`; `classifier`; `sql` y `behavior`; y las piezas compartidas `llm`, `progress` e `intent`. Ningún paquete SHALL importar uno de un nivel superior ni formar un círculo.
+Las dependencias dentro de `app/assistant/` SHALL ir en este orden, de arriba abajo: `agent`; `tools`; `classifier`; `sql`, `search` y `behavior`; y las piezas compartidas `llm`, `progress` e `intent`. Ningún paquete SHALL importar uno de un nivel superior ni formar un círculo.
 
 #### Scenario: Una tool que importa el agente
 - **WHEN** un módulo de `tools` importa algo de `agent` y se ejecutan las pruebas
