@@ -25,4 +25,4 @@
 
 - [x] 5.1 Pruebas: contrato, acciones, servicio y repositorio de variantes, tools, registro, grafo y flujo SSE
 - [x] 5.2 `PATRON.md`, README y prueba de arquitectura; medir `evals/sql-cases.yaml` antes y después
-- [ ] 5.3 Suite verde y verificación manual: «muéstrame telas rojas», «compara dos» y «ver detalle»
+- [x] 5.3 Suite verde y verificación manual: «muéstrame telas rojas», «compara dos» y «ver detalle»

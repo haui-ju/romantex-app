@@ -1,35 +1,13 @@
 import pytest
 
-from app.assistant.products import ProductService, ProductsUnavailable, Variant, build_products
-from app.assistant.products.models import ProductCard
+from app.assistant.products import ProductsUnavailable, build_products
 from app.assistant.products.repository import find_fabric_variants, find_variants
 from app.common.settings import ServerSettings
 
 from ...support import database_env
+from ...support.products import service, variant
 
 pytestmark = pytest.mark.anyio
-
-
-def variant(sku: str, fabric: str = "Lino", color: str = "Rojo", fabric_id: int = 1, price: float = 10.0) -> Variant:
-    return Variant(
-        card=ProductCard(
-            id=1, sku=sku, name=fabric, color=color, price_per_meter=price, currency="PEN",
-            thumbnail_url="t", image_url="i",
-        ),
-        fabric_id=fabric_id,
-        fabric=fabric,
-        attributes={"Precio por metro": f"S/ {price:.2f}", "Ancho": "140 cm"},
-    )  # fmt: skip
-
-
-def service(*variants: Variant) -> ProductService:
-    async def find(skus: list[str]) -> dict[str, Variant]:
-        return {v.card.sku: v for v in variants if v.card.sku in skus}
-
-    async def find_of_fabrics(fabric_ids: list[int]) -> list[Variant]:
-        return [v for v in variants if v.fabric_id in fabric_ids]
-
-    return ProductService(find, find_of_fabrics)
 
 
 async def test_cards_keep_the_requested_order_without_repeats_and_skip_unknown_skus():

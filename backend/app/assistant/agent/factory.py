@@ -2,12 +2,12 @@ from langgraph.graph.state import CompiledStateGraph
 
 from ...common.settings import ServerSettings
 from ..behavior import Behavior
+from ..catalog import build_catalog
 from ..classifier import build_classifier
 from ..intent import Intent
 from ..llm import build_chat_model
 from ..products import build_products
 from ..search import build_search
-from ..tools import build_catalog
 from .graph import build_graph
 from .nodes import IntentClassifier
 

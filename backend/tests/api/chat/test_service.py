@@ -13,11 +13,11 @@ from app.assistant.behavior.actions import ActionDefinition, ActionParam
 from app.assistant.classifier.service import Classifier
 from app.assistant.intent import Intent
 
+from ...assistant.catalog.fakes import service as catalog_service
 from ...assistant.classifier.fakes import StructuredFakeModel
-from ...assistant.products.test_service_and_repository import service as products_service
-from ...assistant.products.test_service_and_repository import variant
-from ...assistant.tools.catalog.fakes import service as catalog_service
 from ...support.behavior import behavior, messages
+from ...support.products import service as products_service
+from ...support.products import variant
 from ...support.tool_model import asks, model, says
 
 pytestmark = pytest.mark.anyio

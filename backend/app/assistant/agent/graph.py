@@ -1,15 +1,14 @@
 from langchain_core.language_models import BaseChatModel
-from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.prebuilt import ToolNode, tools_condition
 
 from ..behavior import Behavior, build_recommendation_prompt, build_system_prompt
+from ..catalog import CatalogService
 from ..intent import Intent
 from ..products import ProductService
 from ..search import SearchService
-from ..tools import CatalogService, build_query_tools, build_recommendation_tools
-from .nodes import ClassifyNode, IntentClassifier, ModelNode, PlaceholderNode
+from ..tools import build_query_tools, build_recommendation_tools
+from .nodes import ClassifyNode, IntentClassifier, PlaceholderNode, node_tool_cycle
 from .state import AgentState
 
 CLASSIFY_NODE = "classify"
@@ -27,17 +26,6 @@ MAX_TOOL_ROUNDS = 3
 # La ejecución más larga permitida son 2 pasos (clasificar y redactar) más 2 por ronda (tool y volver a redactar);
 # LangGraph exige que el límite supere en uno a los pasos.
 RECURSION_LIMIT = 3 + 2 * MAX_TOOL_ROUNDS
-
-
-def _add_tool_cycle(
-    builder: StateGraph, name: str, tools_name: str, model: BaseChatModel, prompt: str, tools: list[BaseTool]
-) -> None:
-    """Un camino con modelo y su ToolNode propio, para que ninguno vea las tools del otro."""
-    builder.add_node(name, ModelNode(model.bind_tools(tools), prompt))
-    builder.add_node(tools_name, ToolNode(tools))
-    # tools_condition devuelve "tools" o END; "tools" se traduce al nodo de este camino.
-    builder.add_conditional_edges(name, tools_condition, {"tools": tools_name, END: END})
-    builder.add_edge(tools_name, name)
 
 
 def build_graph(
@@ -62,7 +50,7 @@ def build_graph(
     builder.add_conditional_edges(CLASSIFY_NODE, lambda state: REPLY_NODES[state["intent"]], list(REPLY_NODES.values()))
 
     # Ciclo modelo ⇄ tools: termina cuando el modelo responde sin pedir ninguna.
-    _add_tool_cycle(
+    node_tool_cycle(
         builder,
         REPLY_NODES[Intent.DATA_QUERY],
         TOOLS_NODE,
@@ -70,7 +58,7 @@ def build_graph(
         build_system_prompt(behavior),
         build_query_tools(behavior, catalog, products),
     )
-    _add_tool_cycle(
+    node_tool_cycle(
         builder,
         REPLY_NODES[Intent.RECOMMENDATION],
         RECOMMENDATION_TOOLS_NODE,

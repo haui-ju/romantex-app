@@ -13,6 +13,7 @@ LEVELS = {
     "agent": 4,
     "tools": 3,
     "classifier": 2,
+    "catalog": 2,
     "search": 1,
     "products": 1,
     "sql": 1,
@@ -57,6 +58,11 @@ def _inside(module: str, package: str) -> bool:
     return module == package or module.startswith(f"{package}.")
 
 
+TOOLS = f"{ASSISTANT}.tools"
+# Lo que una tool puede importar de su propia carpeta: el resto de tools solo lo conecta el registro.
+TOOLS_SHARED = {f"{TOOLS}.base"}
+
+
 def problems(module: str, source: str) -> list[str]:
     found = []
     for target in imported_modules(module, source):
@@ -67,6 +73,9 @@ def problems(module: str, source: str) -> list[str]:
         skipped = next((box for box in boxes if box in PACKAGES and not _inside(module, box)), None)
         if skipped:
             found.append(f"{module} importa {target} sin pasar por la puerta de {skipped}")
+        is_a_tool = _inside(module, TOOLS) and module not in (TOOLS, f"{TOOLS}.registry")
+        if is_a_tool and _inside(target, TOOLS) and target not in TOOLS_SHARED:
+            found.append(f"{module}: una tool no importa otra tool ({target}); las conecta registry.py")
         if module.startswith(f"{ASSISTANT}."):
             source_box, target_box = module.split(".")[2], parts[2]
             if source_box != target_box and LEVELS[source_box] <= LEVELS[target_box]:
@@ -90,6 +99,16 @@ def test_the_application_respects_doors_and_levels():
         ("app.assistant.agent.graph", "from ..classifier import service", "puerta de app.assistant.classifier"),
         ("app.assistant.tools.registry", "from ..agent import build_agent", "«tools» no puede importar «agent»"),
         ("app.assistant.behavior.models", "from app.assistant.classifier import Classifier", "«behavior» no puede"),
+        (
+            "app.assistant.catalog.service",
+            "from ..tools import build_query_tools",
+            "«catalog» no puede importar «tools»",
+        ),
+        (
+            "app.assistant.tools.search_fabrics",
+            "from .show_product_cards import tool_show_product_cards",
+            "una tool no importa otra tool",
+        ),
     ],
 )
 def test_each_rule_catches_its_violation(module, source, expected):
@@ -102,6 +121,9 @@ def test_each_rule_catches_its_violation(module, source, expected):
         ("app.assistant.agent.graph", "from ..classifier import build_classifier"),
         ("app.assistant.classifier.service", "from .models import Classification"),
         ("app.assistant.tools.registry", "from ..behavior import Behavior"),
+        ("app.assistant.tools.registry", "from .show_actions import tool_show_actions"),
+        ("app.assistant.tools.query_catalog", "from .base import announce, guarded"),
+        ("app.assistant.tools.query_catalog", "from ..catalog import CatalogService"),
     ],
 )
 def test_the_allowed_imports_pass(module, source):
