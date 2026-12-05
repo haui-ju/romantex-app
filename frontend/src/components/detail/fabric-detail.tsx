@@ -18,11 +18,12 @@ type Props = {
 
 export function FabricDetail({ sku, onSku, onClose, onAsk }: Readonly<Props>) {
   const close = useRef<HTMLButtonElement>(null);
-  // Al preguntar, el foco lo toma el asesor: no debe volver a la tela.
-  const handedOver = useRef(false);
+  // El diálogo se abre sin disparador propio, así que el foco se devuelve a mano a quien lo tenía.
+  const opener = useRef<HTMLElement | null>(null);
 
   function ask(question: string) {
-    handedOver.current = true;
+    // El foco lo toma el asesor.
+    opener.current = null;
     onAsk(question);
   }
 
@@ -33,10 +34,13 @@ export function FabricDetail({ sku, onSku, onClose, onAsk }: Readonly<Props>) {
         className={styles.dialog}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          handedOver.current = false;
+          opener.current = document.activeElement as HTMLElement;
           close.current?.focus();
         }}
-        onCloseAutoFocus={(event) => handedOver.current && event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          opener.current?.focus({ preventScroll: true });
+        }}
       >
         {sku && <DetailBody sku={sku} onSku={onSku} onAsk={ask} />}
         <DialogClose ref={close} className={styles.close} aria-label="Cerrar">

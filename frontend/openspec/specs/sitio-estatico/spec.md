@@ -13,8 +13,8 @@ La compilación del frontend SHALL producir en `out/` un sitio completo de archi
 - **THEN** la página inicial carga con sus estilos y sin errores en la consola
 
 ### Requirement: Página inicial base
-El sitio SHALL mostrar en español una página inicial con la marca ROMANTEX.
+El sitio SHALL mostrar en español, como página inicial, la vista de catálogo con la marca ROMANTEX y la nota de que es un catálogo de demostración.
 
 #### Scenario: Abrir el sitio
 - **WHEN** el usuario abre la raíz del sitio
-- **THEN** ve la marca ROMANTEX y el documento declara el idioma `es`
+- **THEN** ve la marca ROMANTEX, el catálogo y la nota, y el documento declara el idioma `es`

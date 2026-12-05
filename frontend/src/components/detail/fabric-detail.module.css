@@ -104,6 +104,7 @@
 }
 
 .price span {
+  display: inline-block;
   font: 300 14px var(--fuente);
   color: var(--c-texto-secundario);
 }

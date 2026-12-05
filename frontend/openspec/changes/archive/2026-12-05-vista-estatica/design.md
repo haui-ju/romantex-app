@@ -13,8 +13,8 @@ Existe la base de F1 (`src/config`, `src/query`, tokens en `src/styles/design-sy
 - **Datos de ejemplo reales:** `src/catalog/fixtures/` guarda la respuesta de `/products` y la de un detalle por tela, capturadas de la API. `src/catalog/schema.ts` (Zod) las describe como `backend/app/api/products/schemas.py`, incluidos los nulos.
 - **Un solo origen:** `src/catalog/source.ts` expone `getProducts()` y `getProduct(sku)`, asíncronas y consumidas con TanStack Query. El detalle de otro color combina la ficha de su tela con la variante de la lista. F3 reemplaza el interior por `fetch`.
 - **Filtros:** funciones puras en `src/catalog/filters.ts`, probadas con `node --test`; ya filtran sobre los datos de ejemplo porque F3 no las cambia.
-- **Estructura:** `src/components/{header,hero,catalog,detail,advisor}/`; la selección de color de ambiente va en un contexto pequeño que escribe `--ambient` en `:root`.
-- **Estilos:** utilidades de Tailwind; lo que no se expresa bien con ellas (zigzag, etiqueta, mosaico) en un CSS por componente. Los tokens se recopian de `export/` de la corrida `05-12-2026-16-45-34-fork`.
+- **Estructura:** `src/components/{header,hero,catalog,detail,advisor}/`; el color de ambiente lo fija la muestra de la portada con un hook que escribe `--ambient` en `:root`.
+- **Estilos:** un CSS Module por componente, portado de la maqueta, con los tokens como variables; Tailwind queda para lo base y shadcn. Los tokens se recopian de `export/` de la corrida `05-12-2026-16-45-34-fork`.
 - **Seda:** WebGL sin librerías (`hero/silk/`: sombreador y bucle por separado); se pausa fuera de pantalla.
 - **Detalle:** `Dialog` de shadcn (foco y Escape resueltos). **Asesor:** panel no modal propio.
 - **Fuentes:** Inter e Instrument Serif con `next/font`.

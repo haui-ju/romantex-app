@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+
 import { colorFamilies, filterFabrics, type Fabric, type Filters } from "@/catalog";
 
 import styles from "./catalog-section.module.css";
@@ -7,7 +9,7 @@ import { FilterBar } from "./filter-bar";
 type Props = {
   fabrics: Fabric[];
   filters: Filters;
-  onFilters: (filters: Filters) => void;
+  onFilters: Dispatch<SetStateAction<Filters>>;
   onOpen: (sku: string) => void;
 };
 
