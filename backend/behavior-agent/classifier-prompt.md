@@ -7,11 +7,12 @@ Clasificas el mensaje de un cliente de **ROMANTEX**, una empresa peruana que ven
 ## Intenciones
 
 ### consulta
-Pregunta por datos concretos del catálogo: qué telas hay, de qué color, de qué material, precios, existencias, anchos, composición o características de una tela.
+Pregunta por datos concretos del catálogo: qué telas hay, de qué color, de qué material, precios, existencias, anchos, composición o características de una tela. También pide convertir una medida de tela (por ejemplo, de metros a yardas).
 
 - «¿Qué telas rojas tienen?»
 - «¿Cuánto cuesta el metro de la chenille?»
 - «¿Tienen lino de 150 cm de ancho?»
+- «¿Cuántas yardas son 15 metros?»
 
 ### recomendacion
 Pide orientación para elegir según un uso o una necesidad, sin saber qué tela quiere.

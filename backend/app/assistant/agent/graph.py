@@ -1,12 +1,17 @@
 from typing import Protocol
 
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.prebuilt import ToolNode, tools_condition
 
-from ..behavior.models import Messages
+from ..behavior.models import Behavior
+from ..behavior.prompt import build_system_prompt
 from ..classifier.models import Intent
+from ..tools.registry import TOOLS
+from .data_query import DataQueryNode
 from .progress import Progress
 from .state import AgentState
 
@@ -18,6 +23,12 @@ REPLY_NODES = {
     Intent.CONTACT: "contact",
     Intent.OFF_TOPIC: "off_topic",
 }
+# tools_condition manda a este nodo cuando el modelo pide una tool.
+TOOLS_NODE = "tools"
+MAX_TOOL_ROUNDS = 3
+# La ejecución más larga permitida son 2 pasos (clasificar y redactar) más 2 por ronda (tool y volver a redactar);
+# LangGraph exige que el límite supere en uno a los pasos.
+RECURSION_LIMIT = 3 + 2 * MAX_TOOL_ROUNDS
 
 
 class IntentClassifier(Protocol):
@@ -34,13 +45,13 @@ class _FixedReply:
         return {"messages": [AIMessage(self._text)]}
 
 
-def build_graph(
-    classifier: IntentClassifier, messages: Messages, profile_version: int | None = None
-) -> CompiledStateGraph:
+def build_graph(classifier: IntentClassifier, model: BaseChatModel, behavior: Behavior) -> CompiledStateGraph:
     """START → classify → un camino según la intención → END, sin memoria: cada ejecución parte vacía.
 
-    Los textos llegan desde behavior-agent/ (ver app/assistant/behavior); el grafo no tiene texto propio.
+    El camino de consulta redacta con `model` y puede dar vueltas por las tools; los demás responden un texto fijo.
+    Los textos y el prompt llegan desde behavior-agent/ (ver app/assistant/behavior); el grafo no tiene texto propio.
     """
+    messages = behavior.policy.messages
 
     async def classify(state: AgentState) -> dict:
         # El aviso sale antes de llamar al modelo: el cliente ve avance mientras espera.
@@ -50,9 +61,20 @@ def build_graph(
     builder = StateGraph(AgentState)
     builder.add_node(CLASSIFY_NODE, classify)
     builder.add_edge(START, CLASSIFY_NODE)
-    for intent, node in REPLY_NODES.items():
-        builder.add_node(node, _FixedReply(messages.placeholder_replies[intent]))
-        builder.add_edge(node, END)
     builder.add_conditional_edges(CLASSIFY_NODE, lambda state: REPLY_NODES[state["intent"]], list(REPLY_NODES.values()))
-    # La versión del perfil queda como metadato de las llamadas al modelo, visible en LangSmith.
-    return builder.compile().with_config(metadata={"profile_version": profile_version})
+
+    # Ciclo modelo ⇄ tools: termina cuando el modelo responde sin pedir ninguna.
+    data_query = REPLY_NODES[Intent.DATA_QUERY]
+    builder.add_node(data_query, DataQueryNode(model.bind_tools(TOOLS), build_system_prompt(behavior)))
+    builder.add_node(TOOLS_NODE, ToolNode(TOOLS))
+    builder.add_conditional_edges(data_query, tools_condition)
+    builder.add_edge(TOOLS_NODE, data_query)
+
+    for intent, text in messages.placeholder_replies.items():
+        builder.add_node(REPLY_NODES[intent], _FixedReply(text))
+        builder.add_edge(REPLY_NODES[intent], END)
+
+    # La versión del perfil queda como metadato de las llamadas a los modelos, visible en LangSmith.
+    return builder.compile().with_config(
+        metadata={"profile_version": behavior.policy.version}, recursion_limit=RECURSION_LIMIT
+    )

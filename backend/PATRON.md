@@ -23,7 +23,8 @@ app/
 │   ├── agent/              # grafo y su estado, armado del agente y modelos (y nodos nuevos)
 │   ├── classifier/         # clasifica la intención del mensaje (models, service, línea de comandos)
 │   │   └── evaluation/     # mide su acierto a mano (reader, service, report, línea de comandos)
-│   └── behavior/           # lee y valida behavior-agent/ (models, reader, prompt)
+│   ├── behavior/           # lee y valida behavior-agent/ (models, reader, prompt)
+│   └── tools/              # funciones que el modelo puede pedir: un archivo por tool y registry.py
 └── loader/                 # carga y mantenimiento de la base (programa aparte, fuera del servidor)
 behavior-agent/             # datos, no paquete: system-prompt.md, classifier-prompt.md y policy.yaml (junto a app/)
 evals/                      # datos de evaluación: intent-cases.yaml (frases con su intención esperada)
@@ -65,10 +66,11 @@ Las dependencias van en una sola dirección: `router → service → repository`
 | `assistant/classifier/evaluation/` y `evals/intent-cases.yaml` (acierto del clasificador) | B12 |
 | Nodos nuevos en `assistant/agent/`; módulos nuevos (clasificador, tools) en `assistant/` | B11 en adelante |
 | Router en `assistant/agent/` (`graph.py`, `state.py`, `progress.py`, `factory.py`) | B13 |
+| `assistant/tools/` y `assistant/agent/data_query.py` (ciclo modelo ⇄ tools) | B14 |
 | `api/conversations/service.py` y `repository.py` | B24 |
 | `api/contract/` (`parts.py` y `events.py`: partes del mensaje y eventos del flujo) | B10 |
 | Reorganización en `api/`, `common/` y `assistant/` | `estructura-api-common` |
 
 ## Estado actual
 
-`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/` (`model.py`, `graph.py`, `state.py`, `progress.py`, `factory.py`, `studio.py`): clasifica y sigue uno de cuatro caminos de relleno. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.
+`api/health/`, `api/chat/` y `api/conversations/` tienen `router.py` y `schemas.py`; `api/chat/` suma `service.py`; `api/contract/` define las partes del mensaje y los eventos del flujo. El agente vive en `assistant/agent/` (`model.py`, `graph.py`, `data_query.py`, `state.py`, `progress.py`, `factory.py`, `studio.py`): clasifica y sigue uno de cuatro caminos: el de consulta redacta con el modelo y usa las tools de `assistant/tools/`; los otros tres son de relleno. Su comportamiento está en `assistant/behavior/` + `behavior-agent/`: el grafo no tiene texto propio. `common/` reúne settings, logs, errores, trazas, los errores de validación en español (`validation.py`). La documentación está en `api/docs/` y las opciones de Scalar en `core/scalar/`. `api/conversations/` sigue sin servicio: nace en B24. Las carpetas de `tests/` imitan a las de `app/`.

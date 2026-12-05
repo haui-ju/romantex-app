@@ -8,22 +8,23 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 
 from app.api.chat.service import ChatService
 from app.api.contract.events import DONE
-from app.assistant.agent.graph import REPLY_NODES, build_graph
+from app.assistant.agent.graph import MAX_TOOL_ROUNDS, REPLY_NODES, build_graph
 from app.assistant.classifier.models import Intent
 from app.assistant.classifier.service import Classifier
 
 from ...assistant.classifier.fakes import StructuredFakeModel
-from ...support.behavior import messages
+from ...support.behavior import behavior, messages
+from ...support.tool_model import asks, model, says
 
 pytestmark = pytest.mark.anyio
 
 POLICY_ERROR = messages().model_error
 
 
-def _service(reply: object) -> ChatService:
+def _service(reply: object, answer_model=None) -> ChatService:
     """El agente completo, con el clasificador real sobre un modelo falso que responde `reply`."""
     classifier = Classifier(StructuredFakeModel(reply=reply), "prompt")
-    return ChatService(build_graph(classifier, messages()), POLICY_ERROR)
+    return ChatService(build_graph(classifier, answer_model or model(says("x")), behavior()), POLICY_ERROR)
 
 
 async def _decode(service: ChatService) -> list[dict]:
@@ -103,3 +104,17 @@ async def test_a_reply_written_by_a_model_arrives_in_chunks_without_repeating():
 async def test_failure_midway_closes_the_text_and_reports_the_error():
     decoded = await _decode(_writing_service(_Writer(responses=["Hola"], broken=True)))
     assert [event["type"] for event in decoded][-4:] == ["text-end", "error", "finish-step", "finish"]
+
+
+async def test_only_what_the_model_writes_reaches_the_client_not_the_tool_traffic():
+    answer_model = model(asks("meters_to_yards", meters=10), says("Son 10,94 yardas."))
+    decoded = await _decode(_service({"intent": "consulta"}, answer_model))
+    assert [event["delta"] for event in decoded if event["type"] == "text-delta"] == ["Son 10,94 yardas."]
+    assert "meters_to_yards" not in json.dumps(decoded)
+
+
+async def test_too_many_tool_rounds_report_the_policy_error():
+    endless = model(*[asks("meters_to_yards", meters=1) for _ in range(MAX_TOOL_ROUNDS + 1)])
+    decoded = await _decode(_service({"intent": "consulta"}, endless))
+    assert [event["type"] for event in decoded][-3:] == ["error", "finish-step", "finish"]
+    assert decoded[-1]["finishReason"] == "error"

@@ -1,14 +1,16 @@
 import asyncio
 
 import pytest
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig, RunnableLambda
+from langgraph.errors import GraphRecursionError
 
-from app.assistant.agent.graph import CLASSIFY_NODE, REPLY_NODES, build_graph
+from app.assistant.agent.graph import CLASSIFY_NODE, MAX_TOOL_ROUNDS, REPLY_NODES, TOOLS_NODE, build_graph
 from app.assistant.agent.progress import Progress
 from app.assistant.classifier.models import Intent
 
-from ...support.behavior import messages
+from ...support.behavior import behavior
+from ...support.tool_model import asks, model, says
 
 pytestmark = pytest.mark.anyio
 
@@ -27,15 +29,20 @@ class Scripted:
         return self.answer
 
 
+def graph_for(classifier: Scripted, answer_model=None, version: int = 1):
+    return build_graph(classifier, answer_model or model(says("Redactado")), behavior(version))
+
+
 def run(graph, text: str = "hola", mode: str = "updates"):
     return graph.astream({"messages": [HumanMessage(text)]}, stream_mode=mode)
 
 
 @pytest.mark.parametrize("intent", list(Intent))
 async def test_each_intent_takes_only_its_own_path(intent):
-    updates = [update async for update in run(build_graph(Scripted(intent), messages()))]
+    updates = [update async for update in run(graph_for(Scripted(intent)))]
     assert [next(iter(update)) for update in updates] == [CLASSIFY_NODE, REPLY_NODES[intent]]
-    assert updates[-1][REPLY_NODES[intent]]["messages"][0].content == f"Respuesta de {intent.value}"
+    expected = "Redactado" if intent is Intent.DATA_QUERY else f"Respuesta de {intent.value}"
+    assert updates[-1][REPLY_NODES[intent]]["messages"][0].content == expected
 
 
 async def test_the_progress_arrives_while_the_model_is_still_classifying():
@@ -48,7 +55,7 @@ async def test_the_progress_arrives_while_the_model_is_still_classifying():
             return await super().classify(message)
 
     payloads = []
-    async for payload in run(build_graph(Waiting(Intent.CONTACT), messages()), mode="custom"):
+    async for payload in run(graph_for(Waiting(Intent.CONTACT)), mode="custom"):
         payloads.append(payload)
         received.set()
     assert payloads == [Progress(label="Pensando…")]
@@ -56,7 +63,7 @@ async def test_the_progress_arrives_while_the_model_is_still_classifying():
 
 async def test_a_failed_classification_runs_no_path():
     seen: list[str] = []
-    graph = build_graph(Scripted(ValueError("salida inválida")), messages())
+    graph = graph_for(Scripted(ValueError("salida inválida")))
     with pytest.raises(ValueError, match="salida inválida"):
         async for update in run(graph):
             seen.extend(update)
@@ -65,7 +72,7 @@ async def test_a_failed_classification_runs_no_path():
 
 async def test_each_run_starts_empty():
     classifier = Scripted(Intent.DATA_QUERY)
-    graph = build_graph(classifier, messages())
+    graph = graph_for(classifier)
     await graph.ainvoke({"messages": [HumanMessage("primero")]})
     result = await graph.ainvoke({"messages": [HumanMessage("segundo")]})
     assert classifier.seen == ["primero", "segundo"]
@@ -83,5 +90,58 @@ async def test_the_profile_version_reaches_the_calls_inside_the_graph():
 
             return await RunnableLambda(record).ainvoke(message)
 
-    await build_graph(Spy(Intent.CONTACT), messages(), profile_version=7).ainvoke({"messages": [HumanMessage("hola")]})
+    await graph_for(Spy(Intent.CONTACT), version=7).ainvoke({"messages": [HumanMessage("hola")]})
     assert seen[0]["profile_version"] == 7
+
+
+async def ask(answer_model) -> list:
+    graph = graph_for(Scripted(Intent.DATA_QUERY), answer_model)
+    return (await graph.ainvoke({"messages": [HumanMessage("¿10 metros en yardas?")]}))["messages"]
+
+
+async def test_the_model_gets_the_assistant_prompt_and_only_the_registered_tools():
+    answer_model = model(says("Hola"))
+    await ask(answer_model)
+    system, human = answer_model.seen[0]
+    assert isinstance(system, SystemMessage) and system.content == "Eres un asistente."
+    assert human.content == "¿10 metros en yardas?"
+    assert answer_model.offered == ["meters_to_yards"]
+
+
+async def test_a_requested_tool_runs_and_its_result_goes_back_to_the_model():
+    answer_model = model(asks("meters_to_yards", meters=10), says("Son 10,94 yardas."))
+    messages = await ask(answer_model)
+    result = answer_model.seen[1][-1]
+    assert isinstance(result, ToolMessage) and result.content == "10.94"
+    assert messages[-1].content == "Son 10,94 yardas."
+
+
+async def test_without_a_tool_request_there_is_a_single_call_and_no_tool():
+    answer_model = model(says("Hola"))
+    messages = await ask(answer_model)
+    assert len(answer_model.seen) == 1
+    assert not [message for message in messages if isinstance(message, ToolMessage)]
+
+
+@pytest.mark.parametrize("request_", [asks("meters_to_yards", meters=-5), asks("borrar_todo")])
+async def test_an_invalid_request_returns_an_error_to_the_model(request_):
+    answer_model = model(request_, says("No pude."))
+    await ask(answer_model)
+    result = answer_model.seen[1][-1]
+    assert isinstance(result, ToolMessage) and result.status == "error"
+
+
+def rounds(count: int) -> list:
+    # Un mensaje nuevo por ronda: el estado trata dos con el mismo id como el mismo mensaje.
+    return [asks("meters_to_yards", meters=1) for _ in range(count)]
+
+
+async def test_the_allowed_rounds_fit_and_one_more_fails():
+    assert (await ask(model(*rounds(MAX_TOOL_ROUNDS), says("Listo"))))[-1].content == "Listo"
+    with pytest.raises(GraphRecursionError):
+        await ask(model(*rounds(MAX_TOOL_ROUNDS + 1), says("Listo")))
+
+
+async def test_the_tools_node_is_the_only_extra_node():
+    nodes = set(graph_for(Scripted(Intent.CONTACT)).get_graph().nodes)
+    assert nodes == {"__start__", CLASSIFY_NODE, *REPLY_NODES.values(), TOOLS_NODE, "__end__"}

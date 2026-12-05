@@ -1,5 +1,3 @@
-import logging
-
 from langgraph.graph.state import CompiledStateGraph
 
 from ...common.settings import ServerSettings
@@ -7,8 +5,7 @@ from ..behavior.models import Behavior
 from ..classifier.models import Intent
 from ..classifier.service import build_classifier
 from .graph import IntentClassifier, build_graph
-
-logger = logging.getLogger("app.agent")
+from .model import build_chat_model
 
 
 class FakeClassifier:
@@ -20,13 +17,11 @@ class FakeClassifier:
 
 def build_agent(settings: ServerSettings, behavior: Behavior) -> CompiledStateGraph | None:
     """El grafo del asistente, o None si falta configuración (el servidor arranca igual)."""
-    classifier: IntentClassifier | None
-    if settings.fake_llm:
-        # Se avisa fuerte por si queda encendido en el uso normal.
-        logger.warning("FAKE_LLM está encendido: el agente no llama a OpenAI y clasifica todo como consulta")
-        classifier = FakeClassifier()
-    else:
-        classifier = build_classifier(settings, behavior)
-    if classifier is None:
+    # Se construyen los dos antes de decidir, para que el log nombre todo lo que falta.
+    classifier: IntentClassifier | None = (
+        FakeClassifier() if settings.fake_llm else build_classifier(settings, behavior)
+    )
+    model = build_chat_model(settings)
+    if classifier is None or model is None:
         return None
-    return build_graph(classifier, behavior.policy.messages, behavior.policy.version)
+    return build_graph(classifier, model, behavior)

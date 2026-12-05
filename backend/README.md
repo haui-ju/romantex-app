@@ -37,14 +37,14 @@ data: {"type":"start","messageId":"msg_…"}
 data: {"type":"start-step"}
 data: {"type":"data-status","data":{"etiqueta":"Entendiendo tu consulta…"},"transient":true}
 data: {"type":"text-start","id":"txt_…"}
-data: {"type":"text-delta","id":"txt_…","delta":"(Respuesta provisional) …"}   (uno por trozo)
+data: {"type":"text-delta","id":"txt_…","delta":"Hola"}   (uno por trozo)
 data: {"type":"text-end","id":"txt_…"}
 data: {"type":"finish-step"}
 data: {"type":"finish","finishReason":"stop"}
 data: [DONE]
 ```
 
-El agente clasifica la intención y sigue uno de cuatro caminos (consulta, recomendación, contacto o fuera de tema), que **por ahora responden un texto provisional** de `policy.yaml`: todavía no conversa con el modelo.
+El agente clasifica la intención y sigue uno de cuatro caminos. El de **consulta** redacta con `ANSWER_MODEL` y puede usar [tools](#tools-del-agente) (todavía no consulta la base); recomendación, contacto y fuera de tema **responden por ahora un texto provisional** de `policy.yaml`.
 
 Si la clasificación falla, el flujo trae `{"type":"error","errorText":"…"}` y cierra con `finish` (`"finishReason":"error"`). De las partes `data-*` definidas en `app/api/contract/` solo se emite `data-status`; tarjetas, tabla, botones y contacto llegan después. Cada petición queda en el log de la terminal.
 
@@ -52,9 +52,8 @@ Si la clasificación falla, el flujo trae `{"type":"error","errorText":"…"}` y
 | --- | --- | --- |
 | `CORS_ORIGIN` | `http://localhost:3000` | Único origen aceptado |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
-| `OPENAI_API_KEY`, `ROUTER_MODEL` | vacías | Sin ellas el servidor arranca, pero `/chat` responde 503 |
-| `ANSWER_MODEL` | vacía | Modelo que redactará las respuestas; hoy ningún nodo lo usa |
-| `FAKE_LLM` | `false` | `true`: clasifica todo como consulta, sin OpenAI. Solo para pruebas y ensayos de carga |
+| `OPENAI_API_KEY`, `ROUTER_MODEL`, `ANSWER_MODEL` | vacías | Clave, modelo que clasifica y modelo que redacta. Sin ellas el servidor arranca, pero `/chat` responde 503 |
+| `FAKE_LLM` | `false` | `true`: sin OpenAI; todo es consulta y se responde un texto fijo. Solo para pruebas y ensayos de carga |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | apagado | Trazas de cada ejecución en LangSmith (solo local) |
 
 ### Cambiar cómo habla el asistente
@@ -63,7 +62,7 @@ El comportamiento vive en `behavior-agent/`, no en el código:
 
 | Archivo | Qué define |
 | --- | --- |
-| `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo. Hoy ningún nodo redacta: vuelve a usarse con B14 y B19 |
+| `system-prompt.md` | Quién es, qué puede y no puede hacer y cómo responde. Los comentarios `<!-- -->` no se envían al modelo. La usa el camino de consulta |
 | `classifier-prompt.md` | Prompt del clasificador de intención: define `consulta`, `recomendacion`, `contacto` y `fuera_de_tema` con ejemplos |
 | `policy.yaml` | Solo lo que es política: `version` (del perfil), `limits.max_message_chars` (largo máximo), `rules` (prohibiciones firmes, se agregan al prompt) y `messages` (`model_error`, el avance `understanding_status` y `placeholder_replies`, la respuesta de cada intención) |
 
@@ -91,6 +90,16 @@ Imprime el modelo, la versión del perfil, el acierto global y por intención y 
 
 - **Agregar frases:** una entrada con `phrase` y `expected` en el YAML. No copies los ejemplos de `classifier-prompt.md`.
 - **Comparar modelos:** la variable de entorno manda sobre `.env`: `ROUTER_MODEL=gpt-6-luna uv run python -m app.assistant.classifier.evaluation`.
+
+### Tools del agente
+
+Una tool es una función que el modelo puede **pedir**; la ejecuta el grafo y el resultado vuelve al modelo (máximo 3 rondas por mensaje). Hoy hay una de ejemplo, `meters_to_yards`.
+
+```bash
+curl -N -X POST localhost:8000/chat -H 'content-type: application/json' -d '{"mensaje":"¿Cuántas yardas son 20 metros?"}'
+```
+
+Para agregar otra: un archivo en `app/assistant/tools/` con la función decorada con `@tool`, su schema Pydantic y un docstring que diga **cuándo usarla** (el modelo lo lee); luego súmala a `TOOLS` en `registry.py`.
 
 ### Ver el agente por dentro
 

@@ -1,8 +1,10 @@
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.runnables import Runnable
 from langchain_openai import ChatOpenAI
 
 from ...common.settings import ServerSettings
@@ -10,6 +12,13 @@ from ...common.settings import ServerSettings
 logger = logging.getLogger("app.agent")
 
 FAKE_REPLY = "Hola, soy el asistente de ROMANTEX (respuesta de prueba, sin modelo real)."
+
+
+class FakeAnswerModel(FakeListChatModel):
+    """Texto fijo, sin red. Acepta tools como un modelo real, pero nunca pide ninguna."""
+
+    def bind_tools(self, tools: Sequence[Any], **kwargs: Any) -> Runnable:
+        return self
 
 
 def _build_openai_model(settings: ServerSettings, variable: str, model_name: str, **options: Any) -> ChatOpenAI | None:
@@ -29,8 +38,8 @@ def build_chat_model(settings: ServerSettings) -> BaseChatModel | None:
     """Devuelve el modelo del agente, o None si falta configuración (el servidor arranca igual)."""
     if settings.fake_llm:
         # Sin red y sin costo: es para las pruebas automáticas, por eso se avisa fuerte si queda encendido.
-        logger.warning("FAKE_LLM está encendido: el agente responde con un texto fijo, sin llamar a OpenAI")
-        return FakeListChatModel(responses=[FAKE_REPLY])
+        logger.warning("FAKE_LLM está encendido: sin llamar a OpenAI, todo es consulta y se responde un texto fijo")
+        return FakeAnswerModel(responses=[FAKE_REPLY])
     return _build_openai_model(settings, "ANSWER_MODEL", settings.answer_model, streaming=True)
 
 

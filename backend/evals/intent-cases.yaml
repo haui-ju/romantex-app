@@ -22,6 +22,10 @@ cases:
     expected: consulta
   - phrase: "Lista de telas disponibles en color beige"
     expected: consulta
+  - phrase: "cuantas yardas hay en 40 metros de drill"
+    expected: consulta
+  - phrase: "Pásame 8 metros a yardas porfa"
+    expected: consulta
   # recomendacion
   - phrase: "Necesito hacer uniformes para un colegio, ¿qué me sugieres?"
     expected: recomendacion

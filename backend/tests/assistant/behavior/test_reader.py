@@ -16,7 +16,6 @@ messages:
   model_error: Falló.
   understanding_status: Pensando…
   placeholder_replies:
-    consulta: Consulta.
     recomendacion: Recomendación.
     contacto: Contacto.
     fuera_de_tema: Fuera.
@@ -146,6 +145,12 @@ def test_the_router_texts_are_required(tmp_path, old, new, problem):
     assert old in VALID_POLICY
     with pytest.raises(InvalidBehavior, match=rf"policy\.yaml.*{problem}"):
         load_behavior(write(tmp_path, policy=VALID_POLICY.replace(old, new)))
+
+
+def test_a_fixed_reply_for_a_path_that_already_writes_is_rejected(tmp_path):
+    policy = VALID_POLICY.replace("    contacto: Contacto.\n", "    contacto: Contacto.\n    consulta: x\n")
+    with pytest.raises(InvalidBehavior, match=r"policy\.yaml.*placeholder_replies: no admite respuesta fija: consulta"):
+        load_behavior(write(tmp_path, policy=policy))
 
 
 def test_empty_policy_file_is_invalid(tmp_path):

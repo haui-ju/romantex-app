@@ -7,6 +7,7 @@ from app.common.settings import load_settings
 _agent = build_agent(load_settings(), load_behavior())
 if _agent is None:
     raise RuntimeError(
-        "El agente no está configurado: define OPENAI_API_KEY y ROUTER_MODEL en backend/.env (o FAKE_LLM=true)."
+        "El agente no está configurado: define en backend/.env OPENAI_API_KEY, ROUTER_MODEL y ANSWER_MODEL "
+        "(o FAKE_LLM=true)."
     )
 graph = _agent

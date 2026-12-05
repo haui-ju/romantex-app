@@ -5,7 +5,5 @@ SCALAR_OPTIONS: dict[str, Any] = {
     "theme": "halloween",
     "dark_mode": True,
     "expand_all_responses": True,
-     "telemetry": False,
+    "telemetry": False,
 }
-
-

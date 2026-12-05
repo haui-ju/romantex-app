@@ -9,8 +9,8 @@ El comportamiento del asistente (prompt de sistema, límites, reglas y mensajes)
 El comportamiento del asistente SHALL definirse en la carpeta `backend/behavior-agent/`, con el prompt del sistema en `system-prompt.md` y los límites, reglas y mensajes en `policy.yaml`. El código del agente SHALL no contener el texto del prompt ni los mensajes que el cliente ve; SHALL tomarlos de esos archivos.
 
 #### Scenario: Cambiar el tono sin tocar código
-- **WHEN** se edita `system-prompt.md` y se reinicia el servidor
-- **THEN** el agente envía al modelo el prompt nuevo y su tono cambia, sin cambiar ningún archivo de código
+- **WHEN** se edita la respuesta de una intención en `policy.yaml` y se reinicia el servidor
+- **THEN** el agente responde el texto nuevo, sin cambiar ningún archivo de código
 
 #### Scenario: Comentarios del archivo
 - **WHEN** `system-prompt.md` contiene comentarios HTML (`<!-- ... -->`)
@@ -36,11 +36,11 @@ El servidor SHALL leer y validar `system-prompt.md` y `policy.yaml` con modelos 
 - **THEN** el servidor arranca y `GET /health` responde
 
 ### Requirement: Reglas de la política en el prompt
-El prompt que se envía al modelo SHALL ser el contenido de `system-prompt.md` seguido de las reglas de `policy.yaml` (`rules`), una por línea, en el orden del archivo. Sin reglas, el prompt SHALL ser solo el contenido del archivo.
+El prompt del asistente, que reciben los nodos que redactan, SHALL ser el contenido de `system-prompt.md` seguido de las reglas de `policy.yaml` (`rules`), una por línea, en el orden del archivo. Sin reglas, el prompt SHALL ser solo el contenido del archivo.
 
 #### Scenario: Reglas agregadas
 - **WHEN** `policy.yaml` define dos reglas
-- **THEN** el mensaje de sistema que recibe el modelo contiene el texto del `.md` y las dos reglas, en orden
+- **THEN** el prompt del asistente contiene el texto del `.md` y las dos reglas, en orden
 
 ### Requirement: Mensajes del asistente desde la política
 El mensaje que el cliente recibe cuando el modelo falla durante la respuesta SHALL provenir de `messages.model_error` de `policy.yaml`.
@@ -64,8 +64,8 @@ El mensaje que el cliente recibe cuando el modelo falla durante la respuesta SHA
 LangGraph Studio SHALL usar los mismos archivos de `behavior-agent/` que el servidor.
 
 #### Scenario: Prompt en Studio
-- **WHEN** se abre el grafo con `langgraph dev` tras editar `system-prompt.md`
-- **THEN** la ejecución en Studio usa el prompt nuevo
+- **WHEN** se abre el grafo con `langgraph dev` tras editar `classifier-prompt.md`
+- **THEN** la ejecución en Studio clasifica con el prompt nuevo
 
 ### Requirement: Prompt del clasificador como dato
 El prompt del clasificador de intención SHALL vivir en `backend/behavior-agent/classifier-prompt.md`, con el mismo tratamiento que `system-prompt.md`: se quitan los comentarios HTML antes de usarlo, se valida al arrancar y un cambio surte efecto al reiniciar el servidor. Si el archivo falta o queda vacío, el servidor SHALL no arrancar y el mensaje en español SHALL nombrar el archivo.
@@ -81,3 +81,14 @@ El prompt del clasificador de intención SHALL vivir en `backend/behavior-agent/
 #### Scenario: Reglas de la política solo en el prompt del asistente
 - **WHEN** `policy.yaml` define reglas
 - **THEN** se agregan al prompt del asistente y no al del clasificador
+
+### Requirement: Textos del router en la política
+`policy.yaml` SHALL definir en `messages` el texto de avance y una respuesta fija para `recomendacion`, `contacto` y `fuera_de_tema`. Si falta alguno, está vacío o hay una intención desconocida, el servidor SHALL no arrancar y el mensaje en español SHALL nombrar `policy.yaml` y el campo.
+
+#### Scenario: Falta la respuesta de una intención
+- **WHEN** `policy.yaml` no define la respuesta de `contacto` y se arranca el servidor
+- **THEN** el servidor no arranca y el mensaje nombra `policy.yaml` y ese campo
+
+#### Scenario: Respuesta fija para consulta
+- **WHEN** `policy.yaml` define una respuesta fija para `consulta`
+- **THEN** el servidor no arranca y el mensaje nombra `policy.yaml` y esa intención
