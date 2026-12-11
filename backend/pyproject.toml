@@ -4,17 +4,17 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.165.1",
-    "langchain-openai>=1.8.6",
+    "langchain-openai>=1.8.8",
     "langgraph>=1.2.25",
     "langgraph-checkpoint-postgres>=3.2.1",
-    "langsmith>=0.16.3",
-    "openai>=3.60.0",
+    "langsmith>=0.16.10",
+    "openai>=3.66.0",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.11",
     "pydantic-settings>=2.8",
     "pyyaml>=6.0.4",
-    "scalar-fastapi>=1.13.1",
+    "scalar-fastapi>=1.13.2",
 ]
 
 [dependency-groups]
